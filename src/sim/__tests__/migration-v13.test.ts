@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
-import { withoutStories } from './withoutStories.ts'
-import { createWorld, stepN } from '../world.ts'
+import { NO_FAITH, withoutStories } from './withoutStories.ts'
+import { createWorld, stepN, stepWithRules } from '../world.ts'
 
 // v12 → v13 (M10d observability): an empty daily ecology record and zeroed
 // activity tallies; nothing that drives the simulation changes.
@@ -59,7 +59,7 @@ describe('v12 → v13: the observability record starts empty; the world is untou
   it('continues for a world year exactly as the published version did, while the record fills', () => {
     const w = deserialize(json)
     const before = { ...w.population.counters }
-    stepN(w, 48 * TICKS_PER_DAY)
+    for (let t = 0; t < 48 * TICKS_PER_DAY; t++) stepWithRules(w, NO_FAITH) // as that code ran: without the v15 faith rule
     expect(w.population.counters.births - before.births).toBeGreaterThan(0) // 7 births that year (no deaths)
     const fp = createHash('sha256').update(canon(withoutObservability(serialize(w)))).digest('hex')
     expect(fp).toBe(read('fast-save-v12.continued.sha256').trim())

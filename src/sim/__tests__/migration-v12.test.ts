@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CLASSIC_PROFILE, FAST_PROFILE, SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
-import { withoutStories } from './withoutStories.ts'
-import { createWorld, stepN } from '../world.ts'
+import { NO_FAITH, withoutStories } from './withoutStories.ts'
+import { createWorld, stepN, stepWithRules } from '../world.ts'
 
 // v11 → v12: the carrying-capacity birth check (birthBushesPerPersonPermille).
 // Fixtures fast-save-v10/v11.json are GENUINE saves written by the code before
@@ -63,7 +63,7 @@ describe('v11 → v12: existing worlds keep the birth rules they were created wi
       it('continues for a world year exactly as the code that wrote it did (births, a death, partnerships, comings of age)', () => {
         const w = deserialize(json)
         const before = { ...w.population.counters }
-        stepN(w, 48 * TICKS_PER_DAY)
+        for (let t = 0; t < 48 * TICKS_PER_DAY; t++) stepWithRules(w, NO_FAITH) // as that code ran: without the v15 faith rule
         const c = w.population.counters
         expect(c.births - before.births).toBeGreaterThan(0) // the window covers real demographic events
         expect(c.deaths - before.deaths).toBeGreaterThan(0)

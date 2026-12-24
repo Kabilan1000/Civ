@@ -195,8 +195,10 @@ function seedPass(state: WorldState, dawn: Dawn): boolean {
 /** Stage-aware regrowth, v0.1 timing. Returns units grown. */
 function regrow(state: WorldState, kind: ResourceKind): number {
   const interval = REGROW_INTERVAL[kind]
-  if (state.tick % interval !== 0) return 0
-  const half = state.tick % (2 * interval) === 0
+  // Rain (O2 omen): berries also regrow halfway between their usual steps — twice as fast.
+  const rainStep = kind === 'berries' && state.spirit.rainUntil > state.tick && state.tick % interval === interval / 2
+  if (state.tick % interval !== 0 && !rainStep) return 0
+  const half = rainStep || state.tick % (2 * interval) === 0
   let grown = 0
   for (const node of state.map.resources) {
     if (!node || node.kind !== kind || node.amount >= node.max) continue

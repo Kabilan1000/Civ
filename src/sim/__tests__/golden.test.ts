@@ -35,7 +35,7 @@ describe('D6 seed stability: tick-0 terrain and resources unchanged since v0.1',
 // including M10b's plant lifecycle (senescence off) and the v7 save shape —
 // must still behave exactly like the pre-M10b simulation.
 // Plant senescence and reproduction (M10c) also change behaviour on purpose and are switched off here.
-const NO_POPULATION = { ...DEFAULT_SIM_RULES, ecology: { senescence: false, reproduction: false }, population: false, resurvey: false }
+const NO_POPULATION = { ...DEFAULT_SIM_RULES, ecology: { senescence: false, reproduction: false }, population: false, resurvey: false, faith: false }
 // The demographic profile (schema v10) is a population rule too: under the accelerated profile
 // founders become elders (who don't explore) within the checkpoints. The baseline lived by the
 // classic profile, so parity worlds use it — founder ages redrawn from the same creation-only stream.

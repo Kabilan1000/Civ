@@ -407,7 +407,7 @@ export function getMemories(state: WorldState, id: number): MemoryView[] {
 
 // ── Events ──────────────────────────────────────────────────────────────────
 
-export type EventCategory = 'social' | 'family' | 'construction' | 'exploration' | 'survival' | 'time'
+export type EventCategory = 'social' | 'family' | 'construction' | 'exploration' | 'survival' | 'time' | 'faith'
 
 export const EVENT_CATEGORIES: Readonly<Record<SimEventKind, EventCategory>> = {
   worldCreated: 'time',
@@ -428,6 +428,11 @@ export const EVENT_CATEGORIES: Readonly<Record<SimEventKind, EventCategory>> = {
   cameOfAge: 'family',
   partnered: 'family',
   roleChanged: 'family',
+  prayed: 'faith',
+  prayerAnswered: 'faith',
+  prayerFaded: 'faith',
+  omen: 'faith',
+  prophetChosen: 'faith',
 }
 
 /**

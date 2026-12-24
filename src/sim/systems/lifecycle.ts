@@ -28,6 +28,7 @@ import {
   TRAIT_PRECISION,
 } from '../constants.ts'
 import { createCitizen } from '../citizens/create.ts'
+import { childBelief } from './spirit.ts'
 import { ageYears, areKin, isBirthday, oldAgeHazardPermille } from '../citizens/life.ts'
 import { remember } from '../citizens/memory.ts'
 import { chooseReplacementExplorer, provisionalRole, roleAtAdulthood } from '../citizens/workforce.ts'
@@ -224,6 +225,7 @@ function bear(state: WorldState, housedParent: Citizen, other: Citizen, homeId: 
   child.needs = { ...INITIAL_NEEDS }
   child.bornTick = state.tick
   child.parentIds = [Math.min(housedParent.id, other.id), Math.max(housedParent.id, other.id)]
+  child.belief = childBelief(housedParent, other) // O2: no randomness drawn
   child.nextDecisionTick = state.tick
   child.homeId = homeId
   state.structures.find((s) => s.id === homeId)!.residentIds.push(id)

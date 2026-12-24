@@ -11,6 +11,9 @@ import {
   TICKS_PER_YEAR,
   ECO_HISTORY_MAX,
   LIFE_LOG_MAX,
+  MAX_OPEN_PRAYERS,
+  BELIEF_PER_FAITH,
+  SPIRIT_ACTS_MAX,
   GENERATIONS_MAX,
   HISTORY_MAX,
   MAX_EVENTS,
@@ -23,7 +26,8 @@ import {
 } from './constants.ts'
 import { assignMigratedAges, fnv1a32 } from './ecology/flora.ts'
 import { seedRng } from './rng.ts'
-import type { TileMap, WorldState } from './types.ts'
+import { founderBelief, newSpirit } from './systems/spirit.ts'
+import type { Personality, TileMap, WorldState } from './types.ts'
 
 export type SaveErrorCode = 'invalid-json' | 'unsupported-version' | 'invalid-data'
 
@@ -200,6 +204,23 @@ const migrations: Record<number, Migration> = {
   // was simulated without that check, so it keeps living without it (0 = no
   // check): its demographics are never changed by loading it. Everything
   // else is untouched.
+  // v14 → v15 (overhaul O2, Faith): everyone gets a starting belief from their
+  // temperament (the same rule as a new world's founders) and no prayer yet;
+  // the spirit begins with no faith, no prophet and no acts. Its own RNG
+  // stream is seeded from the world seed and the save's tick.
+  14: (data) => {
+    const tick = data.tick as number
+    const seed = String((data.config as Record<string, unknown>).seed)
+    return {
+      ...data,
+      citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({
+        ...c,
+        belief: founderBelief(c.personality as Personality),
+        lastPrayerTick: null,
+      })),
+      spirit: newSpirit(seedRng(`${seed}#spirit@${tick}`)),
+    }
+  },
   // v13 → v14 (overhaul O1, life logs): every citizen gets an empty life log.
   // The past is not reconstructed: stories of older lives are told from the
   // facts that were always stored (birth, parents, partner, children, death).
@@ -309,7 +330,9 @@ const ACTION_KINDS = ['eat', 'forage', 'chop', 'deliver', 'share', 'build', 'res
 const STRUCTURE_KINDS = ['campfire', 'shelter'] as const
 const STRUCTURE_STAGES = ['planned', 'underConstruction', 'complete'] as const
 const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge'] as const
-const LIFE_KINDS = ['arrived', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died'] as const
+const LIFE_KINDS = ['arrived', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died', 'prophet', 'blessed', 'answered'] as const
+const PRAYER_KINDS = ['hunger', 'sickness', 'weariness', 'quarrel'] as const
+const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain'] as const
 const MEMORY_KINDS = [
   'foundResource', 'resourceDepleted', 'chat', 'argument',
   'receivedFood', 'gaveFood', 'builtShelter', 'sawDeath', 'discovered', 'childBorn', 'partnered',
@@ -317,6 +340,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {
@@ -488,6 +512,9 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     })
     arr(c.childIds, `${p}.childIds`).forEach((x, j) => id(x, `${p}.childIds[${j}]`))
     nullable(c.lastChildTick, `${p}.lastChildTick`, (v, lp) => int(v, lp, 0, d.tick as number))
+    // Faith (v15)
+    int(c.belief, `${p}.belief`, 0, 100)
+    nullable(c.lastPrayerTick, `${p}.lastPrayerTick`, (v, lp) => int(v, lp, 0, d.tick as number))
     // Life log (v14)
     const life = arr(c.life, `${p}.life`)
     if (life.length > LIFE_LOG_MAX) fail(`${p}.life`, `at most ${LIFE_LOG_MAX} entries`)
@@ -632,6 +659,45 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
       int(e[k], `${p}.${k}`, 0)
     if ((e.nearBerries as number) > (e.nearCapacity as number)) fail(`${p}.nearBerries`, 'at most nearCapacity')
   })
+  // The spirit (v15)
+  const spirit = obj(d.spirit, 'spirit')
+  for (const k of ['faith', 'faithEarned', 'nextPrayerId', 'rainUntil']) int(spirit[k], `spirit.${k}`, 0)
+  int(spirit.faithCarry, 'spirit.faithCarry', 0, BELIEF_PER_FAITH - 1)
+  if ((spirit.faith as number) > (spirit.faithEarned as number)) fail('spirit.faith', 'at most the faith ever earned')
+  nullable(spirit.prophetId, 'spirit.prophetId', id)
+  const spiritRng = arr(spirit.rng, 'spirit.rng')
+  if (spiritRng.length !== 4) fail('spirit.rng', '4 uint32 words')
+  spiritRng.forEach((w, i) => int(w, `spirit.rng[${i}]`, 0, 0xffff_ffff))
+  const prayerList = arr(spirit.prayers, 'spirit.prayers')
+  if (prayerList.length > MAX_OPEN_PRAYERS) fail('spirit.prayers', `at most ${MAX_OPEN_PRAYERS} open`)
+  prayerList.forEach((raw, i) => {
+    const p = `spirit.prayers[${i}]`
+    const pr = obj(raw, p)
+    int(pr.id, `${p}.id`, 1, (spirit.nextPrayerId as number) - 1)
+    id(pr.citizenId, `${p}.citizenId`)
+    oneOf(pr.kind, PRAYER_KINDS, `${p}.kind`)
+    const t = int(pr.tick, `${p}.tick`, 0, d.tick as number)
+    int(pr.expiresTick, `${p}.expiresTick`, t)
+    if (pr.otherId !== undefined) id(pr.otherId, `${p}.otherId`)
+  })
+  const acts = arr(spirit.acts, 'spirit.acts')
+  if (acts.length > SPIRIT_ACTS_MAX) fail('spirit.acts', `at most ${SPIRIT_ACTS_MAX}`)
+  let lastAct = -1
+  acts.forEach((raw, i) => {
+    const p = `spirit.acts[${i}]`
+    const a = obj(raw, p)
+    const t = int(a.tick, `${p}.tick`, 0, d.tick as number)
+    if (t < lastAct) fail(`${p}.tick`, 'non-decreasing ticks')
+    lastAct = t
+    oneOf(a.omen, OMEN_KINDS, `${p}.omen`)
+    if (a.targetId !== undefined) id(a.targetId, `${p}.targetId`)
+    if (a.tile !== undefined) int(a.tile, `${p}.tile`, 0, (d.map as { terrain: unknown[] }).terrain.length - 1)
+    int(a.answered, `${p}.answered`, 0)
+    if (typeof a.misread !== 'boolean') fail(`${p}.misread`, 'boolean')
+  })
+  const sc = obj(spirit.counters, 'spirit.counters')
+  for (const k of ['prayers', 'answered', 'faded', 'omens', 'misread']) int(sc[k], `spirit.counters.${k}`, 0)
+
   const activity = obj(d.activity, 'activity')
   for (const k of ['forageTrips', 'forageSteps', 'resurveys', 'birthsHeldByLand']) int(activity[k], `activity.${k}`, 0)
 

@@ -75,6 +75,15 @@ export function recordLife(state: WorldState, e: SimEvent): void {
       }
       return
     }
+    case 'prophetChosen':
+      add(byId(state, first!), { tick: at, kind: 'prophet' })
+      return
+    case 'omen':
+      if (first !== undefined) add(byId(state, first), { tick: at, kind: 'blessed', ...(e.data ? { data: { ...e.data } } : {}) })
+      return
+    case 'prayerAnswered':
+      add(byId(state, first!), { tick: at, kind: 'answered', ...(e.data ? { data: { ...e.data } } : {}) })
+      return
     default:
       return
   }

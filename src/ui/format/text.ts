@@ -79,10 +79,26 @@ export const CATEGORY_LABELS: Record<EventCategory, string> = {
   exploration: 'Exploration',
   survival: 'Survival',
   time: 'Time',
+  faith: 'Faith',
 }
 
 /** Text with citizen references kept as data, so the UI can make names clickable. */
 export type Segment = string | { citizenId: number; name: string }
+
+/** What a prayer asks for, and the omens' names (O2 Faith). */
+export const PRAYER_TEXT: Record<string, string> = {
+  hunger: 'for food',
+  sickness: 'to be healed',
+  weariness: 'for rest',
+  quarrel: 'for peace',
+}
+export const OMEN_TEXT: Record<string, string> = {
+  dream: 'a restful dream',
+  calm: 'calm',
+  healing: 'healing',
+  plenty: 'plenty',
+  rain: 'rain',
+}
 
 export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segment[] {
   const who = (i: number): Segment => {
@@ -130,6 +146,22 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [who(0), ' and ', who(1), ' became partners.']
     case 'roleChanged':
       return [who(0), ` took up exploring: the village had no explorer.`]
+    case 'prayed':
+      if (d.kind === 'quarrel') return [who(0), ' prayed for peace with ', who(1), '.']
+      return [who(0), ` prayed ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
+    case 'prayerAnswered':
+      return d.misread === 1
+        ? [who(0), `'s prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'} — but the prophet misread the sign, and no one thanked the spirit.`]
+        : [who(0), `'s prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'}.`]
+    case 'prayerFaded':
+      return [who(0), `'s prayer ${PRAYER_TEXT[String(d.kind)] ?? ''} went unanswered; their faith wavers.`]
+    case 'omen': {
+      const name = OMEN_TEXT[String(d.omen)] ?? 'an omen'
+      const target = e.citizenIds.length ? [' upon ', who(0)] : []
+      return [`The spirit sent ${name}`, ...target, d.misread === 1 ? ' — the prophet misread it.' : '.']
+    }
+    case 'prophetChosen':
+      return [who(0), ' now speaks for the spirit: the band has a prophet.']
   }
 }
 

@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 14
+export const SCHEMA_VERSION = 15
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -515,3 +515,51 @@ export const ROLE_WEIGHTS: Readonly<
   builder: { forage: 0.6, chop: 1.3, build: 1.4, explore: 0.3 },
   explorer: { forage: 0.8, chop: 0.7, build: 0.5, explore: 1.6, wander: 1.5 },
 }
+
+// ── O2 Faith (schema v15): belief, prayers, omens, the prophet ───────────────
+/** Belief (0–100) a founder starts with: this, plus up to FOUNDER_BELIEF_TRAIT for the less curious. */
+export const FOUNDER_BELIEF = 15
+export const FOUNDER_BELIEF_TRAIT = 10
+/** A newborn inherits this share (‰) of their parents' average belief. */
+export const CHILD_BELIEF_PERMILLE = 600
+/** Each dawn, belief drifts one point toward this. */
+export const BELIEF_BASELINE = 10
+/** Faith earned at dawn: one point per this much belief summed over the living (the rest carries over). */
+export const BELIEF_PER_FAITH = 100
+/** Prayers: checked every PRAYER_INTERVAL ticks; at most MAX_OPEN_PRAYERS open; one per person per PRAYER_COOLDOWN_DAYS. */
+export const PRAYER_INTERVAL = 24
+export const MAX_OPEN_PRAYERS = 3
+export const PRAYER_COOLDOWN_DAYS = 3
+export const PRAYER_EXPIRE_DAYS = 2
+/** Needs that make someone pray. */
+export const PRAY_HEALTH_BELOW = 50
+export const PRAY_SATIETY_BELOW = 30
+export const PRAY_ENERGY_BELOW = 20
+/** Belief: the one whose prayer is answered, everyone who sees it (within OMEN_WITNESS_RADIUS tiles), a fading prayer. */
+export const ANSWERED_BELIEF = 15
+export const WITNESS_BELIEF = 4
+export const OMEN_WITNESS_RADIUS = 8
+export const FADED_BELIEF = 4
+/** The prophet: the most devoted adult with at least PROPHET_MIN_BELIEF; talking with them adds PROPHET_CHAT_BELIEF a day. */
+export const PROPHET_MIN_BELIEF = 40
+export const PROPHET_CHAT_BELIEF = 2
+/** Misreading chance (‰): (100 − prophet's belief) × this; with no prophet, NO_PROPHET_MISREAD_PERMILLE. */
+export const MISREAD_PER_DOUBT = 1
+export const NO_PROPHET_MISREAD_PERMILLE = 150
+/** Omens: faith cost, and total faith ever earned that unlocks them. */
+export const OMENS = {
+  dream: { cost: 2, unlock: 0 },
+  calm: { cost: 3, unlock: 6 },
+  healing: { cost: 4, unlock: 12 },
+  plenty: { cost: 5, unlock: 25 },
+  rain: { cost: 6, unlock: 50 },
+} as const
+export const DREAM_ENERGY = 30
+export const DREAM_SOCIAL = 20
+export const DREAM_BELIEF = 5
+export const HEALING_HEALTH = 40
+export const CALM_AFFINITY = 25
+/** Plenty refills bearing bushes on known land within this many tiles (4-neighbour) of its target. */
+export const PLENTY_RADIUS = 3
+export const RAIN_DAYS = 1
+export const SPIRIT_ACTS_MAX = 200

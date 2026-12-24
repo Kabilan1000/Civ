@@ -203,7 +203,8 @@ describe('integrity under the returning fog', () => {
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
     expect(w.map.discovered).toEqual(v8.map.discovered)
     w.map.discovered.forEach((d, i) => expect(w.map.lastSeen[i]).toBe(d === 1 ? v8.tick : -1))
-    expect(w.citizens.map(({ life, ...c }) => (expect(life).toEqual([]), c))).toEqual(v8.citizens) // life: v14, empty
+    // Added since: life (v14, empty), belief and lastPrayerTick (v15).
+    expect(w.citizens.map(({ life, belief: _b, lastPrayerTick, ...c }) => (expect(life).toEqual([]), expect(lastPrayerTick).toBeNull(), c))).toEqual(v8.citizens)
     expect(w.map.resources).toEqual(v8.map.resources)
     stepN(w, 5 * DAY) // lives on
   })

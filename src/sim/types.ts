@@ -185,6 +185,56 @@ export interface Citizen {
   lastChildTick: number | null
   /** Schema v14: the real events of this life, oldest first (citizens/lifeLog.ts); at most LIFE_LOG_MAX. */
   life: LifeEntry[]
+  /** Schema v15 (O2 Faith): belief in the island's spirit, 0–100. Never read by a decision. */
+  belief: number
+  /** Tick this person last prayed, or null (never): prayers have a cooldown. */
+  lastPrayerTick: number | null
+}
+
+/** What a person prays for: each kind comes from a real, current need (systems/spirit.ts). */
+export type PrayerKind = 'hunger' | 'sickness' | 'weariness' | 'quarrel'
+
+export interface Prayer {
+  id: number
+  citizenId: number
+  kind: PrayerKind
+  tick: number
+  /** Unanswered and still in need at this tick: the prayer fades. */
+  expiresTick: number
+  /** For a quarrel: the person they argued with. */
+  otherId?: number
+}
+
+/** The spirit's acts (O2). Each is a recorded player input. */
+export type OmenKind = 'dream' | 'calm' | 'healing' | 'plenty' | 'rain'
+
+export interface SpiritAct {
+  tick: number
+  omen: OmenKind
+  targetId?: number
+  tile?: number
+  /** Prayers this act answered. */
+  answered: number
+  /** The prophet misread it: the world changed, but nobody credited the spirit. */
+  misread: boolean
+}
+
+/** The spirit of the island (schema v15): faith, prayers, the prophet and every act. */
+export interface SpiritState {
+  /** Faith to spend; faithEarned only grows (it unlocks omens); faithCarry is belief not yet a whole faith point. */
+  faith: number
+  faithEarned: number
+  faithCarry: number
+  prophetId: number | null
+  prayers: Prayer[]
+  nextPrayerId: number
+  /** Rain falls (bushes regrow twice as fast) until this tick. */
+  rainUntil: number
+  /** The latest SPIRIT_ACTS_MAX acts, oldest first. */
+  acts: SpiritAct[]
+  /** Dedicated stream (prophets' misreadings); nothing else draws from it. */
+  rng: RngState
+  counters: { prayers: number; answered: number; faded: number; omens: number; misread: number }
 }
 
 export type LifeEntryKind =
@@ -200,6 +250,9 @@ export type LifeEntryKind =
   | 'movedIn'
   | 'lost'
   | 'died'
+  | 'prophet'
+  | 'blessed'
+  | 'answered'
 
 /** One entry of a life log: copied from a recorded event when it happened. */
 export interface LifeEntry {
@@ -304,6 +357,11 @@ export type SimEventKind =
   | 'cameOfAge'
   | 'partnered'
   | 'roleChanged'
+  | 'prayed'
+  | 'prayerAnswered'
+  | 'prayerFaded'
+  | 'omen'
+  | 'prophetChosen'
 
 export interface SimEvent {
   id: number
@@ -506,6 +564,8 @@ export interface WorldState {
   ecoHistory: EcoSample[]
   /** Observability tallies (schema v13). */
   activity: ActivityCounters
+  /** The island's spirit (schema v15, O2 Faith). */
+  spirit: SpiritState
   /** Oldest first; capped at MAX_EVENTS. */
   events: SimEvent[]
   ecology: EcologyState

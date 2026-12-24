@@ -9,6 +9,7 @@ import { seedRng } from './rng.ts'
 import { updateConstruction } from './systems/construction.ts'
 import { decide } from './systems/decide.ts'
 import { recordEcoSample, recordHistory, recordSample } from './systems/history.ts'
+import { founderBelief, newSpirit, updateSpirit } from './systems/spirit.ts'
 import { updateNeeds } from './systems/needs.ts'
 import { assignInitialAges } from './ecology/flora.ts'
 import { DEFAULT_ECOLOGY_RULES, updateEcology, type EcologyRules } from './systems/ecology.ts'
@@ -74,6 +75,7 @@ export function createWorld(overrides: Partial<WorldConfig> = {}): WorldState {
     generations: [],
     ecoHistory: [],
     activity: { forageTrips: 0, forageSteps: 0, resurveys: 0, birthsHeldByLand: 0 },
+    spirit: newSpirit(seedRng(`${config.seed}#spirit`)),
     events: [],
     ecology: {
       rng: seedRng(`${config.seed}#ecology`),
@@ -90,6 +92,7 @@ export function createWorld(overrides: Partial<WorldConfig> = {}): WorldState {
   state.structures.push(createCampfire(allocateId(state), campTile))
   state.citizens = createCitizens(state, campTile)
   assignFounderAges(state.citizens, config.seed, state.population.profile) // own derived stream
+  for (const c of state.citizens) c.belief = founderBelief(c.personality) // O2: from temperament, no randomness
   recordSample(state) // tick 0
   recordEcoSample(state) // tick 0 is a dawn
   pushEvent(state, 'worldCreated', state.citizens.map((c) => c.id), {
@@ -121,9 +124,11 @@ export interface SimRules {
   population: boolean
   /** Explorers resurvey stale land once nothing is left to discover (schema v9). */
   resurvey: boolean
+  /** The spirit (O2 Faith, schema v15): belief, faith, prayers, the prophet. Records only, unless omens are cast. */
+  faith: boolean
 }
 
-export const DEFAULT_SIM_RULES: Readonly<SimRules> = { ecology: DEFAULT_ECOLOGY_RULES, population: true, resurvey: true }
+export const DEFAULT_SIM_RULES: Readonly<SimRules> = { ecology: DEFAULT_ECOLOGY_RULES, population: true, resurvey: true, faith: true }
 
 /**
  * step() with explicit rules — e.g. plant senescence on, which stays off by
@@ -138,6 +143,7 @@ export function stepWithRules(state: WorldState, rules: Readonly<SimRules>): voi
   decide(state, { resurvey: rules.resurvey })
   advanceTasks(state)
   updateObservation(state)
+  if (rules.faith) updateSpirit(state)
   recordHistory(state)
 }
 
