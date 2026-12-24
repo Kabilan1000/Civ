@@ -4,9 +4,9 @@
 
 import type { SimEvent, SimEventKind } from '../../sim/index.ts'
 
-export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge'
+export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge' | 'prayed' | 'prophetChosen'
 
-const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge'])
+const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge', 'prayed', 'prophetChosen'])
 
 export interface Moment {
   event: SimEvent
@@ -16,7 +16,14 @@ export interface Moment {
   title: string
 }
 
-const TITLES: Record<MomentKind, string> = { born: 'A birth', died: 'A death', partnered: 'New partners', cameOfAge: 'Coming of age' }
+const TITLES: Record<MomentKind, string> = {
+  born: 'A birth',
+  died: 'A death',
+  partnered: 'New partners',
+  cameOfAge: 'Coming of age',
+  prayed: 'A prayer',
+  prophetChosen: 'A prophet',
+}
 
 /** Moments among `events` newer than `afterId`, oldest first, at most `limit` (the newest are kept). */
 export function newMoments(events: readonly SimEvent[], afterId: number, limit = 3): Moment[] {
@@ -29,7 +36,7 @@ export function newMoments(events: readonly SimEvent[], afterId: number, limit =
   return out.slice(-limit)
 }
 
-/** Should "slow down for moments" drop the speed? Only for births and deaths, and only when running fast. */
+/** Should "slow down for moments" drop the speed? For births, deaths and prayers, and only when running fast. */
 export function slowsDown(moments: readonly Moment[], speed: number, paused: boolean): boolean {
-  return !paused && speed >= 10 && moments.some((m) => m.kind === 'born' || m.kind === 'died')
+  return !paused && speed >= 10 && moments.some((m) => m.kind === 'born' || m.kind === 'died' || m.kind === 'prayed')
 }

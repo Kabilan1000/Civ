@@ -209,6 +209,24 @@ describe('SimulationController', () => {
     expect(ctrl.getSnapshot().historyTick).toBeGreaterThan(before)
   })
 
+  it('casts omens for the player: refusals change nothing; an act changes the world and needs saving', () => {
+    const { ctrl } = make()
+    ctrl.markSaved()
+    const before = serialize(ctrl.state)
+    const refused = ctrl.castOmen('dream', { citizenId: ctrl.state.citizens[0]!.id })
+    expect(refused.ok).toBe(false) // no faith yet
+    expect(serialize(ctrl.state)).toBe(before)
+    expect(ctrl.getSnapshot().unsaved).toBe(false)
+    ctrl.state.spirit.faith = 5
+    ctrl.state.spirit.faithEarned = 5
+    const ok = ctrl.castOmen('dream', { citizenId: ctrl.state.citizens[0]!.id })
+    expect(ok.ok).toBe(true)
+    expect(ctrl.state.spirit.acts).toHaveLength(1)
+    expect(ctrl.getSnapshot().unsaved).toBe(true)
+    ctrl.markSaved()
+    expect(ctrl.getSnapshot().unsaved).toBe(false)
+  })
+
   it('tracks unsaved progress', () => {
     const { fake, ctrl } = make()
     expect(ctrl.getSnapshot().unsaved).toBe(false)

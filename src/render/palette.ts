@@ -44,6 +44,7 @@ export const COLORS = {
   windowLight: 0xffd36b,
   bubble: 0xf4f6fa,
   selection: 0xffe08a,
+  prayer: 0xf2c14e,
   bubbleArgue: 0xff5a4f,
   bubbleShare: 0xff9ecb,
   shadow: 0x000000,

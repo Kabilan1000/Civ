@@ -115,6 +115,33 @@ button { font: inherit; color: inherit; }
 .moment-died { border-left-color: var(--critical); }
 .moment-partnered { border-left-color: var(--cat-social); }
 .moment-cameOfAge { border-left-color: var(--series-1); }
+.moment-prayed, .moment-prophetChosen { border-left-color: var(--cat-faith); }
+.moment-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.answer-chip { background: var(--cat-faith); color: #1d1606; border-color: var(--cat-faith); font-weight: 600; }
+.answer-chip:disabled { background: var(--panel-2); color: var(--muted); border-color: var(--border); font-weight: 400; cursor: not-allowed; }
+
+/* The Spirit (O2) */
+.spirit { border-color: #f2c14e55; background: linear-gradient(180deg, #2a2412, var(--panel) 120px); }
+.faith { font-size: 0.85rem; color: var(--text-2); }
+.faith-value { font-size: 1.15rem; font-weight: 700; color: var(--cat-faith); }
+.prophet { margin: -4px 0 4px; }
+.prayers, .stories { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 6px; font-size: 0.84rem; }
+.prayers li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid #f2c14e44; border-radius: 8px; padding: 6px 8px; }
+.btn.answer { background: var(--cat-faith); color: #1d1606; border-color: var(--cat-faith); font-weight: 600; white-space: nowrap; }
+.btn.answer:disabled { background: var(--panel-2); color: var(--muted); border-color: var(--border); font-weight: 400; }
+.omens { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
+.omen { display: grid; gap: 1px; justify-items: center; padding: 6px 2px; border: 1px solid #f2c14e66; border-radius: 8px; background: var(--panel-2); color: var(--text); cursor: pointer; min-width: 0; }
+.omen:hover:not(:disabled) { border-color: var(--cat-faith); }
+.omen:disabled { cursor: not-allowed; opacity: 0.6; }
+.omen.locked { border-style: dashed; border-color: var(--border); }
+.omen-name { font-weight: 600; font-size: 0.8rem; }
+.omen-cost { color: var(--cat-faith); font-size: 0.78rem; }
+.omen-aim { color: var(--muted); font-size: 0.66rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stories li { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--text-2); }
+.stories li.story-warn { color: #f0c0a0; }
+.intro p { line-height: 1.55; margin: 0 0 10px; color: var(--text-2); }
+.intro ul { margin: 0 0 6px; padding-left: 18px; color: var(--text-2); line-height: 1.6; font-size: 0.9rem; }
+@media (width <= 720px) { .omens { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .moments-slow { background: rgb(14 18 23 / 0.82); font-size: 0.72rem; }
 @keyframes moment-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (width <= 720px) {

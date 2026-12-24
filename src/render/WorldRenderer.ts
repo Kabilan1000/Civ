@@ -78,6 +78,9 @@ interface CitizenView {
   elderMark: Graphics
   thought: Graphics
   thoughtKind: Thought | null
+  /** Golden halo while this person's prayer is open (O2). */
+  halo: Graphics
+  praying: boolean
   stage: LifeStage | null
   cargoKind: 'berries' | 'wood' | null
   asleep: boolean
@@ -552,9 +555,14 @@ export class WorldRenderer implements FrameRenderer {
     // Thought bubble (O1): redrawn only when the thought changes.
     const thought = new Graphics()
     thought.visible = false
-    root.addChild(shadow, body, elderMark, cargo, bubble, thought)
+    // Prayer halo (O2): a soft golden ring under the body while a prayer is open.
+    const halo = new Graphics()
+      .circle(0, 0, 10).fill({ color: COLORS.prayer, alpha: 0.22 })
+      .circle(0, 0, 9).stroke({ width: 1.6, color: COLORS.prayer, alpha: 0.95 })
+    halo.visible = false
+    root.addChild(halo, shadow, body, elderMark, cargo, bubble, thought)
     root.label = `citizen-${c.id}`
-    return { root, body, cargo, bubble, elderMark, thought, thoughtKind: null, stage: null, cargoKind: null, asleep: false, bubbleTint: null }
+    return { root, body, cargo, bubble, elderMark, thought, thoughtKind: null, halo, praying: false, stage: null, cargoKind: null, asleep: false, bubbleTint: null }
   }
 
   /** Positions every citizen; returns where the followed citizen is drawn (null if not following or gone). */
@@ -564,6 +572,8 @@ export class WorldRenderer implements FrameRenderer {
     let ring: { x: number; y: number } | null = null
     let followed: { x: number; y: number } | null = null
     const zoomed = this.cam.zoom > 1.5
+    const praying = new Set(state.spirit.prayers.map((p) => p.citizenId))
+    const pulse = 0.75 + 0.25 * Math.sin(performance.now() / 260) // visual only
     for (const c of state.citizens) {
       if (!c.alive) continue
       seen.add(c.id)
@@ -606,6 +616,12 @@ export class WorldRenderer implements FrameRenderer {
       // Pickable at the position actually drawn (a resident asleep inside is picked at the house).
       this.renderedCitizens.push({ id: c.id, x: px, y: py })
       if (c.id === this.selectedId) ring = { x: px, y: py }
+      const prays = praying.has(c.id)
+      if (prays !== view.praying) {
+        view.praying = prays
+        view.halo.visible = prays
+      }
+      if (prays) view.halo.alpha = pulse
       // Thoughts: for everyone when zoomed in, otherwise for the selected or followed person.
       const showThought = zoomed || c.id === this.selectedId || c.id === this.followId
       const kind = showThought && !view.bubble.visible ? thoughtOf(state, c) : null

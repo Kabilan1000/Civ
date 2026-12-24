@@ -8,6 +8,8 @@ import { EventFeed } from './components/EventFeed.tsx'
 import { HistoryCharts } from './components/HistoryCharts.tsx'
 import { LandPanel } from './components/LandPanel.tsx'
 import { MomentCards } from './components/MomentCards.tsx'
+import { Modal } from './components/Modal.tsx'
+import { SpiritPanel } from './components/SpiritPanel.tsx'
 import { Inspector } from './components/Inspector.tsx'
 import { MapView } from './components/MapView.tsx'
 import { ConfirmDialog, type ConfirmRequest } from './components/Modal.tsx'
@@ -20,6 +22,8 @@ interface Toast {
   kind: 'ok' | 'error'
   text: string
 }
+
+const INTRO_KEY = 'little-worlds:intro-seen'
 
 export default function App() {
   const { controller, snapshot } = useSimulation()
@@ -53,6 +57,23 @@ export default function App() {
     },
     [select, follow, following],
   )
+
+  // The opening (O2): shown once per browser, until dismissed.
+  const [intro, setIntro] = useState(() => {
+    try {
+      return localStorage.getItem(INTRO_KEY) !== '1'
+    } catch {
+      return true
+    }
+  })
+  const closeIntro = useCallback(() => {
+    setIntro(false)
+    try {
+      localStorage.setItem(INTRO_KEY, '1')
+    } catch {
+      /* preference only */
+    }
+  }, [])
 
   const [saves, setSaves] = useState<'save' | 'load' | null>(null)
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null)
@@ -92,7 +113,7 @@ export default function App() {
     selectedRef.current = selectedId
   }, [followId, selectedId])
   // Keyboard shortcuts (see ui/shortcuts.ts). Escape inside a dialog is handled by the dialog.
-  const dialogOpen = saves !== null || confirmRequest !== null
+  const dialogOpen = saves !== null || confirmRequest !== null || intro
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
@@ -151,6 +172,7 @@ export default function App() {
           </div>
         </div>
         <aside className="sidebar">
+          <SpiritPanel controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} notify={notify} />
           <Dashboard snapshot={snapshot} />
           <Inspector controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} />
         </aside>
@@ -163,6 +185,35 @@ export default function App() {
         <span><kbd>Esc</kbd> stop following, close dialog or deselect</span>
         <span className="muted">Click a citizen to inspect them</span>
       </footer>
+
+      {intro && (
+        <Modal title="A spirit wakes" onClose={closeIntro}>
+          <div className="intro">
+            <p>
+              You were nothing — a nameless stillness over an island no one had ever seen. Then a small band of people waded ashore,
+              built a fire, and one of them, afraid of the dark, prayed.
+            </p>
+            <p>
+              You are that island's spirit. You cannot command these people. They will gather, build, love, quarrel, grow old and die
+              by their own choices. But when they pray, you can answer — if they believe in you enough to give you the strength.
+            </p>
+            <ul>
+              <li>
+                <strong>Faith</strong> grows each dawn from their belief. Spend it on <strong>omens</strong>.
+              </li>
+              <li>
+                <strong>Answer prayers</strong> and belief grows; leave them, and it fades.
+              </li>
+              <li>The most devoted will become your <strong>prophet</strong> — and may not always read your signs truly.</li>
+            </ul>
+            <div className="modal-actions">
+              <button type="button" className="btn primary-btn" onClick={closeIntro}>
+                Watch over them
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {saves && (
         <SaveDialog

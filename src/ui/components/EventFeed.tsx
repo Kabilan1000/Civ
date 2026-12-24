@@ -5,7 +5,7 @@ import { formatCalendarTick, withSeasonSeparators } from '../format/calendar.ts'
 import { CATEGORY_LABELS, describeEvent, formatTick } from '../format/text.ts'
 import { CitizenLink } from './CitizenLink.tsx'
 
-const ORDER: EventCategory[] = ['social', 'family', 'construction', 'exploration', 'survival', 'time']
+const ORDER: EventCategory[] = ['faith', 'social', 'family', 'construction', 'exploration', 'survival', 'time']
 
 interface Props {
   controller: SimulationController

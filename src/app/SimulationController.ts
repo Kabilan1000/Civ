@@ -12,13 +12,17 @@
 
 import {
   BASE_TICKS_PER_SECOND,
+  castOmen,
   createWorld,
   getCivStats,
   getClockTime,
   getDayNumber,
   getDayPhase,
   stepN,
+  type CastResult,
   type CivStats,
+  type OmenKind,
+  type OmenTarget,
   type DayPhase,
   type Speed,
   type WorldConfig,
@@ -86,6 +90,8 @@ export class SimulationController {
   private worldId = 1
   /** Tick at which the current world was last saved, loaded or created. */
   private savedTick = 0
+  /** An omen was cast since the last save (the world changed without a tick passing). */
+  private actedSinceSave = false
 
   constructor(config: Partial<WorldConfig> = {}, scheduler: FrameScheduler = browserScheduler) {
     this.scheduler = scheduler
@@ -133,6 +139,7 @@ export class SimulationController {
     this.world = next
     this.worldId++
     this.savedTick = next.tick
+    this.actedSinceSave = false
     this.paused = true
     this.accumulatorMs = 0
     this.renderer?.render(this.world, 0)
@@ -147,7 +154,23 @@ export class SimulationController {
   /** Record that the current world was saved at its current tick (clears "unsaved"). */
   markSaved(): void {
     this.savedTick = this.world.tick
+    this.actedSinceSave = false
     this.publish()
+  }
+
+  /**
+   * The player's only way to change the world (O2 Faith): cast an omen
+   * between ticks. The simulation validates, applies and records it, so the
+   * world plus its recorded acts replays exactly. Refusals change nothing.
+   */
+  castOmen(omen: OmenKind, target: OmenTarget = {}): CastResult {
+    const result = castOmen(this.world, omen, target)
+    if (result.ok) {
+      this.actedSinceSave = true
+      this.renderer?.render(this.world, 0)
+    }
+    this.publish()
+    return result
   }
 
   get currentWorldId(): number {
@@ -243,7 +266,7 @@ export class SimulationController {
       historyTick: this.world.history.at(-1)?.tick ?? -1,
       worldId: this.worldId,
       seed: this.world.config.seed,
-      unsaved: this.world.tick !== this.savedTick,
+      unsaved: this.world.tick !== this.savedTick || this.actedSinceSave,
     }
   }
 

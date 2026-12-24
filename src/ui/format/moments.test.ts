@@ -14,7 +14,16 @@ describe('moments', () => {
     expect(newMoments(events, 6)).toEqual([])
   })
 
-  it('slows down only for births and deaths, only when running fast and not paused', () => {
+  it('prayers and a new prophet are moments too', () => {
+    const m = newMoments([ev(7, 'prayed', [3]), ev(8, 'prophetChosen', [4]), ev(9, 'omen', [3])], 0, 10)
+    expect(m.map((x) => [x.kind, x.subjectId, x.title])).toEqual([
+      ['prayed', 3, 'A prayer'],
+      ['prophetChosen', 4, 'A prophet'],
+    ])
+    expect(slowsDown(m.slice(0, 1), 100, false)).toBe(true)
+  })
+
+  it('slows down for births, deaths and prayers only, only when running fast and not paused', () => {
     const birth = newMoments([ev(2, 'born', [9, 1, 2])], 0)
     const couple = newMoments([ev(4, 'partnered', [5, 6])], 0)
     expect(slowsDown(birth, 100, false)).toBe(true)

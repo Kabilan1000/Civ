@@ -6,6 +6,7 @@
 
 import { ageYears, getPersonName, isListedCitizen, oldAgeHazardPermille, type Citizen, type LifeEntry, type WorldState } from '../../sim/index.ts'
 import { formatDate } from './calendar.ts'
+import { OMEN_TEXT, PRAYER_TEXT } from './text.ts'
 
 /** A piece of a story sentence: text, or a person (shown as a link while they are still listed). */
 export type StoryPart = string | { id: number; name: string; listed: boolean }
@@ -73,6 +74,17 @@ function entryLine(state: WorldState, c: Citizen, e: LifeEntry): StoryLine | nul
     case 'died': {
       const cause = (e.data?.cause as keyof typeof CAUSE) ?? c.deathCause ?? 'starvation'
       return line(e, [`Died of ${CAUSE[cause]} at ${e.data?.age ?? ageYears(c, e.tick)}.`], 'sorrow')
+    }
+    case 'prophet':
+      return line(e, ['Became the spirit\'s prophet: the one who speaks for it.'], 'joy')
+    case 'blessed': {
+      const omen = OMEN_TEXT[String(e.data?.omen)] ?? 'an omen'
+      return line(e, [e.data?.misread === 1 ? `The spirit sent ${omen} upon them, but the prophet misread the sign.` : `The spirit sent ${omen} upon them.`], 'joy')
+    }
+    case 'answered': {
+      const asked = PRAYER_TEXT[String(e.data?.kind)] ?? ''
+      const omen = OMEN_TEXT[String(e.data?.omen)] ?? 'an omen'
+      return line(e, [`Prayed ${asked}, and the prayer was answered with ${omen}${e.data?.misread === 1 ? ', though no one credited the spirit' : ''}.`], 'joy')
     }
     default:
       return null

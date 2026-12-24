@@ -77,6 +77,32 @@ housed by about day 2–3; explorers open up most of the island within a few
 days; friendships form over the first weeks; arguments are common, lasting
 rivalries rare.
 
+## The Spirit
+
+You are the island's spirit. You can't command anyone, but when people pray
+you can answer. The **Spirit** panel (top of the sidebar) shows:
+
+- **Faith**, your only currency. It grows each dawn from everyone's
+  **belief** (one point per 100 belief across the village).
+- **Prayers**, which rise only from real hardship: sickness, hunger,
+  exhaustion or a fresh quarrel. People who pray glow gold on the map, and
+  a card appears with an **Answer** button. An answered prayer raises the
+  person's belief, and that of anyone who sees it; one left to fade lowers
+  it. Prayers that resolve on their own simply close.
+- **Omens**, which unlock as faith is earned: **Dream** (rest for one person),
+  **Calm** (eases a quarrel), **Healing**, **Plenty** (bushes near a person
+  bear fully) and **Rain** (berries regrow twice as fast for a day). Select a
+  person to aim the personal ones.
+- **The prophet**: once someone's belief reaches 40, the most devoted adult
+  speaks for you. The less sure their faith, the more likely they misread a
+  sign: the omen still happens, but nobody thanks the spirit for it.
+- **Open stories**: what's unresolved right now — an empty stockpile, hungry
+  people, an explorer far from camp, no prophet yet.
+
+Every omen is recorded with the moment it was cast, so a world and its omens
+always replay the same way. Without omens, the villagers live exactly as
+they would without a spirit.
+
 ## Following people
 
 Click anyone on the map, then **Follow** (or press **F**): the camera zooms

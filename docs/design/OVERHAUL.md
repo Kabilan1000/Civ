@@ -133,6 +133,8 @@ and published to the preview after QA.
   told from.
 
 ### O2 — Faith (the spirit, the prophet, the chronicle)
+*Done:* belief, faith, prayers, five omens, the prophet, open stories, the
+opening, prayer halos and prayer cards (schema v15). *Next:* the chronicle.
 - **Opening:** the one-screen frame (§2a.4) when a new world begins.
 - **Belief and faith:** every villager has a belief in the spirit;
   believers slowly generate **faith**, the spirit's only currency.
