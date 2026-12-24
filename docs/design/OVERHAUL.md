@@ -28,6 +28,39 @@ changed — so every loss invites the question *what if?*
 | **Civilization-style games** | "One more turn" growth and milestones | Ages of the band (first fire, first fishing, first child born on the island…) as a visible saga |
 | **Determinism (ours alone)** | Consequences you can test | **What-if timelines**: rewind, change one thing, compare histories side by side |
 
+## 2b. Why it's unique, and what keeps people playing
+
+**The one-line test.** *Little Worlds is the game where you can't command
+a living, unscripted people — you can only spend scarce influence on them
+— and you can rewind their history to see what one change would have
+done.* A feature that doesn't strengthen that sentence is not a priority.
+
+**No other game combines:** a society that runs entirely without you
+(not a colony you manage), influence that is rare, visible and
+sometimes misread, an island that hides real discoveries, and exact
+rewind with side-by-side timelines — made possible by our fully
+deterministic simulation.
+
+**Hooks, by time scale**
+
+| Scale | What pulls you in | Built in |
+|---|---|---|
+| Seconds | Thoughts over heads; moment cards (a birth, a death, a new couple, a discovery); following one person | O1 |
+| Minutes | A prayer to answer or ignore at least every couple of minutes; favour to spend; *open stories* always on screen ("Gita is pregnant and it's winter", "Ravi hasn't come back from the cave") | O1–O2 |
+| A session (10–30 min) | The fog: what's out there; a band reaching its next age (first fire, first fishing, first child born on the island); a hard winter to get through | O3–O4 |
+| Across sessions | A family you know across generations; island secrets still hidden; a saga to complete; challenges; seeds to share; what-ifs to try | O5–O7 |
+
+**Hook rules (checked in QA for every milestone)**
+1. There is always at least one *open question* visible: someone in
+   danger, a prayer waiting, an explorer out in the fog.
+2. A meaningful choice is offered within the first minute and then at
+   least every few minutes — but never forced.
+3. Every session reveals something new (a place, a skill, a story).
+4. Loss is legible ("Why?") and recoverable (rewind) — it invites another
+   try instead of quitting.
+5. Ethical hooks only: no timers that punish absence, no decay while
+   you're away, no pay-to-skip. The world waits for you.
+
 ## 3. Pillars (every feature must serve at least one)
 
 1. **People worth caring about.** You should know someone's name by the
@@ -77,9 +110,13 @@ and published to the preview after QA.
 - **Moments**: births, deaths, new couples, comings of age and
   discoveries pop up as cards ("Follow" / "Why?"); optional auto-slow at
   high speed so you don't miss them.
-- **Why?** for deaths and births, from recorded data only.
+- **Why?** for deaths, from recorded data only (the village that day).
+- *Done so far:* life logs (schema v14) — the durable record stories are
+  told from.
 
 ### O2 — The Spirit (influence)
+- **Open stories** panel: the band's unresolved threads (danger, hunger,
+  a pregnancy, an explorer far away), generated from real state.
 - Favour economy (earned from the band's faith), prayers generated from
   real needs, and a first set of omens: *Rain* (plants regrow faster for a
   day), *Plenty* (one grove bears fully), *Calm* (eases a quarrel), *Guide*
