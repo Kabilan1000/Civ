@@ -68,6 +68,7 @@ export function createCitizen(
     partnerId: null,
     childIds: [],
     lastChildTick: null,
+    life: [],
   }
 }
 

@@ -63,7 +63,8 @@ describe('serialize / deserialize', () => {
     // Everything carries over except data v1 never had: the decision tick is unknown.
     expect(loaded.citizens.map((c) => c.lastDecisionTick)).toEqual(s.citizens.map(() => null))
     // …and ages: v1 had none, so the v6 → v7 step gives founders hash-derived adult ages.
-    const strip = (c: (typeof s.citizens)[number]) => ({ ...c, lastDecisionTick: null, bornTick: 0, memories: c.memories.map((m) => m.kind) })
+    // life: the v14 log is not reconstructed for a migrated save, so it starts empty.
+    const strip = (c: (typeof s.citizens)[number]) => ({ ...c, lastDecisionTick: null, bornTick: 0, memories: c.memories.map((m) => m.kind), life: [] })
     expect(loaded.citizens.map(strip)).toEqual(s.citizens.map(strip))
     expect(loaded.history).toEqual([]) // never fabricated
     expect(loaded.structures[0]).toMatchObject({ kind: 'campfire', stage: 'complete' })

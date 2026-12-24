@@ -183,6 +183,31 @@ export interface Citizen {
   childIds: number[]
   /** Tick this citizen last became a parent, or null. */
   lastChildTick: number | null
+  /** Schema v14: the real events of this life, oldest first (citizens/lifeLog.ts); at most LIFE_LOG_MAX. */
+  life: LifeEntry[]
+}
+
+export type LifeEntryKind =
+  | 'arrived'
+  | 'born'
+  | 'childBorn'
+  | 'cameOfAge'
+  | 'partnered'
+  | 'friendship'
+  | 'rivalry'
+  | 'discovered'
+  | 'roleChanged'
+  | 'movedIn'
+  | 'lost'
+  | 'died'
+
+/** One entry of a life log: copied from a recorded event when it happened. */
+export interface LifeEntry {
+  tick: number
+  kind: LifeEntryKind
+  /** The other people involved (parents, child, partner, the one who died…). */
+  otherIds?: number[]
+  data?: Record<string, number | string>
 }
 
 export type DeathCause = 'starvation' | 'exhaustion' | 'oldAge'

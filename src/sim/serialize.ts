@@ -10,6 +10,7 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_YEAR,
   ECO_HISTORY_MAX,
+  LIFE_LOG_MAX,
   GENERATIONS_MAX,
   HISTORY_MAX,
   MAX_EVENTS,
@@ -199,6 +200,13 @@ const migrations: Record<number, Migration> = {
   // was simulated without that check, so it keeps living without it (0 = no
   // check): its demographics are never changed by loading it. Everything
   // else is untouched.
+  // v13 → v14 (overhaul O1, life logs): every citizen gets an empty life log.
+  // The past is not reconstructed: stories of older lives are told from the
+  // facts that were always stored (birth, parents, partner, children, death).
+  13: (data) => ({
+    ...data,
+    citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({ ...c, life: [] })),
+  }),
   // v12 → v13 (observability): an empty daily ecology record and zeroed
   // activity tallies. Nothing is reconstructed for the past — the dashboard
   // fills from the next dawn — and nothing that drives the simulation changes.
@@ -301,6 +309,7 @@ const ACTION_KINDS = ['eat', 'forage', 'chop', 'deliver', 'share', 'build', 'res
 const STRUCTURE_KINDS = ['campfire', 'shelter'] as const
 const STRUCTURE_STAGES = ['planned', 'underConstruction', 'complete'] as const
 const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge'] as const
+const LIFE_KINDS = ['arrived', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died'] as const
 const MEMORY_KINDS = [
   'foundResource', 'resourceDepleted', 'chat', 'argument',
   'receivedFood', 'gaveFood', 'builtShelter', 'sawDeath', 'discovered', 'childBorn', 'partnered',
@@ -479,6 +488,24 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     })
     arr(c.childIds, `${p}.childIds`).forEach((x, j) => id(x, `${p}.childIds[${j}]`))
     nullable(c.lastChildTick, `${p}.lastChildTick`, (v, lp) => int(v, lp, 0, d.tick as number))
+    // Life log (v14)
+    const life = arr(c.life, `${p}.life`)
+    if (life.length > LIFE_LOG_MAX) fail(`${p}.life`, `at most ${LIFE_LOG_MAX} entries`)
+    let lastLife = -Infinity
+    life.forEach((raw, j) => {
+      const lp = `${p}.life[${j}]`
+      const e = obj(raw, lp)
+      const t = int(e.tick, `${lp}.tick`, -Infinity, d.tick as number)
+      if (t < lastLife) fail(`${lp}.tick`, 'non-decreasing ticks')
+      lastLife = t
+      oneOf(e.kind, LIFE_KINDS, `${lp}.kind`)
+      if (e.otherIds !== undefined) arr(e.otherIds, `${lp}.otherIds`).forEach((x, k) => id(x, `${lp}.otherIds[${k}]`))
+      if (e.data !== undefined) {
+        for (const [k, v] of Object.entries(obj(e.data, `${lp}.data`))) {
+          if (typeof v !== 'string' && typeof v !== 'number') fail(`${lp}.data.${k}`, 'string or number')
+        }
+      }
+    })
     nullable(c.partnerId, `${p}.partnerId`, (v, pp) => {
       const pid = id(v, pp)
       if (pid === cid) fail(pp, 'someone else')

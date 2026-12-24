@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CLASSIC_PROFILE, FAST_PROFILE, SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
+import { withoutStories } from './withoutStories.ts'
 import { createWorld, stepN } from '../world.ts'
 
 // v11 → v12: the carrying-capacity birth check (birthBushesPerPersonPermille).
@@ -21,7 +22,7 @@ const canon = (v: unknown): string =>
       ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join(',')}}`
       : JSON.stringify(v)
 const fingerprint = (json: string) => {
-  const w = JSON.parse(json)
+  const w = withoutStories(JSON.parse(json)) // v14 story data (added after these saves' code)
   delete w.schemaVersion
   delete w.generations
   delete w.population.profile.birthBushesPerPersonPermille
@@ -49,7 +50,9 @@ describe('v11 → v12: existing worlds keep the birth rules they were created wi
         const { profile: _p, ...population } = w.population
         const { profile: _q, ...rawPopulation } = raw.population
         expect(population).toEqual(rawPopulation) // counters and RNG state
-        for (const k of ['citizens', 'archive', 'structures', 'stockpile', 'ledger', 'events', 'history', 'ecology', 'rng', 'tick', 'nextId', 'nextEventId'] as const) {
+        expect(withoutStories(w).citizens).toEqual(raw.citizens)
+        expect(w.citizens.every((c) => c.life.length === 0)).toBe(true) // the past is not reconstructed
+        for (const k of ['archive', 'structures', 'stockpile', 'ledger', 'events', 'history', 'ecology', 'rng', 'tick', 'nextId', 'nextEventId'] as const) {
           expect(w[k], k).toEqual(raw[k])
         }
         expect(w.map.resources).toEqual(raw.map.resources) // plant ages, stages, amounts

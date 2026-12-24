@@ -1,3 +1,4 @@
+import { recordLife } from './citizens/lifeLog.ts'
 import { MAX_EVENTS } from './constants.ts'
 import type { SimEvent, SimEventKind, WorldState } from './types.ts'
 
@@ -16,6 +17,7 @@ export function pushEvent(
   const event: SimEvent = { id: state.nextEventId++, tick: state.tick, kind, citizenIds: [...citizenIds] }
   if (data) event.data = { ...data }
   state.events.push(event)
+  recordLife(state, event) // the durable per-person record (schema v14)
   if (state.events.length > MAX_EVENTS) {
     state.events.splice(0, state.events.length - MAX_EVENTS)
   }

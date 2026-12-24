@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
+import { withoutStories } from './withoutStories.ts'
 import { createWorld, stepN } from '../world.ts'
 
 // v12 → v13 (M10d observability): an empty daily ecology record and zeroed
@@ -21,7 +22,7 @@ const canon = (v: unknown): string =>
       : JSON.stringify(v)
 /** The world without the v13 observability record: what the v12 code would have stored. */
 const withoutObservability = (json: string) => {
-  const w = JSON.parse(json)
+  const w = withoutStories(JSON.parse(json)) // and the v14 story data
   delete w.schemaVersion
   delete w.ecoHistory
   delete w.activity

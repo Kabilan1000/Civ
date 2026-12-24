@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 13
+export const SCHEMA_VERSION = 14
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -439,6 +439,8 @@ export const ARCHIVE_MAX = 400
 // ── Memory (M6) ─────────────────────────────────────────────────────────────
 
 export const MAX_MEMORIES = 24
+/** Life-log entries kept per person (schema v14): the first, and the most recent. */
+export const LIFE_LOG_MAX = 48
 /** A repeat of the same kind/subject/tile within this window refreshes the old memory. */
 export const MEMORY_MERGE_TICKS = 240
 /** Memories older than this no longer influence decisions (they may still be kept). */

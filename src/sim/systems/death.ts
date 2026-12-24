@@ -24,6 +24,7 @@ import type { Citizen, DeathCause, WorldState } from '../types.ts'
 import { assignHomes } from './construction.ts'
 import { clearPath } from './movement.ts'
 import { dayNumberAt } from './time.ts'
+import { bearingBushesKnown } from '../ecology/census.ts'
 
 export function killCitizen(state: WorldState, c: Citizen, cause: DeathCause): void {
   if (!c.alive) return
@@ -46,7 +47,18 @@ export function killCitizen(state: WorldState, c: Citizen, cause: DeathCause): v
     if (partner && partner.partnerId === c.id) partner.partnerId = null
   }
   state.population.counters.deaths++
-  pushEvent(state, 'died', [c.id], { cause, day: dayNumberAt(state.tick), age: ageYears(c, state.tick) })
+  // What the village was like that day, for the dead person's story ("Why?") — recorded facts, not causes.
+  const living = state.citizens.reduce((n, o) => n + (o.alive ? 1 : 0), 0)
+  pushEvent(state, 'died', [c.id], {
+    cause,
+    day: dayNumberAt(state.tick),
+    age: ageYears(c, state.tick),
+    food: state.stockpile.food,
+    living,
+    bearing: bearingBushesKnown(state),
+    satiety: Math.round(c.needs.satiety),
+    energy: Math.round(c.needs.energy),
+  })
   for (const o of state.citizens) {
     if (o.alive && manhattan(o.pos, c.pos) <= WITNESS_RADIUS) remember(state, o, 'sawDeath', -0.8, { subjectId: c.id })
   }

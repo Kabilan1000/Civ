@@ -10,6 +10,17 @@ import type { EcoSample, StageCounts, WorldState } from '../types.ts'
 
 const stages = (): StageCounts => ({ seedling: 0, young: 0, mature: 0, old: 0 })
 
+/** Bearing berry bushes (young, mature, old) on discovered land — the same count the census and the birth check use. */
+export function bearingBushesKnown(state: WorldState): number {
+  let n = 0
+  const { resources, discovered } = state.map
+  for (let i = 0; i < resources.length; i++) {
+    const r = resources[i]
+    if (r && r.kind === 'berries' && r.stage !== 'seedling' && r.stage !== 'dead' && discovered[i] === 1) n++
+  }
+  return n
+}
+
 export function ecoCensus(state: WorldState): EcoSample {
   const { map, tick } = state
   const bushes = stages()
