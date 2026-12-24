@@ -26,7 +26,25 @@ changed — so every loss invites the question *what if?*
 | **Subnautica** | Wonder and dread of an unknown world; progress through discovery, not menus | The island is hidden in fog; explorers find landmarks (springs, caves, old stones, reefs) that teach skills and hold the island's story |
 | **God games** (Black & White, WorldBox, Populous) | Power that is indirect and costly | The spirit spends scarce **favour** on omens and blessings; people may misread or ignore them |
 | **Civilization-style games** | "One more turn" growth and milestones | Ages of the band (first fire, first fishing, first child born on the island…) as a visible saga |
+| ***The Nebula's Civilization*** (Korean webtoon / web novel) | A god who must earn power through believers; a prophet who speaks for the god; rival gods backing other peoples; a primitive people rising through ages; a story told in episodes | **Faith** is the spirit's currency, earned from believers; a **prophet** voices your omens; **rival spirits** guide neighbouring peoples (O8); the band rises through **ages**; each season becomes a **chronicle chapter**. Concepts only: none of its characters, names, races, world or plot |
 | **Determinism (ours alone)** | Consequences you can test | **What-if timelines**: rewind, change one thing, compare histories side by side |
+
+## 2a. Design decisions (agreed)
+
+1. **Power is scarce but escalating.** At first the spirit can only send
+   dreams and small signs; as faith grows, bigger acts unlock (rain,
+   plenty, healing, eventually a miracle). Never direct commands.
+2. **The prophet can misread — rarely, and always explained.** The more
+   devoted the prophet, the truer their reading. Choosing and keeping a
+   good prophet is part of the game.
+3. **Rival spirits have personalities, not a forced race.** Generous,
+   jealous or indifferent spirits guide neighbouring peoples; the
+   contest is for belief, through contact, trade, marriage, conversion
+   or conflict. Goals come from challenges; peaceful play stays valid.
+4. **A one-screen opening frame.** "You were a nameless spirit until this
+   band arrived and someone prayed." Then the world tells the rest.
+5. **Hard but hopeful.** Losses are real and explained, rewind is always
+   there, and the chronicle celebrates when the people pull through.
 
 ## 2b. Why it's unique, and what keeps people playing
 
@@ -114,14 +132,27 @@ and published to the preview after QA.
 - *Done so far:* life logs (schema v14) — the durable record stories are
   told from.
 
-### O2 — The Spirit (influence)
+### O2 — Faith (the spirit, the prophet, the chronicle)
+- **Opening:** the one-screen frame (§2a.4) when a new world begins.
+- **Belief and faith:** every villager has a belief in the spirit;
+  believers slowly generate **faith**, the spirit's only currency.
+  Answered prayers raise belief; ignored ones let it fade (no penalty
+  beyond that).
+- **Prayers** arise from real needs (hunger, sickness, a lost child, a
+  quarrel, a hard birth) and glow over the person praying.
+- **Omens, unlocked by total faith:** first *Dream* (nudges one person's
+  next choice) and *Sign* (marks a place to go), then *Rain* (plants
+  regrow faster for a day), *Plenty* (one grove bears fully), *Calm*
+  (eases a quarrel), *Healing*. Every intervention is a recorded input,
+  so replay stays exact.
+- **The prophet:** the most devoted adult; interprets omens (misreading
+  rarely, explained), leads band decisions, and is succeeded when they
+  die. Their life is the backbone of the story.
 - **Open stories** panel: the band's unresolved threads (danger, hunger,
-  a pregnancy, an explorer far away), generated from real state.
-- Favour economy (earned from the band's faith), prayers generated from
-  real needs, and a first set of omens: *Rain* (plants regrow faster for a
-  day), *Plenty* (one grove bears fully), *Calm* (eases a quarrel), *Guide*
-  (a sign that draws explorers to a place), *Warmth* (one cold night
-  softened). Every intervention is a recorded input, so replay stays exact.
+  a pregnancy, an explorer far away, an unanswered prayer), from real
+  state.
+- **Chronicle:** each season becomes a short titled chapter written from
+  the real records (births, deaths, prayers answered, discoveries).
 
 ### O3 — The Island (discovery)
 - Landmarks generated per seed under the fog (spring, cave, ancient
@@ -147,6 +178,15 @@ and published to the preview after QA.
 - Title screen and onboarding, challenges ("Survive three bad winters",
   "Keep fire-making alive for five generations"), shareable seeds, the
   saga and epitaph screen.
+
+### O8 — Rival spirits
+- Neighbouring bands on a larger map (with REALISM R3–R4), each guided by
+  an AI spirit with a temperament (generous, jealous, indifferent).
+- Peoples meet: trade, intermarriage, conversion of belief, disputes and
+  conflict. Faith flows with belief across peoples.
+- Challenges built on it ("Be the spirit of three peoples", "Outlast a
+  jealous rival without war"); a people that dies out, or loses all
+  belief, ends its spirit's run.
 
 ## 6. Relationship to the realism plan
 
