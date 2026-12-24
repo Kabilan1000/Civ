@@ -79,6 +79,23 @@ deterministic simulation.
 5. Ethical hooks only: no timers that punish absence, no decay while
    you're away, no pay-to-skip. The world waits for you.
 
+## 2c. The learning curve (rule for every milestone)
+
+A new player should only need to understand one thing at a time, and the
+game teaches by doing, never with a manual:
+- **Simple view first.** New players see the map, the Spirit panel, the
+  inspector and the event feed; history and land charts wait behind
+  *Village details*.
+- **First steps** that complete from what the player does (pace, follow,
+  answer a prayer, read a story, raise a prophet).
+- **Teach at the moment it matters:** one line on a moment's card the
+  first time its kind appears; a card when a new power unlocks. Teaching
+  cards are sticky so speed never hides them.
+- **Powers unlock gradually** (omens by faith earned), so complexity grows
+  with the player.
+- Every new feature ships with how it is introduced: where the player
+  first meets it, and the one line that explains it.
+
 ## 3. Pillars (every feature must serve at least one)
 
 1. **People worth caring about.** You should know someone's name by the

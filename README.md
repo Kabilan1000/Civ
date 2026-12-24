@@ -77,6 +77,15 @@ housed by about day 2–3; explorers open up most of the island within a few
 days; friendships form over the first weeks; arguments are common, lasting
 rivalries rare.
 
+## Learning to play
+
+New players start in a **simple view** (map, Spirit panel, citizen inspector
+and event feed) with a short **First steps** guide that ticks off as you go:
+change the pace, follow someone, answer a prayer, read a life story, raise a
+prophet. The first time each kind of moment happens, its card adds one line
+on why it matters, and a card announces each new omen as it unlocks. Turn on
+**Village details** (top right) for the history and land charts at any time.
+
 ## The Spirit
 
 You are the island's spirit. You can't command anyone, but when people pray

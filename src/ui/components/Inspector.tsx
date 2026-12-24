@@ -48,9 +48,11 @@ interface Props {
   snapshot: SimulationSnapshot
   selectedId: number | null
   onSelect: (id: number | null) => void
+  /** Told when a tab is opened (the learning curve notes the Story tab). */
+  onTab?: (tab: Tab) => void
 }
 
-export function Inspector({ controller, snapshot, selectedId, onSelect }: Props) {
+export function Inspector({ controller, snapshot, selectedId, onSelect, onTab }: Props) {
   const [tab, setTab] = useState<Tab>('overview')
   const state = controller.state
   void snapshot.tick // re-read the world whenever a new snapshot is published
@@ -95,7 +97,10 @@ export function Inspector({ controller, snapshot, selectedId, onSelect }: Props)
 
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="tab" onClick={() => setTab(t.id)}>
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="tab" onClick={() => {
+              setTab(t.id)
+              onTab?.(t.id)
+            }}>
             {t.label}
           </button>
         ))}

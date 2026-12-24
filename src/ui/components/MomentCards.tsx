@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { getPersonName, OMENS, type SimEvent } from '../../sim/index.ts'
+import { getPersonName, OMENS, type OmenKind, type SimEvent } from '../../sim/index.ts'
+import { FIRST_TIME_TIPS, newlyUnlocked } from '../format/learning.ts'
 import { answerFor, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
 import { newMoments, slowsDown, type Moment } from '../format/moments.ts'
@@ -32,8 +33,23 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
 }
 
 const CARD_MS = 12000
+
+/** Teaching cards (a first-time tip, a new omen) are sticky: they stay twice as long and are pushed out last. */
+const sticky = (c: { tip?: string; unlock?: OmenKind }) => c.tip !== undefined || c.unlock !== undefined
+const lifetime = (c: { tip?: string; unlock?: OmenKind }) => (sticky(c) ? 2 * CARD_MS : CARD_MS)
+
+/** At most MAX_CARDS, newest kept — dropping the oldest ordinary cards before any sticky one. */
+function keepCards<T extends { tip?: string; unlock?: OmenKind }>(all: T[]): T[] {
+  const out = [...all]
+  while (out.length > MAX_CARDS) {
+    const i = out.findIndex((c) => !sticky(c))
+    out.splice(i === -1 ? 0 : i, 1)
+  }
+  return out
+}
 const MAX_CARDS = 3
 const SLOW_KEY = 'little-worlds:slow-for-moments'
+const TIPS_KEY = 'little-worlds:tips-seen'
 
 function readSlow(): boolean {
   try {
@@ -52,16 +68,30 @@ interface Props {
   onFollow: (id: number) => void
 }
 
-interface Card extends Moment {
+/** A card: a life moment (with a one-time tip the first time its kind appears), or a newly unlocked omen. */
+interface Card {
+  key: string
+  moment?: Moment
+  unlock?: OmenKind
+  tip?: string
   shownAt: number
   /** Paused time already elapsed when the card appeared. */
   pausedBase: number
 }
 
+function readTipsSeen(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(TIPS_KEY) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+
 export const MomentCards = memo(function MomentCards({ controller, lastEventId, worldId, speed, paused, onFollow }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [slow, setSlow] = useState(readSlow)
-  const seen = useRef({ worldId, eventId: lastEventId })
+  const seen = useRef({ worldId, eventId: lastEventId, faithEarned: controller.state.spirit.faithEarned })
+  const [tipsSeen] = useState(readTipsSeen) // mutated in place: which kinds have had their first-time tip
   // Real time spent paused does not age cards: you may be deciding how to answer a prayer.
   const pauseStart = useRef<number | null>(null) // set by the effect below
   const pausedTotal = useRef(0)
@@ -76,26 +106,42 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
 
   // New moments since the last look. A different world starts from its current events (no backlog).
   useEffect(() => {
+    const state = controller.state
     if (seen.current.worldId !== worldId) {
-      seen.current = { worldId, eventId: lastEventId }
+      seen.current = { worldId, eventId: lastEventId, faithEarned: state.spirit.faithEarned }
       setCards([])
       return
     }
-    const fresh = newMoments(controller.state.events, seen.current.eventId, MAX_CARDS)
+    const fresh = newMoments(state.events, seen.current.eventId, MAX_CARDS)
+    const unlocked = newlyUnlocked(seen.current.faithEarned, state.spirit.faithEarned)
     seen.current.eventId = lastEventId
-    if (fresh.length === 0) return
+    seen.current.faithEarned = state.spirit.faithEarned
+    if (fresh.length === 0 && unlocked.length === 0) return
     const now = Date.now() // UI timing only
     const base = pausedTotal.current + (pauseStart.current === null ? 0 : now - pauseStart.current)
-    setCards((old) => [...old, ...fresh.map((m) => ({ ...m, shownAt: now, pausedBase: base }))].slice(-MAX_CARDS))
+    const added: Card[] = [
+      ...unlocked.map((omen) => ({ key: `unlock-${omen}-${now}`, unlock: omen, shownAt: now, pausedBase: base })),
+      ...fresh.map((m) => {
+        const first = !tipsSeen.has(m.kind)
+        if (first) tipsSeen.add(m.kind)
+        return { key: `e${m.event.id}`, moment: m, tip: first ? FIRST_TIME_TIPS[m.kind] : undefined, shownAt: now, pausedBase: base }
+      }),
+    ]
+    try {
+      localStorage.setItem(TIPS_KEY, JSON.stringify([...tipsSeen]))
+    } catch {
+      /* preference only */
+    }
+    setCards((old) => keepCards([...old, ...added]))
     if (slow && slowsDown(fresh, speed, paused)) controller.setSpeed(3)
-  }, [controller, lastEventId, worldId, slow, speed, paused])
+  }, [controller, lastEventId, worldId, slow, speed, paused, tipsSeen])
 
   // Cards fade after CARD_MS of unpaused time.
   useEffect(() => {
     if (paused || cards.length === 0) return
     const now = Date.now()
-    const next = Math.min(...cards.map((c) => CARD_MS - ageOf(c, now)))
-    const t = window.setTimeout(() => setCards((old) => old.filter((c) => ageOf(c, Date.now()) < CARD_MS)), Math.max(50, next))
+    const next = Math.min(...cards.map((c) => lifetime(c) - ageOf(c, now)))
+    const t = window.setTimeout(() => setCards((old) => old.filter((c) => ageOf(c, Date.now()) < lifetime(c))), Math.max(50, next))
     return () => window.clearTimeout(t)
   }, [cards, paused]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -113,23 +159,38 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
   const nameOf = (id: number) => getPersonName(state, id)
   return (
     <div className="moments" aria-live="polite" aria-label="Moments">
-      {cards.map((c) => (
-        <div key={c.event.id} className={`moment moment-${c.kind}`}>
-          <div className="moment-head">
-            <strong>{c.title}</strong>
-            <span className="muted small">{formatDate(c.event.tick)}</span>
+      {cards.map((c) =>
+        c.unlock ? (
+          <div key={c.key} className="moment moment-unlock">
+            <div className="moment-head">
+              <strong>A new omen: {OMEN_INFO[c.unlock].name}</strong>
+              <span className="muted small num">{OMENS[c.unlock].cost} faith</span>
+            </div>
+            <p>{OMEN_INFO[c.unlock].does} Your people's growing belief has given you this power.</p>
           </div>
-          <p>{describeEvent(c.event, nameOf).map((s) => (typeof s === 'string' ? s : s.name)).join('')}</p>
-          <div className="moment-actions">
-            {c.kind === 'prayed' && <AnswerButton controller={controller} prayerOf={c.event} onAnswered={() => setCards((old) => old.filter((x) => x !== c))} />}
-            {state.citizens.some((x) => x.id === c.subjectId && x.alive) && (
-              <button type="button" className="chip" onClick={() => onFollow(c.subjectId)}>
-                Follow {nameOf(c.subjectId)}
-              </button>
-            )}
-          </div>
-        </div>
-      ))}
+        ) : (
+          c.moment && (
+            <div key={c.key} className={`moment moment-${c.moment.kind}`}>
+              <div className="moment-head">
+                <strong>{c.moment.title}</strong>
+                <span className="muted small">{formatDate(c.moment.event.tick)}</span>
+              </div>
+              <p>{describeEvent(c.moment.event, nameOf).map((s) => (typeof s === 'string' ? s : s.name)).join('')}</p>
+              {c.tip && <p className="moment-tip">{c.tip}</p>}
+              <div className="moment-actions">
+                {c.moment.kind === 'prayed' && (
+                  <AnswerButton controller={controller} prayerOf={c.moment.event} onAnswered={() => setCards((old) => old.filter((x) => x !== c))} />
+                )}
+                {state.citizens.some((x) => x.id === c.moment!.subjectId && x.alive) && (
+                  <button type="button" className="chip" onClick={() => onFollow(c.moment!.subjectId)}>
+                    Follow {nameOf(c.moment.subjectId)}
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        ),
+      )}
       <button type="button" className="chip moments-slow" aria-pressed={slow} onClick={toggleSlow} title="At 10× or 100×, drop to 3× when someone is born, dies or prays">
         Slow for moments
       </button>

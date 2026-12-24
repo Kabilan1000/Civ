@@ -116,6 +116,22 @@ button { font: inherit; color: inherit; }
 .moment-partnered { border-left-color: var(--cat-social); }
 .moment-cameOfAge { border-left-color: var(--series-1); }
 .moment-prayed, .moment-prophetChosen { border-left-color: var(--cat-faith); }
+.moment-unlock { border-left-color: var(--cat-faith); background: rgb(42 36 18 / 0.95); }
+.moment-tip { color: var(--cat-faith) !important; font-size: 0.76rem; }
+/* First steps (O2.5) */
+.first-steps { border-color: var(--accent); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.84rem; }
+.steps li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; color: var(--muted); }
+.steps li.current { color: var(--text); }
+.steps li.done { color: var(--text-2); }
+.steps li.done strong { text-decoration: line-through; text-decoration-color: var(--muted); font-weight: 500; }
+.step-mark { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; font-size: 0.7rem; color: var(--accent-ink); }
+.steps li.done .step-mark { background: var(--accent); border-color: var(--accent); }
+.steps li.current .step-mark { border-color: var(--accent); }
+.step-hint { display: block; color: var(--text-2); font-size: 0.8rem; margin-top: 2px; line-height: 1.4; }
+.steps-done p { margin: 8px 0; color: var(--text-2); font-size: 0.85rem; }
+.details-chip { margin-left: auto; }
+.below-map.simple { grid-template-columns: minmax(0, 1fr); }
 .moment-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .answer-chip { background: var(--cat-faith); color: #1d1606; border-color: var(--cat-faith); font-weight: 600; }
 .answer-chip:disabled { background: var(--panel-2); color: var(--muted); border-color: var(--border); font-weight: 400; cursor: not-allowed; }

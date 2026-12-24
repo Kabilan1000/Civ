@@ -14,6 +14,8 @@ interface Props {
   onOpenSaves: (mode: 'save' | 'load') => void
   confirm: (request: ConfirmRequest) => void
   notify: (kind: 'ok' | 'error', text: string) => void
+  /** Told when the player changes speed (the learning curve notes it). */
+  onSpeed?: () => void
 }
 
 /** A fresh random seed (UI only — the simulation itself never uses Math.random). */
@@ -66,7 +68,7 @@ function SeedRestart({ controller, unsaved, initialSeed, confirm, notify }: { co
   )
 }
 
-export function Controls({ controller, snapshot, onOpenSaves, confirm, notify }: Props) {
+export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, onSpeed }: Props) {
   return (
     <div className="controls" aria-label="Simulation controls">
       <span className="clock" aria-live="off" data-testid="clock" title={calendarHint(snapshot.tick)}>
@@ -87,7 +89,10 @@ export function Controls({ controller, snapshot, onOpenSaves, confirm, notify }:
         {SPEEDS.map((s, i) => (
           <button
             key={s}
-            onClick={() => controller.setSpeed(s)}
+            onClick={() => {
+              controller.setSpeed(s)
+              onSpeed?.()
+            }}
             aria-pressed={snapshot.speed === s}
             aria-keyshortcuts={String(i + 1)}
             title={`${s}× speed (${i + 1})`}

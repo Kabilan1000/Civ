@@ -10,6 +10,8 @@ import { LandPanel } from './components/LandPanel.tsx'
 import { MomentCards } from './components/MomentCards.tsx'
 import { Modal } from './components/Modal.tsx'
 import { SpiritPanel } from './components/SpiritPanel.tsx'
+import { FirstSteps } from './components/FirstSteps.tsx'
+import { stepsShownByWorld, type StepId } from './format/learning.ts'
 import { Inspector } from './components/Inspector.tsx'
 import { MapView } from './components/MapView.tsx'
 import { ConfirmDialog, type ConfirmRequest } from './components/Modal.tsx'
@@ -24,6 +26,29 @@ interface Toast {
 }
 
 const INTRO_KEY = 'little-worlds:intro-seen'
+const INTRO_KEY_JSON = INTRO_KEY // stored as '1' when seen
+const LEARNED_KEY = 'little-worlds:learned'
+const SIMPLE_KEY = 'little-worlds:simple-view'
+const GUIDE_HIDDEN_KEY = 'little-worlds:guide-hidden'
+
+/** Per-browser preferences: read and write JSON, never throwing (storage may be unavailable). */
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw === null) return fallback
+    if (key === INTRO_KEY_JSON) return (raw === '1' ? 'seen' : fallback) as T
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
+function writeJson(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* preference only */
+  }
+}
 
 export default function App() {
   const { controller, snapshot } = useSimulation()
@@ -39,15 +64,48 @@ export default function App() {
     [controller],
   )
 
+  // Learning curve (O2.5): first steps, simple view, guide visibility — per browser.
+  const [learnedStored, setLearnedStored] = useState<Set<StepId>>(() => new Set(readJson<StepId[]>(LEARNED_KEY, [])))
+  const learn = useCallback((id: StepId) => {
+    setLearnedStored((old) => {
+      if (old.has(id)) return old
+      const next = new Set(old).add(id)
+      writeJson(LEARNED_KEY, [...next])
+      return next
+    })
+  }, [])
+  const shownByWorld = stepsShownByWorld(controller.state)
+  const learned = new Set<StepId>([...learnedStored, ...shownByWorld])
+  useEffect(() => {
+    // Keep what the world showed, so a new world doesn't un-learn it (storage only).
+    const all = new Set([...readJson<StepId[]>(LEARNED_KEY, []), ...stepsShownByWorld(controller.state)])
+    writeJson(LEARNED_KEY, [...all])
+  }, [controller, snapshot.tick, snapshot.worldId])
+  const [simple, setSimple] = useState(() => readJson<boolean>(SIMPLE_KEY, readJson<string>(INTRO_KEY_JSON, '') !== 'seen'))
+  const toggleSimple = useCallback(() => {
+    setSimple((v) => {
+      writeJson(SIMPLE_KEY, !v)
+      return !v
+    })
+  }, [])
+  const [guide, setGuide] = useState(() => !readJson<boolean>(GUIDE_HIDDEN_KEY, false))
+  const hideGuide = useCallback(() => {
+    setGuide(false)
+    writeJson(GUIDE_HIDDEN_KEY, true)
+  }, [])
+
   // Follow camera (O1): also UI-only, tied to its world.
   const [following, setFollowing] = useState<Selection | null>(null)
   const followId = selectedIn(following, snapshot.worldId)
   const follow = useCallback(
     (id: number | null) => {
       setFollowing(id === null ? null : { worldId: controller.currentWorldId, citizenId: id })
-      if (id !== null) setSelection({ worldId: controller.currentWorldId, citizenId: id })
+      if (id !== null) {
+        setSelection({ worldId: controller.currentWorldId, citizenId: id })
+        learn('follow')
+      }
     },
-    [controller],
+    [controller, learn],
   )
   // Picking someone else on the map while following follows them instead.
   const pick = useCallback(
@@ -134,6 +192,7 @@ export default function App() {
       else if (action === 'speed3') controller.setSpeed(3)
       else if (action === 'speed10') controller.setSpeed(10)
       else if (action === 'speed100') controller.setSpeed(100)
+      if (action === 'togglePause' || action.startsWith('speed')) learn('pace')
       else if (action === 'deselect') {
         if (followingRef.current) setFollowing(null)
         else setSelection(null)
@@ -144,7 +203,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [controller, dialogOpen, follow])
+  }, [controller, dialogOpen, follow, learn])
 
   // Dev-only handle for automated browser checks (stripped from production builds).
   useEffect(() => {
@@ -157,7 +216,10 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <h1>Little Worlds</h1>
-        <Controls controller={controller} snapshot={snapshot} onOpenSaves={setSaves} confirm={setConfirmRequest} notify={notify} />
+        <Controls controller={controller} snapshot={snapshot} onOpenSaves={setSaves} confirm={setConfirmRequest} notify={notify} onSpeed={() => learn('pace')} />
+        <button type="button" className="chip details-chip" aria-pressed={!simple} onClick={toggleSimple} title="Show or hide the village's history and land charts">
+          Village details
+        </button>
       </header>
 
       <main className="layout">
@@ -165,16 +227,17 @@ export default function App() {
           <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={pick} followId={followId} onFollow={follow}>
             <MomentCards controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} speed={snapshot.speed} paused={snapshot.paused} onFollow={follow} />
           </MapView>
-          <div className="below-map">
+          <div className={`below-map${simple ? ' simple' : ''}`}>
             <EventFeed controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} onSelect={select} />
-            <HistoryCharts controller={controller} historyTick={snapshot.historyTick} worldId={snapshot.worldId} />
-            <LandPanel controller={controller} historyTick={snapshot.historyTick} worldId={snapshot.worldId} />
+            {!simple && <HistoryCharts controller={controller} historyTick={snapshot.historyTick} worldId={snapshot.worldId} />}
+            {!simple && <LandPanel controller={controller} historyTick={snapshot.historyTick} worldId={snapshot.worldId} />}
           </div>
         </div>
         <aside className="sidebar">
+          {guide && <FirstSteps learned={learned} simple={simple} onShowDetails={toggleSimple} onDismiss={hideGuide} />}
           <SpiritPanel controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} notify={notify} />
           <Dashboard snapshot={snapshot} />
-          <Inspector controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} />
+          <Inspector controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} onTab={(t) => t === 'story' && learn('story')} />
         </aside>
       </main>
 
