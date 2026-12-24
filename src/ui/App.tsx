@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Autosaver } from '../app/Autosaver.ts'
 import { useSimulation } from '../app/useSimulation.ts'
 import { SaveStore } from '../persistence/storage.ts'
@@ -7,6 +7,7 @@ import { Dashboard } from './components/Dashboard.tsx'
 import { EventFeed } from './components/EventFeed.tsx'
 import { HistoryCharts } from './components/HistoryCharts.tsx'
 import { LandPanel } from './components/LandPanel.tsx'
+import { MomentCards } from './components/MomentCards.tsx'
 import { Inspector } from './components/Inspector.tsx'
 import { MapView } from './components/MapView.tsx'
 import { ConfirmDialog, type ConfirmRequest } from './components/Modal.tsx'
@@ -32,6 +33,25 @@ export default function App() {
   const select = useCallback(
     (id: number | null) => setSelection(id === null ? null : { worldId: controller.currentWorldId, citizenId: id }),
     [controller],
+  )
+
+  // Follow camera (O1): also UI-only, tied to its world.
+  const [following, setFollowing] = useState<Selection | null>(null)
+  const followId = selectedIn(following, snapshot.worldId)
+  const follow = useCallback(
+    (id: number | null) => {
+      setFollowing(id === null ? null : { worldId: controller.currentWorldId, citizenId: id })
+      if (id !== null) setSelection({ worldId: controller.currentWorldId, citizenId: id })
+    },
+    [controller],
+  )
+  // Picking someone else on the map while following follows them instead.
+  const pick = useCallback(
+    (id: number | null) => {
+      select(id)
+      if (id !== null && following !== null) follow(id)
+    },
+    [select, follow, following],
   )
 
   const [saves, setSaves] = useState<'save' | 'load' | null>(null)
@@ -64,6 +84,13 @@ export default function App() {
     }
   }, [autosaver, controller, notify])
 
+  // Latest follow/selection for the key handler (read at key time, so the listener isn't re-attached).
+  const followingRef = useRef(followId !== null)
+  const selectedRef = useRef(selectedId)
+  useEffect(() => {
+    followingRef.current = followId !== null
+    selectedRef.current = selectedId
+  }, [followId, selectedId])
   // Keyboard shortcuts (see ui/shortcuts.ts). Escape inside a dialog is handled by the dialog.
   const dialogOpen = saves !== null || confirmRequest !== null
   useEffect(() => {
@@ -86,11 +113,17 @@ export default function App() {
       else if (action === 'speed3') controller.setSpeed(3)
       else if (action === 'speed10') controller.setSpeed(10)
       else if (action === 'speed100') controller.setSpeed(100)
-      else if (action === 'deselect') setSelection(null)
+      else if (action === 'deselect') {
+        if (followingRef.current) setFollowing(null)
+        else setSelection(null)
+      } else if (action === 'follow') {
+        if (followingRef.current) setFollowing(null)
+        else if (selectedRef.current !== null) follow(selectedRef.current)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [controller, dialogOpen])
+  }, [controller, dialogOpen, follow])
 
   // Dev-only handle for automated browser checks (stripped from production builds).
   useEffect(() => {
@@ -108,7 +141,9 @@ export default function App() {
 
       <main className="layout">
         <div className="world-col">
-          <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={select} />
+          <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={pick} followId={followId} onFollow={follow}>
+            <MomentCards controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} speed={snapshot.speed} paused={snapshot.paused} onFollow={follow} />
+          </MapView>
           <div className="below-map">
             <EventFeed controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} onSelect={select} />
             <HistoryCharts controller={controller} historyTick={snapshot.historyTick} worldId={snapshot.worldId} />
@@ -124,7 +159,8 @@ export default function App() {
       <footer className="footer" aria-label="Keyboard shortcuts">
         <span><kbd>Space</kbd> play / pause</span>
         <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> speed 1× / 3× / 10× / 100×</span>
-        <span><kbd>Esc</kbd> close dialog or deselect</span>
+        <span><kbd>F</kbd> follow the selected citizen</span>
+        <span><kbd>Esc</kbd> stop following, close dialog or deselect</span>
         <span className="muted">Click a citizen to inspect them</span>
       </footer>
 

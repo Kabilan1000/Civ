@@ -77,6 +77,22 @@ housed by about day 2–3; explorers open up most of the island within a few
 days; friendships form over the first weeks; arguments are common, lasting
 rivalries rare.
 
+## Following people
+
+Click anyone on the map, then **Follow** (or press **F**): the camera zooms
+in and stays with them, with their name over their head and small thought
+bubbles over everyone nearby — hungry, tired, picking berries, eating,
+working, sleeping or exploring. **Esc** stops following; a second **Esc**
+deselects. The inspector's **Story** tab tells each person's life from the
+events actually recorded for them — arrival or birth, coming of age,
+partners, friends and rivals, children, homes, survey trips, losses — and,
+for the dead, **Why?**: the recorded cause and what the village was like
+that day.
+
+**Moments** — births, deaths, new couples and comings of age — pop up over
+the map as they happen, each with **Follow**. Turn on **Slow for moments**
+to drop from 10× or 100× to 3× whenever someone is born or dies.
+
 ## Living land
 
 The island's plants live too. Berry bushes and trees sprout from seed, grow

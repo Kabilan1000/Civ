@@ -1,0 +1,35 @@
+// Moments (overhaul O1): the turning points of individual lives, surfaced as
+// cards as they happen. Pure selection logic; wording comes from
+// describeEvent, so a card says exactly what the event feed says.
+
+import type { SimEvent, SimEventKind } from '../../sim/index.ts'
+
+export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge'
+
+const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge'])
+
+export interface Moment {
+  event: SimEvent
+  kind: MomentKind
+  /** Who the card follows: the newborn, the deceased, the first partner, the newly grown-up. */
+  subjectId: number
+  title: string
+}
+
+const TITLES: Record<MomentKind, string> = { born: 'A birth', died: 'A death', partnered: 'New partners', cameOfAge: 'Coming of age' }
+
+/** Moments among `events` newer than `afterId`, oldest first, at most `limit` (the newest are kept). */
+export function newMoments(events: readonly SimEvent[], afterId: number, limit = 3): Moment[] {
+  const out: Moment[] = []
+  for (const e of events) {
+    if (e.id <= afterId || !MOMENTS.has(e.kind) || e.citizenIds.length === 0) continue
+    const kind = e.kind as MomentKind
+    out.push({ event: e, kind, subjectId: e.citizenIds[0]!, title: TITLES[kind] })
+  }
+  return out.slice(-limit)
+}
+
+/** Should "slow down for moments" drop the speed? Only for births and deaths, and only when running fast. */
+export function slowsDown(moments: readonly Moment[], speed: number, paused: boolean): boolean {
+  return !paused && speed >= 10 && moments.some((m) => m.kind === 'born' || m.kind === 'died')
+}

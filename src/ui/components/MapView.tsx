@@ -7,9 +7,13 @@ interface Props {
   aspect: string
   selectedId: number | null
   onSelect: (id: number | null) => void
+  /** Followed citizen (O1 follow camera), or null for the whole island. */
+  followId: number | null
+  onFollow: (id: number | null) => void
+  children?: React.ReactNode
 }
 
-export function MapView({ controller, aspect, selectedId, onSelect }: Props) {
+export function MapView({ controller, aspect, selectedId, onSelect, followId, onFollow, children }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<WorldRenderer | null>(null)
   // Latest selection callback/id, read by the renderer without re-creating it.
@@ -25,6 +29,12 @@ export function MapView({ controller, aspect, selectedId, onSelect }: Props) {
     rendererRef.current?.setSelected(selectedId)
   }, [selectedId])
 
+  const followRef = useRef(followId)
+  useEffect(() => {
+    followRef.current = followId
+    rendererRef.current?.setFollow(followId)
+  }, [followId])
+
   useEffect(() => {
     const host = ref.current
     if (!host) return
@@ -39,6 +49,7 @@ export function MapView({ controller, aspect, selectedId, onSelect }: Props) {
         // A StrictMode/unmount cleanup may have destroyed it while initialising.
         if (!ready || r.isDestroyed) return
         r.setSelected(selectedRef.current)
+        r.setFollow(followRef.current)
         r.onPick((id) => onSelectRef.current(id))
         rendererRef.current = r
         controller.setRenderer(r)
@@ -54,5 +65,26 @@ export function MapView({ controller, aspect, selectedId, onSelect }: Props) {
     }
   }, [controller])
 
-  return <section ref={ref} className="map" style={{ aspectRatio: aspect }} aria-label="World map" />
+  const nameOf = (id: number) => controller.state.citizens.find((c) => c.id === id)
+  const followed = followId === null ? undefined : nameOf(followId)
+  const selected = selectedId === null ? undefined : nameOf(selectedId)
+  return (
+    <section className="map" style={{ aspectRatio: aspect }} aria-label="World map">
+      <div ref={ref} className="map-host" />
+      <div className="map-overlay">
+        {followed ? (
+          <button type="button" className="chip follow-chip" aria-pressed onClick={() => onFollow(null)} title="Stop following (Esc)">
+            {followed.alive ? `Following ${followed.name}` : `${followed.name} has died`} · Stop
+          </button>
+        ) : (
+          selected?.alive && (
+            <button type="button" className="chip follow-chip" onClick={() => onFollow(selected.id)} title="Zoom in and follow (F)">
+              Follow {selected.name}
+            </button>
+          )
+        )}
+      </div>
+      {children}
+    </section>
+  )
 }

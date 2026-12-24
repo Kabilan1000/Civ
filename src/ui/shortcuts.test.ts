@@ -31,4 +31,12 @@ describe('keyboard shortcuts', () => {
     expect(shortcutFor({ key: 'Escape', dialogOpen: true })).toBeNull()
     expect(shortcutFor({ key: ' ', dialogOpen: true })).toBeNull()
   })
+
+  it('F follows the selected citizen (either case), never while typing or in a dialog', () => {
+    expect(shortcutFor({ key: 'f' })).toBe('follow')
+    expect(shortcutFor({ key: 'F' })).toBe('follow')
+    expect(shortcutFor({ key: 'f', targetTag: 'INPUT' })).toBeNull()
+    expect(shortcutFor({ key: 'f', dialogOpen: true })).toBeNull()
+    expect(shortcutFor({ key: 'f', ctrlKey: true })).toBeNull()
+  })
 })

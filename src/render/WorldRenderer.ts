@@ -30,7 +30,7 @@
 // CSP-safe: replaces PixiJS's eval-based shader/uniform code generation, so the
 // renderer also runs on hosts whose Content-Security-Policy forbids 'unsafe-eval'.
 import 'pixi.js/unsafe-eval'
-import { Application, Container, Graphics } from 'pixi.js'
+import { Application, Container, Graphics, Text } from 'pixi.js'
 import {
   MINUTES_PER_TICK,
   getVisualPosition,
@@ -53,6 +53,8 @@ import { BakedLayer } from './BakedLayer.ts'
 import { ResourceSprites } from './ResourceSprites.ts'
 import { lightingAt } from './daylight.ts'
 import { fitWorld, type WorldFit } from './layout.ts'
+import { approach, FOLLOW_ZOOM, viewFor, type Camera } from './camera.ts'
+import { thoughtOf, type Thought } from './thoughts.ts'
 import { AdaptiveQuality, qualityLevels } from './quality.ts'
 import { pickCitizen, screenToWorld, type RenderedCitizen } from './selection.ts'
 import { WorldChangeTracker } from './worldChange.ts'
@@ -74,6 +76,8 @@ interface CitizenView {
   cargo: Graphics
   bubble: Graphics
   elderMark: Graphics
+  thought: Graphics
+  thoughtKind: Thought | null
   stage: LifeStage | null
   cargoKind: 'berries' | 'wood' | null
   asleep: boolean
@@ -150,7 +154,16 @@ export class WorldRenderer implements FrameRenderer {
   private fogCheckedAt = -Infinity
   private readonly citizenViews = new Map<number, CitizenView>()
   private readonly renderedCitizens: RenderedCitizen[] = []
-  private fit: WorldFit = { scale: 1, x: 0, y: 0 }
+  /** What is actually drawn: the fit-to-view layout through the follow camera (O1). */
+  private view: WorldFit = { scale: 1, x: 0, y: 0 }
+  private viewW = 1
+  private viewH = 1
+  private cam: Camera = { zoom: 1, cx: 0, cy: 0 }
+  private camAt = 0
+  private followId: number | null = null
+  /** Zoom the map texture is baked at: 1, or the follow zoom (capped to a safe texture size). */
+  private bakeZoom = 1
+  private readonly nameTag = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontSize: 9, fill: 0xffffff, fontWeight: '600', stroke: { color: 0x0e1217, width: 3 } } })
   private selectedId: number | null = null
   private hoverId: number | null = null
   private pickListener: ((id: number | null) => void) | null = null
@@ -178,14 +191,21 @@ export class WorldRenderer implements FrameRenderer {
       .circle(0, 0, 13)
       .stroke({ width: 1, color: COLORS.selection, alpha: 0.45 })
     this.selectionRing.visible = false
+    this.nameTag.anchor.set(0.5, 1)
+    this.nameTag.visible = false
     this.world.addChild(
-      this.mapLayer.sprite, this.resources.container, this.structures, this.selectionRing, this.citizens, this.lights,
+      this.mapLayer.sprite, this.resources.container, this.structures, this.selectionRing, this.citizens, this.lights, this.nameTag,
     )
   }
 
   /** Highlight a citizen (UI state; never written into the simulation). */
   setSelected(id: number | null): void {
     this.selectedId = id
+  }
+
+  /** Follow a citizen with the camera (UI state, O1); null returns to the whole island. */
+  setFollow(id: number | null): void {
+    this.followId = id
   }
 
   /** Called with the clicked citizen's id, or null for a click on empty ground. */
@@ -196,7 +216,7 @@ export class WorldRenderer implements FrameRenderer {
   private citizenAt(event: PointerEvent): number | null {
     if (!this.canvas) return null
     const rect = this.canvas.getBoundingClientRect()
-    const p = screenToWorld(this.fit, event.clientX - rect.left, event.clientY - rect.top)
+    const p = screenToWorld(this.view, event.clientX - rect.left, event.clientY - rect.top)
     return pickCitizen(this.renderedCitizens, p.x, p.y, PICK_RADIUS)
   }
 
@@ -270,15 +290,51 @@ export class WorldRenderer implements FrameRenderer {
     app.renderer.resize(w, h, resolution)
     if (this.canvas) this.canvas.dataset.resolution = String(resolution)
     if (!this.mapRef) return
-    const fit = fitWorld(w, h, this.mapRef.width * TILE_SIZE, this.mapRef.height * TILE_SIZE)
-    this.world.scale.set(fit.scale)
-    this.world.position.set(fit.x, fit.y)
-    this.fit = fit
-    if (fit.scale !== this.bakedScale) {
-      this.bakedScale = fit.scale
+    const worldW = this.mapRef.width * TILE_SIZE
+    const worldH = this.mapRef.height * TILE_SIZE
+    const fit = fitWorld(w, h, worldW, worldH)
+    this.viewW = w
+    this.viewH = h
+    if (this.cam.cx === 0 && this.cam.cy === 0) this.cam = { zoom: 1, cx: worldW / 2, cy: worldH / 2 }
+    this.applyCamera()
+    // Bake the map at the zoom it is shown at (following: up to FOLLOW_ZOOM), never above a 4096 px texture.
+    const maxZoom = 4096 / Math.max(1, worldW * fit.scale * resolution)
+    const bakeScale = fit.scale * Math.max(1, Math.min(this.bakeZoom, maxZoom))
+    if (bakeScale !== this.bakedScale) {
+      this.bakedScale = bakeScale
       this.bakeMap()
       this.resources.buildTextures(app.renderer, this.displayResolution)
       this.resources.sync(this.mapRef, this.freshness)
+    }
+  }
+
+  /** Draw the world through the camera; picking uses the same transform. */
+  private applyCamera(): void {
+    if (!this.mapRef) return
+    const view = viewFor(this.viewW, this.viewH, this.mapRef.width * TILE_SIZE, this.mapRef.height * TILE_SIZE, this.cam)
+    this.view = view
+    this.world.scale.set(view.scale)
+    this.world.position.set(view.x, view.y)
+  }
+
+  /** Ease the camera toward the followed citizen (or the whole island); re-bake once when following starts or stops. */
+  private updateCamera(target: { x: number; y: number } | null): void {
+    if (!this.mapRef) return
+    const now = performance.now() // rendering only
+    const dt = this.camAt === 0 ? 16 : now - this.camAt
+    this.camAt = now
+    const want = target
+      ? { zoom: FOLLOW_ZOOM, cx: target.x, cy: target.y }
+      : { zoom: 1, cx: (this.mapRef.width * TILE_SIZE) / 2, cy: (this.mapRef.height * TILE_SIZE) / 2 }
+    const bakeZoom = target ? FOLLOW_ZOOM : 1
+    if (bakeZoom !== this.bakeZoom) {
+      this.bakeZoom = bakeZoom
+      this.resize() // re-bakes the map and resource sprites at the new display scale
+    }
+    const next = approach(this.cam, want, dt)
+    if (next.zoom !== this.cam.zoom || next.cx !== this.cam.cx || next.cy !== this.cam.cy) {
+      this.cam = next
+      this.applyCamera()
     }
   }
 
@@ -307,6 +363,7 @@ export class WorldRenderer implements FrameRenderer {
     this.mapRef = null
     this.mapVersion = -1
     this.lastTint = -1
+    this.cam = { zoom: 1, cx: 0, cy: 0 } // re-centred on the new island at the next resize
   }
 
   render(state: WorldState, alpha: number): void {
@@ -350,7 +407,8 @@ export class WorldRenderer implements FrameRenderer {
     }
 
     this.adaptQuality()
-    this.updateCitizens(state, alpha)
+    const followed = this.updateCitizens(state, alpha)
+    this.updateCamera(followed)
     this.applyLighting(minuteOfDayAt(state.tick) + alpha * MINUTES_PER_TICK)
     this.animateFire()
     app.render()
@@ -491,15 +549,21 @@ export class WorldRenderer implements FrameRenderer {
     // Elders: a small pale crown mark (Population V1).
     const elderMark = new Graphics().circle(0, -6.5, 2.2).fill(COLORS.elder).stroke({ width: 1, color: COLORS.outline, alpha: 0.7 })
     elderMark.visible = false
-    root.addChild(shadow, body, elderMark, cargo, bubble)
+    // Thought bubble (O1): redrawn only when the thought changes.
+    const thought = new Graphics()
+    thought.visible = false
+    root.addChild(shadow, body, elderMark, cargo, bubble, thought)
     root.label = `citizen-${c.id}`
-    return { root, body, cargo, bubble, elderMark, stage: null, cargoKind: null, asleep: false, bubbleTint: null }
+    return { root, body, cargo, bubble, elderMark, thought, thoughtKind: null, stage: null, cargoKind: null, asleep: false, bubbleTint: null }
   }
 
-  private updateCitizens(state: WorldState, alpha: number): void {
+  /** Positions every citizen; returns where the followed citizen is drawn (null if not following or gone). */
+  private updateCitizens(state: WorldState, alpha: number): { x: number; y: number } | null {
     const seen = new Set<number>()
     this.renderedCitizens.length = 0
     let ring: { x: number; y: number } | null = null
+    let followed: { x: number; y: number } | null = null
+    const zoomed = this.cam.zoom > 1.5
     for (const c of state.citizens) {
       if (!c.alive) continue
       seen.add(c.id)
@@ -542,7 +606,21 @@ export class WorldRenderer implements FrameRenderer {
       // Pickable at the position actually drawn (a resident asleep inside is picked at the house).
       this.renderedCitizens.push({ id: c.id, x: px, y: py })
       if (c.id === this.selectedId) ring = { x: px, y: py }
+      // Thoughts: for everyone when zoomed in, otherwise for the selected or followed person.
+      const showThought = zoomed || c.id === this.selectedId || c.id === this.followId
+      const kind = showThought && !view.bubble.visible ? thoughtOf(state, c) : null
+      if (kind !== view.thoughtKind) {
+        view.thoughtKind = kind
+        view.thought.visible = kind !== null
+        if (kind) drawThought(view.thought.clear(), kind)
+      }
+      if (c.id === this.followId) {
+        followed = { x: px, y: py }
+        if (this.nameTag.text !== c.name) this.nameTag.text = c.name
+        this.nameTag.position.set(px, py - (stage === 'child' ? 13 : 18))
+      }
     }
+    this.nameTag.visible = followed !== null
     this.selectionRing.visible = ring !== null
     if (ring) this.selectionRing.position.set(ring.x, ring.y)
     for (const [id, view] of this.citizenViews) {
@@ -550,6 +628,36 @@ export class WorldRenderer implements FrameRenderer {
       view.root.destroy({ children: true })
       this.citizenViews.delete(id)
     }
+    return followed
+  }
+}
+
+/** A tiny thought bubble over the head: white disc with a symbol (O1). Hungry and tired get a warm/cool disc. */
+function drawThought(g: Graphics, kind: Thought): void {
+  const y = -15
+  const disc = kind === 'hungry' ? 0xffd9d4 : kind === 'tired' ? 0xd6e4ff : COLORS.bubble
+  g.circle(6, y, 4.6).fill(disc).stroke({ width: 0.8, color: COLORS.outline, alpha: 0.6 })
+  g.circle(3.2, y + 5, 1.1).fill(disc)
+  switch (kind) {
+    case 'forage':
+      g.circle(6, y + 0.6, 2).fill(COLORS.berry).circle(7.2, y - 1.8, 0.9).fill(0x3f9a46)
+      break
+    case 'eat':
+      g.circle(6, y - 0.6, 1.5).fill(COLORS.berry).poly([3.4, y + 0.6, 8.6, y + 0.6, 7.4, y + 2.6, 4.6, y + 2.6]).fill(COLORS.log)
+      break
+    case 'hungry':
+      g.circle(6, y + 0.4, 2).fill(COLORS.berry).rect(5.5, y - 3.2, 1, 1.6).fill(0xb3261e)
+      break
+    case 'work':
+      g.rect(3.4, y - 1, 5.2, 2.2).fill(COLORS.log).rect(5.4, y - 3, 1.2, 5.8).fill(shade(COLORS.log, 0.7))
+      break
+    case 'sleep':
+    case 'tired':
+      g.poly([4.2, y - 2, 7.8, y - 2, 4.2, y + 2, 7.8, y + 2]).stroke({ width: 1.1, color: 0x4a6fd1 })
+      break
+    case 'explore':
+      g.poly([6, y - 3, 8.2, y, 6, y + 3, 3.8, y]).fill(0x2fa6b8)
+      break
   }
 }
 
