@@ -10,13 +10,15 @@ import {
   type WorldState,
 } from '../../sim/index.ts'
 import { formatCalendarTick } from '../format/calendar.ts'
+import { lifeStory } from '../format/story.ts'
 import { ACTION_LABELS, MEMORY_LABELS, PHASE_LABELS, explainText, formatTick } from '../format/text.ts'
 import { CitizenLink } from './CitizenLink.tsx'
 import { Meter } from './Meter.tsx'
 
-type Tab = 'overview' | 'decision' | 'relationships' | 'memories'
+type Tab = 'overview' | 'story' | 'decision' | 'relationships' | 'memories'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'story', label: 'Story' },
   { id: 'decision', label: 'Decision' },
   { id: 'relationships', label: 'Bonds' },
   { id: 'memories', label: 'Memories' },
@@ -101,11 +103,42 @@ export function Inspector({ controller, snapshot, selectedId, onSelect }: Props)
 
       <div className="tab-body" role="tabpanel">
         {tab === 'overview' && <Overview detail={detail} onSelect={onSelect} />}
+        {tab === 'story' && <Story state={state} id={detail.id} onSelect={onSelect} />}
         {tab === 'decision' && <Decision state={state} detail={detail} />}
         {tab === 'relationships' && <Bonds state={state} id={detail.id} onSelect={onSelect} />}
         {tab === 'memories' && <Memories state={state} id={detail.id} onSelect={onSelect} />}
       </div>
     </section>
+  )
+}
+
+/** Life story (overhaul O1): the person's real events, oldest first; for the dead, the recorded "Why?". */
+function Story({ state, id, onSelect }: { state: WorldState; id: number; onSelect: (id: number) => void }) {
+  const c = state.citizens.find((x) => x.id === id)
+  if (!c) return null
+  const story = lifeStory(state, c)
+  return (
+    <>
+      {story.why && (
+        <div className="why" aria-label="Why did they die?">
+          <h3>Why?</h3>
+          {story.why.map((w, i) => (
+            <p key={i}>{w}</p>
+          ))}
+        </div>
+      )}
+      <ol className="story">
+        {story.lines.map((l, i) => (
+          <li key={i} className={`story-${l.tone}`}>
+            <span className="story-date muted small">{l.date}</span>
+            <span>
+              {l.parts.map((p, j) => (typeof p === 'string' ? <span key={j}>{p}</span> : <Person key={j} p={p} onSelect={onSelect} />))}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {story.partial && <p className="muted small">This life began before life stories were kept; only its birth or arrival was recorded earlier.</p>}
+    </>
   )
 }
 
