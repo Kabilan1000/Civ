@@ -47,11 +47,21 @@ export interface Lighting {
   lightAlpha: number
 }
 
-export function lightingAt(minuteOfDay: number): Lighting {
+/** The land's colour by season (multiplied into the scene tint): cool and dim in winter, warm in autumn. */
+export const SEASON_TINT = { spring: 0xffffff, summer: 0xfffbea, autumn: 0xffe2c0, winter: 0xbfcfe2 } as const
+export type SeasonName = keyof typeof SEASON_TINT
+
+/** Channel-wise product of two tints (what Pixi does when tints stack). */
+export function mulColor(a: number, b: number): number {
+  const ch = (s: number) => Math.round((((a >> s) & 0xff) * ((b >> s) & 0xff)) / 255) << s
+  return ch(16) | ch(8) | ch(0)
+}
+
+export function lightingAt(minuteOfDay: number, season: SeasonName = 'spring'): Lighting {
   const darkness = darknessAt(minuteOfDay)
   return {
     darkness,
-    sceneTint: lerpColor(0xffffff, NIGHT_SCENE_TINT, darkness),
+    sceneTint: mulColor(lerpColor(0xffffff, NIGHT_SCENE_TINT, darkness), SEASON_TINT[season]),
     citizenTint: lerpColor(0xffffff, NIGHT_CITIZEN_TINT, darkness),
     lightAlpha: 0.06 + 0.64 * darkness,
   }

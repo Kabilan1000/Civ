@@ -128,6 +128,12 @@ export default function App() {
       return true
     }
   })
+  // Nothing happens behind the opening (a playtest: the world ran on while they read it).
+  useEffect(() => {
+    if (!intro) return
+    controller.setPaused(true)
+    return () => controller.setPaused(false)
+  }, [intro, controller])
   const closeIntro = useCallback(() => {
     setIntro(false)
     try {

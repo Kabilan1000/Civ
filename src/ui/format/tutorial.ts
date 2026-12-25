@@ -48,7 +48,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
   {
     id: 'time',
     title: 'Time',
-    text: () => 'Days pass on their own. Press 3× (or the key 3) to speed up. Space pauses whenever you need to think.',
+    text: () => 'Days pass on their own. Press 3× (or the key 2) to speed up. Space pauses whenever you need to think.',
     target: '.controls .segmented',
     pause: false,
     doneWhen: (_s, f) => f.speed >= 3 && !f.paused,
@@ -121,6 +121,8 @@ export function currentTutorialStep(from: TutorialStepId, state: WorldState, fac
     if (!s.doneWhen || !s.doneWhen(state, facts)) break
     i++
   }
+  // A petition that closed unanswered (it faded, or its need passed): back to waiting for the next one.
+  if (TUTORIAL[i]!.id === 'petition' && !openPetition(state) && state.spirit.counters.answered === 0) return 'wait'
   return TUTORIAL[i]!.id
 }
 

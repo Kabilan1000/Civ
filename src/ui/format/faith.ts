@@ -109,7 +109,8 @@ export function resultText(state: WorldState, act: SpiritAct): string {
       what = `${name(act.targetId)} and ${name(e.otherId)} made peace: their feeling for each other went from ${e.affinityFrom} to ${e.affinityTo}.`
       break
     case 'plenty':
-      what = e.berries ? `${e.berries} berries appeared on ${e.bushes} bushes around ${name(act.targetId)}.` : `The bushes around ${name(act.targetId)} were already full.`
+      what = e.berries
+        ? `${e.berries} ${e.berries === 1 ? 'berry' : 'berries'} appeared on ${e.bushes} ${e.bushes === 1 ? 'bush' : 'bushes'} around ${name(act.targetId)}.` : `The bushes around ${name(act.targetId)} were already full.`
       break
     case 'rain':
       what = 'Rain fell over the island: berries regrow twice as fast for a day.'

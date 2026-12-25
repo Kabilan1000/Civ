@@ -31,6 +31,9 @@ import { founderBelief, newSpirit } from './systems/spirit.ts'
 import { GOALS } from './systems/goals.ts'
 import type { Personality, TileMap, WorldState } from './types.ts'
 
+/** The omens a v18 spirit starts with (systems/spirit.ts newSpirit), fixed here for the migration. */
+const START_OMENS_V18 = ['dream', 'calm', 'healing', 'plenty']
+
 export type SaveErrorCode = 'invalid-json' | 'unsupported-version' | 'invalid-data'
 
 export class SaveError extends Error {
@@ -206,10 +209,26 @@ const migrations: Record<number, Migration> = {
   // was simulated without that check, so it keeps living without it (0 = no
   // check): its demographics are never changed by loading it. Everything
   // else is untouched.
-  // v17 → v18 (hard times, the faith vessel): nobody is ill; no winter
+  // v17 → v18 (hard times, the faith vessel): the four starting omens are held; nobody is ill; no winter
   // judged yet (the current one, if any, counts from now); goals that no
   // longer exist are dropped (reached goals that remain are kept). Faith
   // above the new vessel is lost at the next dawn.
+  // v18 → v19 (goals that can be pursued): goals that no longer exist are dropped ('winter', 'devotion');
+  // people healed are counted from the acts the save still holds (healing someone ill or below 50 health
+  // is not recorded there, so every healing act counts — at most the last SPIRIT_ACTS_MAX).
+  18: (data) => {
+    const spirit = data.spirit as Record<string, unknown>
+    const known = new Set(GOALS.map((g) => g.id as string))
+    const healed = (spirit.acts as { omen: string }[]).filter((a) => a.omen === 'healing').length
+    return {
+      ...data,
+      spirit: {
+        ...spirit,
+        goals: (spirit.goals as { id: string }[]).filter((g) => known.has(g.id)),
+        counters: { ...(spirit.counters as Record<string, number>), healed },
+      },
+    }
+  },
   17: (data) => {
     const seed = (data.config as Record<string, unknown>).seed as string
     const tick = data.tick as number
@@ -218,7 +237,13 @@ const migrations: Record<number, Migration> = {
     return {
       ...data,
       citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({ ...c, sickUntil: null })),
-      spirit: { ...spirit, goals: (spirit.goals as { id: string }[]).filter((g) => known.has(g.id)) },
+      spirit: {
+        ...spirit,
+        goals: (spirit.goals as { id: string }[]).filter((g) => known.has(g.id)),
+        // v18 spirits start with the four omens that answer any petition; under v17 Healing and Plenty
+        // came from goals that now grant other things (a review: they could stay locked for good).
+        unlocked: [...(spirit.unlocked as string[]), ...START_OMENS_V18.filter((o) => !(spirit.unlocked as string[]).includes(o))],
+      },
       hardship: { rng: seedRng(`${seed}#hardship@${tick}`), winterLosses: 0, mildWinters: 0 },
     }
   },
@@ -396,7 +421,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {
@@ -763,7 +788,7 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     }
   })
   const sc = obj(spirit.counters, 'spirit.counters')
-  for (const k of ['prayers', 'answered', 'faded', 'omens', 'misread', 'prophets', 'bornBlessed']) int(sc[k], `spirit.counters.${k}`, 0)
+  for (const k of ['prayers', 'answered', 'faded', 'omens', 'misread', 'prophets', 'bornBlessed', 'healed']) int(sc[k], `spirit.counters.${k}`, 0)
   const unlocked = arr(spirit.unlocked, 'spirit.unlocked')
   unlocked.forEach((o, i) => oneOf(o, OMEN_KINDS, `spirit.unlocked[${i}]`))
   if (new Set(unlocked).size !== unlocked.length) fail('spirit.unlocked', 'no duplicates')

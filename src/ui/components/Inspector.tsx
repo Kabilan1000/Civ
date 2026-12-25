@@ -345,7 +345,7 @@ function Memories({ state, id, onSelect }: { state: WorldState; id: number; onSe
                 {m.place && <span className="muted num"> ({m.place.x}, {m.place.y})</span>}
               </div>
               <div className="muted small num">
-                {formatTick(m.tick)} · tick {m.tick}
+                {formatTick(m.tick)}
               </div>
             </div>
           </li>

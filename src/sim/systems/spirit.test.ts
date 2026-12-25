@@ -26,7 +26,7 @@ import { deserialize, serialize } from '../serialize.ts'
 import type { Citizen, WorldState } from '../types.ts'
 import { createWorld, step, stepN, stepWithRules } from '../world.ts'
 import { killCitizen } from './death.ts'
-import { castOmen, founderBelief, omenBlocked, updateSpirit } from './spirit.ts'
+import { castOmen, founderBelief, omenBlocked, updateSpirit, vesselCap } from './spirit.ts'
 
 const DAY = TICKS_PER_DAY
 const FAITH_EVENTS = new Set(['prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen'])
@@ -103,16 +103,29 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     s.tick = 48
     updateSpirit(s)
     expect(s.spirit.prayers).toHaveLength(1)
-    s.tick = 24 + Math.ceil(PETITION_MIN_OPEN_TICKS / 24) * 24 // …then closes quietly (prayers are tended hourly)
+    s.tick = 24 + Math.ceil(PETITION_MIN_OPEN_TICKS / 24) * 24 // …then closes quietly (prayers are tended hourly)…
     updateSpirit(s)
-    expect(s.spirit.prayers).toEqual([])
     expect(s.spirit.counters.faded).toBe(0)
-    s.tick = 48 + Math.ceil(PETITION_MIN_OPEN_TICKS / 24) * 24 // …and the hunger petition waits out the cooldown
-    updateSpirit(s)
-    expect(s.spirit.prayers).toEqual([])
-    s.tick = 24 + PETITION_COOLDOWN_DAYS * DAY
-    updateSpirit(s)
+    // …and hunger cannot wait out a cooldown: it is raised in its place at once.
     expect(s.spirit.prayers.map((p) => [p.scope, p.kind, p.count])).toEqual([['tribe', 'hunger', 3]])
+    // Quarrels can: a quarrel petition waits PETITION_COOLDOWN_DAYS after the last petition.
+    const q = createWorld({ seed: 'petitions-quarrel' })
+    const pair = (x: Citizen, y: Citizen) => {
+      remember(q, x, 'argument', -0.5, { subjectId: y.id })
+      remember(q, y, 'argument', -0.5, { subjectId: x.id })
+    }
+    q.spirit.lastPetitionTick = 0
+    q.tick = 24
+    const [q0, q1, q2, q3, q4, q5] = q.citizens as Citizen[]
+    pair(q0!, q1!)
+    pair(q2!, q3!)
+    pair(q4!, q5!)
+    updateSpirit(q)
+    expect(q.spirit.prayers).toEqual([])
+    q.tick = PETITION_COOLDOWN_DAYS * DAY
+    for (const [x, y] of [[q0!, q1!], [q2!, q3!], [q4!, q5!]] as const) pair(x, y)
+    updateSpirit(q)
+    expect(q.spirit.prayers.map((p) => [p.scope, p.kind])).toEqual([['tribe', 'quarrel']])
   })
 
   it('a petition still pressing when it ends fades: everyone believes a little less', () => {
@@ -164,10 +177,11 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     const [, pa, pb] = s.spirit.prayers
     expect([pa!.rivalId, pb!.rivalId]).toEqual([pb!.id, pa!.id])
     expect(s.events.find((e) => e.kind === 'prayed' && e.data?.scope === 'person')?.data).toMatchObject({ prophet: prophet.id, dilemma: 1 })
-    // No new relay while the pair is open.
-    s.tick = 24 + RELAY_COOLDOWN_DAYS * DAY
+    // No new relay while the pair is open, although someone else now needs the spirit.
+    s.citizens[5]!.needs.energy = 3
+    s.tick = 24 + RELAY_COOLDOWN_DAYS * DAY - 24
     updateSpirit(s)
-    expect(s.spirit.prayers.filter((p) => p.scope === 'person')).toHaveLength(2)
+    expect(s.spirit.prayers.filter((p) => p.scope === 'person').map((p) => p.citizenId)).toEqual([a!.id, b!.id])
   })
 
   it('answering one prayer of a dilemma passes the other over: less belief, a grudge, a line in their story', () => {
@@ -307,6 +321,7 @@ describe('omens', () => {
       const probe = blessed('misread')
       doubtful(probe)
       probe.spirit.rng = seedRng(`m${seed}`)
+      probe.citizens[0]!.needs.energy = 10
       if (castOmen(probe, 'dream', { citizenId: probe.citizens[0]!.id }).ok && probe.spirit.counters.misread === 1) break
     }
     const s = blessed('misread')
@@ -327,6 +342,7 @@ describe('omens', () => {
     const run = () => {
       const s = blessed('replay')
       for (let d = 0; d < 6; d++) {
+        s.citizens[d % 5]!.needs.energy = 10
         castOmen(s, 'dream', { citizenId: s.citizens[d % 5]!.id })
         if (d === 3) castOmen(s, 'rain')
         stepN(s, DAY)
@@ -367,5 +383,21 @@ describe('plenty on full bushes', () => {
     const s = blessed('plenty-full')
     for (const r of s.map.resources) if (r) r.amount = r.max
     expect(omenBlocked(s, 'plenty', { citizenId: s.citizens[0]!.id })).toMatch(/already full|no fruiting bushes/)
+  })
+})
+
+describe('the vessel at a prophet\'s death (review fix)', () => {
+  it('a successor chosen at the same dawn keeps the prophet\'s share of the vessel', () => {
+    const s = createWorld({ seed: 'vessel-succession' })
+    const [a, b] = s.citizens.filter((c) => c.alive && c.bornTick < 0)
+    a!.belief = 80
+    b!.belief = 70
+    s.spirit.prophetId = a!.id
+    s.spirit.faith = vesselCap(s)
+    const full = s.spirit.faith
+    killCitizen(s, a!, 'starvation')
+    stepN(s, TICKS_PER_DAY - (s.tick % TICKS_PER_DAY))
+    expect(s.spirit.prophetId).toBe(b!.id)
+    expect(s.spirit.faith).toBeGreaterThanOrEqual(full)
   })
 })

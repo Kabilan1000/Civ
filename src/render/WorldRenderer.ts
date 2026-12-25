@@ -35,6 +35,7 @@ import {
   MINUTES_PER_TICK,
   getVisualPosition,
   minuteOfDayAt,
+  seasonAt,
   toPoint,
   type Citizen,
   type Structure,
@@ -52,7 +53,7 @@ import type { FrameRenderer } from '../app/SimulationController.ts'
 import { AppLifecycle } from './AppLifecycle.ts'
 import { BakedLayer } from './BakedLayer.ts'
 import { ResourceSprites } from './ResourceSprites.ts'
-import { lightingAt } from './daylight.ts'
+import { lightingAt, type SeasonName } from './daylight.ts'
 import { fitWorld, type WorldFit } from './layout.ts'
 import { approach, FOLLOW_ZOOM, viewFor, type Camera } from './camera.ts'
 import { thoughtOf, type Thought } from './thoughts.ts'
@@ -426,7 +427,7 @@ export class WorldRenderer implements FrameRenderer {
     const followed = this.updateCitizens(state, alpha)
     this.updateCamera(followed)
     this.drawOmenEffects(state, alpha)
-    this.applyLighting(minuteOfDayAt(state.tick) + alpha * MINUTES_PER_TICK)
+    this.applyLighting(minuteOfDayAt(state.tick) + alpha * MINUTES_PER_TICK, seasonAt(state.tick))
     this.animateFire()
     app.render()
   }
@@ -488,8 +489,8 @@ export class WorldRenderer implements FrameRenderer {
   }
 
   /** Tint layers for the time of day; only touches Pixi when the tint actually changes. */
-  private applyLighting(minuteOfDay: number): void {
-    const light = lightingAt(minuteOfDay)
+  private applyLighting(minuteOfDay: number, season: SeasonName): void {
+    const light = lightingAt(minuteOfDay, season)
     if (light.sceneTint === this.lastTint) return
     this.lastTint = light.sceneTint
     this.mapLayer.sprite.tint = light.sceneTint

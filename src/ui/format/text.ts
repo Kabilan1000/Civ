@@ -91,14 +91,17 @@ export const GOAL_TEXT: Record<string, string> = {
   prophet: 'a prophet has risen',
   firstBirth: 'the first child born on the island',
   homes: 'everyone has a home',
+  healed: 'someone the tribe prayed for was healed',
+  stores: 'the tribe went into winter well stocked',
   grow16: 'sixteen people',
-  devotion: "the tribe's faith reaches 40",
-  cameOfAge: 'a child of the island comes of age',
+  healer: 'five people healed',
+  hardWinter: 'twenty people through a winter without a hard death',
   grow24: 'twenty-four people',
-  succession: 'a second prophet rises',
   bornBlessed: 'a child born blessed',
-  grow40: 'forty people',
-  faithful: "the tribe's faith reaches 60",
+  cameOfAge: 'a child of the island comes of age',
+  thirdGeneration: 'a child of the island has a child of their own',
+  grow32: 'thirty-two people',
+  faithful: "the tribe's belief reaches 60",
 }
 export const OMEN_NAME: Record<string, string> = { dream: 'Dream', calm: 'Calm', healing: 'Healing', plenty: 'Plenty', rain: 'Rain', blessing: 'Blessing' }
 export const DOMAIN_TEXT: Record<string, string> = { harvest: 'the Harvest', healing: 'Healing', harmony: 'Harmony' }
@@ -143,7 +146,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
     case 'argument':
       return [who(0), ' and ', who(1), ' argued.']
     case 'sharedFood':
-      return [who(0), ` shared ${String(d.units ?? '')} berries with `, who(1), '.']
+      return [who(0), ` shared ${Number(d.units ?? 0)} ${Number(d.units) === 1 ? 'berry' : 'berries'} with `, who(1), '.']
     case 'friendship':
       return [who(0), ' now counts ', who(1), ' as a friend.']
     case 'rivalry':
@@ -168,7 +171,10 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
     case 'prayed': {
       const n = Number(d.count ?? 0)
       if (d.scope === 'tribe') {
-        if (d.kind === 'hunger') return [`The tribe prays for food: ${n} ${n === 1 ? 'is' : 'are'} hungry, `, who(0), ' most of all.']
+        if (d.kind === 'hunger')
+          return n === 0
+            ? ['The tribe prays for food: the stores are nearly empty and the winter bushes bear nothing.']
+            : [`The tribe prays for food: ${n} ${n === 1 ? 'is' : 'are'} hungry, `, who(0), ' most of all.']
         if (d.kind === 'sickness') return n > 1 ? [`The tribe prays for the sick: ${n} are ill, `, who(0), ' worst of all.'] : ['The tribe prays for ', who(0), ', who is sick.']
         if (d.kind === 'quarrel') return [`The tribe prays for peace: ${n} quarrels split the band, among them `, who(0), ' and ', who(1), '.']
         return [`The tribe prays ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
@@ -200,6 +206,13 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}`]
     case 'domainChosen':
       return [`The spirit chose its nature: ${DOMAIN_TEXT[String(d.domain)] ?? String(d.domain)}.`]
+    case 'winterForecast': {
+      const food = Number(d.food ?? 0)
+      const need = Number(d.need ?? 0)
+      return food >= need
+        ? [`Winter is a few days off. With ${food} food stored and on the bushes, the tribe has enough to see the winter through (about ${need} needed).`]
+        : [`Winter is a few days off, and the tribe is short: ${food} food stored and on the bushes, about ${need} needed. Bushes sleep in winter — store food now, or send Rain when it comes.`]
+    }
     case 'passedOver':
       return ['The spirit answered ', who(1), ' and passed ', who(0), ' over. They feel it.']
     case 'fellIll':

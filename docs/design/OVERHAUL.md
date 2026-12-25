@@ -164,7 +164,15 @@ separate agents ("every prayer is a quarrel", "faith piles up with nothing
 to buy", "nothing dies"), schema v18: hard times (illness, dormant winters,
 a bumper autumn; children never quarrel), the faith vessel, dilemma prayers,
 petitions that wait 18 hours, goals reworked around them with hints, and a
-guided start. *Next:* the chronicle.
+guided start. A second round of agents (playtest 5/10, design review 5/10:
+"Calm is the only verb", "faith never binds", "ages 3–4 wait on the
+clock", "a winter famine wipes out an attentive tribe with no warning") led
+to schema v19: urgent hunger and sickness petitions and a winter forecast;
+quarrel prayers only for real grudges; tighter belief (faith is short on
+10–30% of prayers); a prophet after three answers; dilemmas that cost the one
+passed over; goals reworked so an age needs all but one (goals every 30–60
+days to day 380 in headless runs); season tints; Dream only for the weary.
+*Next:* the chronicle.
 *Done:* belief, faith, prayers, five omens, the prophet, open stories, the
 opening, prayer halos and prayer cards (schema v15). *Next:* the chronicle.
 - **Opening:** the one-screen frame (§2a.4) when a new world begins.

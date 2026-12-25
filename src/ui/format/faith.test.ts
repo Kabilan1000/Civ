@@ -71,7 +71,7 @@ describe('plain words for petitions, offers and results', () => {
     expect(r.ok && resultText(s, r.act)).toBe(`${c.name} was healed: health 20 → 60. No one was praying for this, so belief barely changed.`)
     for (const r of s.map.resources) if (r?.kind === 'berries') r.amount = 0 // picked bare
     const p = castOmen(s, 'plenty', { citizenId: c.id })
-    expect(p.ok && resultText(s, p.act)).toMatch(/^(\d+ berries appeared on \d+ bushes around .+\.|The bushes around .+ were already full\.)/)
+    expect(p.ok && resultText(s, p.act)).toMatch(/^(\d+ berr(y|ies) appeared on \d+ bush(es)? around .+\.|The bushes around .+ were already full\.)/)
   })
 
   it('"why" is one plain sentence from the real task and needs', () => {

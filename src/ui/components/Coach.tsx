@@ -33,22 +33,26 @@ export function Coach({ controller, snapshot, selected, step, onStep, onEnd }: P
     if (shown !== step) onStep(shown)
   }, [shown, step, onStep])
 
-  // Pause on reading steps; resume when leaving a step we paused.
+  // Pause on reading steps; resume on the first non-reading step after one we paused. Decided in the new
+  // step from the controller's live state (a review: two reading steps in a row left the second running).
   const pausedByUs = useRef(false)
   useEffect(() => {
-    if (s.pause && !snapshot.paused) {
-      controller.setPaused(true)
-      pausedByUs.current = true
-    }
-    return () => {
-      if (pausedByUs.current) {
-        pausedByUs.current = false
-        controller.setPaused(false)
+    if (s.pause) {
+      if (!controller.isPaused) {
+        controller.setPaused(true)
+        pausedByUs.current = true
       }
+    } else if (pausedByUs.current) {
+      pausedByUs.current = false
+      controller.setPaused(false)
     }
-    // Only when the step changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown])
+  }, [shown, s.pause, controller])
+  useEffect(
+    () => () => {
+      if (pausedByUs.current) controller.setPaused(false) // the guide closed while it held the pause
+    },
+    [controller],
+  )
 
   // Spotlight the target and place the bubble beside it.
   const [place, setPlace] = useState<Place | null>(null)
@@ -66,24 +70,24 @@ export function Coach({ controller, snapshot, selected, step, onStep, onEnd }: P
   const scrolledFor = useRef<string | null>(null)
   useLayoutEffect(() => {
     const el = s.target ? document.querySelector<HTMLElement>(s.target) : null
-    if (!el) {
-      setPlace(null)
-      return
+    let next: Place | null = null
+    if (el) {
+      el.classList.add('coach-target')
+      if (scrolledFor.current !== shown) {
+        scrolledFor.current = shown
+        el.scrollIntoView({ block: 'nearest' }) // instant: the bubble is placed from where it ends up
+      }
+      const r = el.getBoundingClientRect()
+      const vw = window.innerWidth
+      if (vw < 800) next = { top: -1, left: 8, width: vw - 16 } // bottom sheet
+      else if (r.left > vw / 2) next = { top: Math.max(8, r.top), left: Math.max(8, r.left - BUBBLE_W - 14), width: BUBBLE_W }
+      else if (r.height < 260) next = { top: r.bottom + 12, left: Math.max(8, Math.min(r.left, vw - BUBBLE_W - 8)), width: BUBBLE_W } // below a small target, never over it
+      else next = { top: Math.max(8, r.bottom - 220), left: r.left + 16, width: BUBBLE_W } // inside a big one (the map), at its bottom
     }
-    el.classList.add('coach-target')
-    if (scrolledFor.current !== shown) {
-      scrolledFor.current = shown
-      el.scrollIntoView({ block: 'nearest' }) // instant: the bubble is placed from where it ends up
-    }
-    const r = el.getBoundingClientRect()
-    const vw = window.innerWidth
-    let next: Place
-    if (vw < 800) next = { top: -1, left: 8, width: vw - 16 } // bottom sheet
-    else if (r.left > vw / 2) next = { top: Math.max(8, r.top), left: Math.max(8, r.left - BUBBLE_W - 14), width: BUBBLE_W }
-    else if (r.height < 260) next = { top: r.bottom + 12, left: Math.max(8, Math.min(r.left, vw - BUBBLE_W - 8)), width: BUBBLE_W } // below a small target, never over it
-    else next = { top: Math.max(8, r.bottom - 220), left: r.left + 16, width: BUBBLE_W } // inside a big one (the map), at its bottom
-    setPlace((old) => (old && old.top === next.top && old.left === next.left && old.width === next.width ? old : next))
-    return () => el.classList.remove('coach-target')
+    // Measured from the DOM, so it can only be set after layout (the case layout effects exist for).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPlace((old) => (old === next || (old && next && old.top === next.top && old.left === next.left && old.width === next.width) ? old : next))
+    return () => el?.classList.remove('coach-target')
   }, [s.target, shown, snapshot.tick, snapshot.paused, selected, moved])
 
   const style =

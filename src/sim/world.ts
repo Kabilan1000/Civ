@@ -141,7 +141,7 @@ export const DEFAULT_SIM_RULES: Readonly<SimRules> = { ecology: DEFAULT_ECOLOGY_
  */
 export function stepWithRules(state: WorldState, rules: Readonly<SimRules>): void {
   advanceTime(state)
-  if (rules.hardship) updateIllness(state)
+  updateIllness(state, rules.hardship)
   updateNeeds(state)
   updateEcology(state, rules.ecology)
   if (rules.population) updateLifeCycle(state)

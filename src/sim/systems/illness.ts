@@ -11,14 +11,16 @@ import {
   ILLNESS_PERMILLE,
   ILLNESS_WINTER_PERMILLE,
   TICKS_PER_DAY,
+  WINTER_FOOD_PER_PERSON,
+  WINTER_FORECAST_DAY,
 } from '../constants.ts'
-import { seasonAt, isSeasonStart } from '../calendar.ts'
+import { dayOfSeasonAt, seasonAt, isSeasonStart } from '../calendar.ts'
 import { pushEvent } from '../events.ts'
 import { nextInt } from '../rng.ts'
 import type { Citizen, WorldState } from '../types.ts'
 import { tickOfDayAt } from './time.ts'
 
-export function updateIllness(state: WorldState): void {
+export function updateIllness(state: WorldState, hardship = true): void {
   const h = state.hardship
   const people = state.citizens.filter((c) => c.alive)
   // Illnesses that have run their course end (any tick).
@@ -28,12 +30,23 @@ export function updateIllness(state: WorldState): void {
       pushEvent(state, 'recovered', [c.id], {})
     }
   }
-  if (tickOfDayAt(state.tick) !== 0) return
+  // With the rule off (a replay of an older world) an illness still runs its course, but nothing new is drawn.
+  if (!hardship || tickOfDayAt(state.tick) !== 0) return
   // Winter bookkeeping: a new winter starts counting losses; the first dawn of spring judges the last one.
   if (isSeasonStart(state.tick)) {
     const season = seasonAt(state.tick)
     if (season === 'winter') h.winterLosses = 0
     if (season === 'spring' && state.tick > 0 && h.winterLosses === 0) h.mildWinters++
+  }
+  // The forecast: a few days before winter, what the tribe has against what it will need.
+  if (seasonAt(state.tick) === 'autumn' && dayOfSeasonAt(state.tick) === WINTER_FORECAST_DAY) {
+    let food = state.stockpile.food
+    const res = state.map.resources
+    for (let i = 0; i < res.length; i++) {
+      const r = res[i]
+      if (r && r.kind === 'berries' && state.map.discovered[i] === 1) food += r.amount
+    }
+    pushEvent(state, 'winterForecast', [], { food, need: WINTER_FOOD_PER_PERSON * people.length })
   }
   const winter = seasonAt(state.tick) === 'winter'
   const fall = (c: Citizen, from?: Citizen) => {
@@ -54,9 +67,4 @@ export function updateIllness(state: WorldState): void {
     if (c.sickUntil !== null) continue
     if (nextInt(h.rng, 0, 999) < odds) fall(c)
   }
-}
-
-/** Count a hard death (hunger, exhaustion, illness) against the current winter. */
-export function noteHardDeath(state: WorldState): void {
-  state.hardship.winterLosses++
 }

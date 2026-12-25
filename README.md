@@ -97,11 +97,14 @@ their prayers — and life on the island is not easy.
 - **Hard times.** People fall ill (more often in winter, and it spreads
   between people who share a home): an illness lasts five days and eats
   their health unless you heal it. In winter the berry bushes lie dormant
-  until spring — only Rain wakes them — and autumn bears a bumper crop. A
-  tribe left alone loses people; one you watch over grows.
+  until spring — only Rain wakes them, for two days — and autumn bears a
+  bumper crop. A few days before winter the tribe hears what it has stored
+  against what it will need, and the map turns cold. A tribe left alone
+  loses people; one you watch over grows.
 - **The tribe first.** When hardship strikes — someone sick, a third of the
-  band hungry (or the stockpile nearly empty), quarrels splitting them — the
-  tribe raises **one petition** at a time, with the stakes in plain words
+  band hungry (or winter stores running out), three quarrels splitting them —
+  the tribe raises **one petition** at a time (sickness and hunger can't wait;
+  quarrels can), with the stakes in plain words
   and only the omens that would help, each saying what it will do. Answer it
   and everyone's belief grows; let it fade and it shrinks. A petition stays
   open at least 18 hours, and at 10× or 100× the game drops to 3× when
@@ -109,18 +112,22 @@ their prayers — and life on the island is not easy.
 - **Faith** grows each dawn from your people's belief, and you can only
   hold so much: your **vessel** grows with each age, while you have a
   prophet, and with some goals. Faith beyond it is lost at dawn — spend it.
-  Belief above 50 slips away each day unless you keep answering.
-- **The prophet.** After two or three answered petitions the most devoted
-  adult (belief 40) becomes your prophet and brings you personal prayers.
-  Sometimes two at once — and they can carry only one sign back: **answer one
-  and the other is passed over**, loses belief and resents the one you chose.
-- **Omens:** Dream (rest), Calm (mends a named quarrel), Healing (and ends an
+  Belief above 35 slips away each day unless you keep answering, so faith is
+  never free: some prayers will have to wait.
+- **The prophet.** After three answered prayers (or as soon as someone's
+  belief reaches 35) the most devoted adult becomes your prophet and brings
+  you personal prayers — a quarrel only when it's a real grudge or a rift at
+  home. Sometimes two at once, and they can carry only one sign back: **answer
+  one and the other is passed over** — their illness drags on, or they go
+  hungry, and they resent the one you chose.
+- **Omens:** Dream (rest, for the weary only), Calm (mends a named quarrel), Healing (and ends an
   illness), Plenty (bushes around a person bear fully) from the start; Rain
   and Blessing are unlocked by tribe goals.
 - **Tribe goals** in four ages, each with a hint on how to reach it and its
-  reward: a new omen, a bigger vessel, or faith. Bring everyone through a
-  winter, heal someone the tribe prayed for, see the island's children grow
-  up and have children of their own.
+  reward: a new omen, a bigger vessel, or faith. Reach all but one of an
+  age's goals to move on (the one left stays open). Go into winter well
+  stocked, heal five people, bring twenty through a winter, see the island's
+  children grow up and have children of their own.
 - **Your nature.** After your first answered prayer choose the Harvest,
   Healing or Harmony: omens of your nature cost half.
 - **Blessings pass down.** A blessed person (gold star) is more diligent and

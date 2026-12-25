@@ -6,19 +6,20 @@ import { OMEN_INFO } from './faith.ts'
 /** How to get there, in a line (a playtest: "no hint what would cause it"). */
 export const GOAL_HINTS: Record<GoalId, string> = {
   firstAnswer: 'When the tribe prays, answer from the Spirit panel.',
-  prophet: 'Answered prayers raise belief; the first adult to reach 40 becomes your prophet.',
+  prophet: 'Answer the tribe’s prayers: after three answers (or once someone believes enough), the most devoted adult becomes your prophet.',
   firstBirth: 'Couples with a home and enough food have children.',
   homes: 'Builders raise shelters when there is wood. Plenty keeps them fed while they work.',
   healed: 'When someone falls ill and the tribe prays for them, answer with Healing.',
-  winter: 'Bushes sleep in winter. Store food in autumn, send Rain, heal the sick.',
+  stores: 'Checked on the first day of winter. Autumn bushes bear the most: keep foragers fed and send Plenty while they still bear.',
   grow16: 'Births come with homes and food. Keep the sick alive.',
   cameOfAge: 'Children born here grow up in a few seasons. Keep them alive.',
-  devotion: 'Answer prayers. Belief above 50 slips away each day unless tended.',
+  healer: 'Heal people who are ill or badly hurt (health below 50).',
+  hardWinter: 'Judged on the first day of spring: grow the tribe, store food, send Rain, heal the sick.',
   grow24: 'More homes, more food, fewer deaths.',
   bornBlessed: 'Bless someone with a partner: their children are born blessed.',
   thirdGeneration: 'Children born here must grow up, find a partner and have children.',
   grow32: 'A large tribe needs homes, food and health.',
-  faithful: 'Keep answering. Devotion this high needs constant tending.',
+  faithful: 'Belief, not faith: keep answering. Belief above 35 slips away each day unless tended.',
 }
 
 /** A goal's reward in a few words. */

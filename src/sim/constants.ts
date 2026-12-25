@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 18
+export const SCHEMA_VERSION = 19
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -525,7 +525,7 @@ export const CHILD_BELIEF_PERMILLE = 600
 /** Each dawn, belief drifts one point toward this. */
 export const BELIEF_BASELINE = 10
 /** Faith earned at dawn: one point per this much belief summed over the living (the rest carries over). */
-export const BELIEF_PER_FAITH = 500
+export const BELIEF_PER_FAITH = 600
 /** Prayers: checked every PRAYER_INTERVAL ticks; at most MAX_OPEN_PRAYERS open; one per person per PRAYER_COOLDOWN_DAYS. */
 export const PRAYER_INTERVAL = 24
 /** Open at once: one tribe petition and one personal prayer relayed by the prophet (schema v16). */
@@ -537,12 +537,14 @@ export const PRAY_HEALTH_BELOW = 50
 export const PRAY_SATIETY_BELOW = 30
 export const PRAY_ENERGY_BELOW = 20
 /** Belief: the one whose prayer is answered, everyone who sees it (within OMEN_WITNESS_RADIUS tiles), a fading prayer. */
-export const ANSWERED_BELIEF = 15
+export const ANSWERED_BELIEF = 11
 export const WITNESS_BELIEF = 4
 export const OMEN_WITNESS_RADIUS = 8
 export const FADED_BELIEF = 4
 /** The prophet: the most devoted adult with at least PROPHET_MIN_BELIEF; talking with them adds PROPHET_CHAT_BELIEF a day. */
-export const PROPHET_MIN_BELIEF = 40
+export const PROPHET_MIN_BELIEF = 35
+/** …or, once the tribe has had this many prayers answered, the most devoted adult whatever their belief (a prophet never waits on luck). */
+export const PROPHET_AFTER_ANSWERS = 3
 export const PROPHET_CHAT_BELIEF = 2
 /** Misreading chance (‰): (100 − prophet's belief) × this. Misreading is the prophet's doubt: before there is a prophet the tribe sees omens directly (0‰). */
 export const MISREAD_PER_DOUBT = 1
@@ -560,6 +562,8 @@ export const OMENS = {
 export const DREAM_ENERGY = 30
 export const DREAM_SOCIAL = 20
 export const DREAM_BELIEF = 5
+/** Dream cannot be sent to someone this rested (energy). */
+export const DREAM_MAX_ENERGY = 70
 export const HEALING_HEALTH = 40
 export const CALM_AFFINITY = 25
 /** Plenty refills bearing bushes on known land within this many tiles (4-neighbour) of its target. */
@@ -568,14 +572,14 @@ export const RAIN_DAYS = 1
 export const SPIRIT_ACTS_MAX = 200
 
 // ── O2 redesign (schema v16): the tribe first, the prophet later ─────────────
-/** One tribe petition at a time, at most one per this many days. */
+/** One tribe petition at a time; a quarrel petition at most one per this many days (sickness and hunger cannot wait). */
 export const PETITION_COOLDOWN_DAYS = 3
 /** Hunger petition: a third of the band hungry, or the stockpile below this much food per person with anyone hungry. */
 export const PETITION_FOOD_PER_PERSON = 2
 /** Discord petition: at least this many separate quarrels in the last day. */
-export const PETITION_QUARRELS = 2
+export const PETITION_QUARRELS = 3
 /** An answered petition lifts every person's belief by this; a petition left to fade lowers it by TRIBE_FADED_BELIEF. */
-export const TRIBE_ANSWERED_BELIEF = 12
+export const TRIBE_ANSWERED_BELIEF = 7
 export const TRIBE_FADED_BELIEF = 3
 /** The prophet relays at most one personal prayer per this many days. */
 export const RELAY_COOLDOWN_DAYS = 2
@@ -592,6 +596,12 @@ export const DOMAIN_OMENS = {
 export const BLESSING_TRAIT = 0.2
 /** Faith a goal grants instead of an omen the spirit already holds (older saves). */
 export const GOAL_HELD_UNLOCK_FAITH = 10
+/** An age is complete when at most this many of its goals are left (they stay open to reach later). */
+export const AGE_GOALS_LEFT_OPEN = 1
+/** Goals: food stored per person on winter's first day; people brought through a winter; people healed. */
+export const GOAL_STORES_PER_PERSON = 15
+export const GOAL_WINTER_PEOPLE = 20
+export const GOAL_HEALER = 5
 
 // ── The faith vessel and hard times (schema v18) ─────────────────────────────
 /** A new spirit's faith: enough to answer the tribe's first petition. */
@@ -601,8 +611,8 @@ export const VESSEL_BASE = 6
 export const VESSEL_PER_AGE = 3
 export const VESSEL_PROPHET = 5
 /** Belief above this drifts down faster: devotion needs tending. */
-export const BELIEF_HIGH = 50
-export const BELIEF_HIGH_DRIFT = 2
+export const BELIEF_HIGH = 35
+export const BELIEF_HIGH_DRIFT = 4
 /** Berries regrow on this interval per season (ticks per unit; BERRY_REGROW_INTERVAL in spring and summer). Winter: bushes lie dormant (0) — unless it rains, when they grow at RAIN_WINTER_INTERVAL. */
 export const BERRY_SEASON_INTERVAL = { spring: 48, summer: 48, autumn: 32, winter: 0 } as const
 export const RAIN_WINTER_INTERVAL = 96
@@ -617,5 +627,17 @@ export const ILLNESS_HEALTH_PER_DAY = 15
 /** A tribe petition stays open at least this long, even if the need passes (so no one misses it). */
 export const PETITION_MIN_OPEN_TICKS = 180
 /** Dilemmas: the one passed over loses belief and resents the one the spirit chose. */
-export const PASSED_OVER_BELIEF = 8
+export const PASSED_OVER_BELIEF = 15
+/** …and suffers for it: an illness lasts this many days longer; the hungry lose satiety, the weary energy. */
+export const PASSED_OVER_ILL_DAYS = 2
+export const PASSED_OVER_NEED = 15
+/** A personal quarrel prayer needs a real grudge: affinity below this, or partners or housemates. */
+export const QUARREL_PRAYER_AFFINITY = -20
+/** Hunger petition before anyone starves: in winter, when stored food is below this per person. */
+export const WINTER_PETITION_FOOD_PER_PERSON = 3
+/** Rain lasts this many days in winter (it wakes the sleeping bushes). */
+export const RAIN_WINTER_DAYS = 2
+/** The winter forecast, on this day of autumn: food stored and on known bushes against this much per person. */
+export const WINTER_FORECAST_DAY = 9
+export const WINTER_FOOD_PER_PERSON = 24
 export const PASSED_OVER_AFFINITY = 10

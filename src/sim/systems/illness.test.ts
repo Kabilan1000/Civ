@@ -78,3 +78,16 @@ describe('hard times (schema v18)', () => {
     expect(s.rng).toEqual(t.rng)
   })
 })
+
+describe('review fixes (v18)', () => {
+  it('with the hardship rule off an illness still ends on time, and nothing new is drawn', () => {
+    const s = createWorld({ seed: 'ill-off' })
+    const c = s.citizens[0]!
+    c.sickUntil = s.tick + 2 * TICKS_PER_DAY
+    const rng = [...s.hardship.rng]
+    for (let t = 0; t < 3 * TICKS_PER_DAY; t++) stepWithRules(s, { ...DEFAULT_SIM_RULES, hardship: false })
+    expect(c.sickUntil).toBeNull()
+    expect(c.alive).toBe(true)
+    expect(s.hardship.rng).toEqual(rng)
+  })
+})

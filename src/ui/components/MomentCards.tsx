@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { getPersonName, omenCost, OMENS, type OmenKind, type SimEvent } from '../../sim/index.ts'
+import { getPersonName, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
 import { answerFor, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
@@ -48,6 +48,8 @@ function keepCards<T extends { tip?: string; unlock?: OmenKind; moment?: Moment 
   return out
 }
 const MAX_CARDS = 3
+/** …and after this much game time, whatever the speed (a playtest at 10×: cards outlived what they told). */
+const CARD_GAME_TICKS = TICKS_PER_DAY / 2
 const SLOW_KEY = 'little-worlds:slow-for-moments'
 const TIPS_KEY = 'little-worlds:tips-seen'
 
@@ -159,7 +161,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
   const nameOf = (id: number) => getPersonName(state, id)
   return (
     <div className="moments" aria-live="polite" aria-label="Moments">
-      {cards.map((c) =>
+      {cards.filter((c) => !c.moment || state.tick - c.moment.event.tick < (sticky(c) ? 2 : 1) * CARD_GAME_TICKS).map((c) =>
         c.unlock ? (
           <div key={c.key} className="moment moment-unlock">
             <div className="moment-head">

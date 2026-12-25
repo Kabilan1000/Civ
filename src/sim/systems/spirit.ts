@@ -9,7 +9,7 @@
 //     weariness, a fresh quarrel). No randomness: urgency, then id. A prayer
 //     whose need passes on its own simply closes; one still in need when it
 //     expires fades.
-//   • The prophet is the most devoted adult (belief ≥ PROPHET_MIN_BELIEF),
+//   • The prophet is the most devoted adult (belief ≥ PROPHET_MIN_BELIEF, or anyone once PROPHET_AFTER_ANSWERS prayers were answered),
 //     chosen at dawn when there is none.
 //   • Omens (castOmen) are the player's acts: validated, paid for, applied
 //     between ticks and recorded with their tick, so a world plus its acts
@@ -19,12 +19,19 @@
 // Nothing here is read by any citizen decision: with no omens cast, every
 // villager behaves exactly as before this system existed.
 
+import { seasonAt } from '../calendar.ts'
+import { affinityOf } from '../citizens/relationships.ts'
 import {
   ANSWERED_BELIEF,
   WITNESS_BELIEF,
   PETITION_COOLDOWN_DAYS,
   PETITION_FOOD_PER_PERSON,
   PETITION_QUARRELS,
+  PASSED_OVER_ILL_DAYS,
+  PASSED_OVER_NEED,
+  QUARREL_PRAYER_AFFINITY,
+  RAIN_WINTER_DAYS,
+  WINTER_PETITION_FOOD_PER_PERSON,
   TRIBE_ANSWERED_BELIEF,
   TRIBE_FADED_BELIEF,
   RELAY_COOLDOWN_DAYS,
@@ -63,6 +70,8 @@ import {
   PRAYER_EXPIRE_DAYS,
   PRAYER_INTERVAL,
   PROPHET_CHAT_BELIEF,
+  DREAM_MAX_ENERGY,
+  PROPHET_AFTER_ANSWERS,
   PROPHET_MIN_BELIEF,
   RAIN_DAYS,
   SPIRIT_ACTS_MAX,
@@ -89,7 +98,7 @@ export function newSpirit(rng: RngState): SpiritState {
     rainUntil: 0,
     acts: [],
     rng,
-    counters: { prayers: 0, answered: 0, faded: 0, omens: 0, misread: 0, prophets: 0, bornBlessed: 0 },
+    counters: { prayers: 0, answered: 0, faded: 0, omens: 0, misread: 0, prophets: 0, bornBlessed: 0, healed: 0 },
     unlocked: ['dream', 'calm', 'healing', 'plenty'], // every kind of tribe petition can be answered from day one
     goals: [],
     domain: null,
@@ -138,15 +147,12 @@ function dawn(state: WorldState): void {
   s.faithCarry -= earned * BELIEF_PER_FAITH
   s.faith += earned
   s.faithEarned += earned
-  // The vessel: faith beyond what the spirit can hold is lost at dawn.
-  const cap = vesselCap(state)
-  if (s.faith > cap) s.faith = cap
   // A prophet when there is none (or they died).
   if (!prophet?.alive) {
     s.prophetId = null
     let best: Citizen | null = null
     for (const c of people) {
-      if (lifeStage(state, c) === 'child' || c.belief < PROPHET_MIN_BELIEF) continue
+      if (lifeStage(state, c) === 'child' || (c.belief < PROPHET_MIN_BELIEF && s.counters.answered < PROPHET_AFTER_ANSWERS)) continue
       if (!best || c.belief > best.belief) best = c // ties: lower id (scanned first)
     }
     if (best) {
@@ -155,6 +161,11 @@ function dawn(state: WorldState): void {
       pushEvent(state, 'prophetChosen', [best.id], { belief: best.belief })
     }
   }
+  // The vessel: faith beyond what the spirit can hold is lost at dawn — measured after a successor prophet
+  // rises (a review: a prophet's death cost faith even when a successor rose that dawn), and before today's
+  // goal rewards, so a reward is never lost the moment it is earned.
+  const cap = vesselCap(state)
+  if (s.faith > cap) s.faith = cap
   checkGoals(state)
 }
 
@@ -167,7 +178,9 @@ export function prayerNeed(state: WorldState, c: Citizen): { kind: PrayerKind; u
   const fight = c.memories.findLast((m) => m.kind === 'argument' && state.tick - m.tick <= TICKS_PER_DAY)
   if (fight?.subjectId !== undefined) {
     const other = byId(state, fight.subjectId)
-    if (other?.alive) return { kind: 'quarrel', urgency: 300, otherId: other.id }
+    // Only a real grudge, or a rift at home, is worth a prayer (a design review: quarrels were most of them).
+    const close = other !== undefined && (c.partnerId === other.id || (c.homeId !== null && c.homeId === other.homeId))
+    if (other?.alive && (close || affinityOf(c, other.id) < QUARREL_PRAYER_AFFINITY)) return { kind: 'quarrel', urgency: 300, otherId: other.id }
   }
   return null
 }
@@ -183,6 +196,10 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
   const lowStock = state.stockpile.food < PETITION_FOOD_PER_PERSON * people.length
   if (hungry.length > 0 && (hungry.length * 3 >= people.length || lowStock)) {
     return { kind: 'hunger', citizenId: lowest(hungry, (c) => c.needs.satiety).id, count: hungry.length }
+  }
+  // Famine ahead: in winter the bushes sleep, so thin stores are a warning before anyone starves.
+  if (seasonAt(state.tick) === 'winter' && state.stockpile.food < WINTER_PETITION_FOOD_PER_PERSON * people.length) {
+    return { kind: 'hunger', citizenId: lowest(people, (c) => c.needs.satiety).id, count: hungry.length }
   }
   const pairs: [number, number][] = []
   for (const c of people) {
@@ -234,7 +251,7 @@ function prayers(state: WorldState): void {
   // A tribe petition: one at a time, with a cooldown.
   const petitionOpen = s.prayers.some((p) => p.scope === 'tribe')
   const rested = s.lastPetitionTick < 0 || state.tick - s.lastPetitionTick >= PETITION_COOLDOWN_DAYS * TICKS_PER_DAY
-  if (!petitionOpen && rested && need) {
+  if (!petitionOpen && need && (rested || need.kind !== 'quarrel')) {
     const p: Prayer = { id: s.nextPrayerId++, scope: 'tribe', citizenId: need.citizenId, kind: need.kind, count: need.count, tick: state.tick, expiresTick: expires }
     if (need.otherId !== undefined) p.otherId = need.otherId
     s.prayers.push(p)
@@ -260,7 +277,8 @@ function prayers(state: WorldState): void {
   // The most urgent — and, if someone else needs the spirit too (not their own quarrel partner), a dilemma:
   // the prophet brings both, and can carry only one sign back.
   const first = wants[0]!
-  const second = wants.find((w) => w !== first && w.c.id !== first.otherId && w.otherId !== first.c.id)
+  const fits = (w: (typeof wants)[number]) => w !== first && w.c.id !== first.otherId && w.otherId !== first.c.id
+  const second = wants.find((w) => fits(w) && w.kind !== first.kind) ?? wants.find(fits) // different needs make a harder choice
   const pair = second ? [first, second] : [first]
   const ids = pair.map(() => s.nextPrayerId++)
   pair.forEach((w, k) => {
@@ -340,6 +358,8 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
     if (bushes.every((i) => state.map.resources[i]!.amount >= state.map.resources[i]!.max)) return 'the bushes there are already full'
   }
   if (omen === 'rain' && s.rainUntil > state.tick) return 'it is already raining'
+  // A playtest made a prophet with four Dreams on someone wide awake.
+  if (omen === 'dream' && c && c.needs.energy >= DREAM_MAX_ENERGY) return 'they are already rested'
   return null
 }
 
@@ -404,6 +424,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
         c!.sickUntil = null // healing also ends an illness (schema v18)
         act.effect.cured = 1
       }
+      if (wasSick || act.effect.cured) s.counters.healed++ // someone who needed it (schema v19)
       // Their own prayer, or the tribe's petition about sickness if they were among the sick.
       answers = (p) => p.kind === 'sickness' && (p.scope === 'tribe' ? wasSick : p.citizenId === c!.id)
       break
@@ -452,8 +473,11 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       break
     }
     case 'rain':
-      s.rainUntil = state.tick + RAIN_DAYS * TICKS_PER_DAY
-      act.effect = { days: RAIN_DAYS }
+      {
+        const days = seasonAt(state.tick) === 'winter' ? RAIN_WINTER_DAYS : RAIN_DAYS
+        s.rainUntil = state.tick + days * TICKS_PER_DAY
+        act.effect = { days }
+      }
       answers = (p) => p.kind === 'hunger'
       break
   }
@@ -469,6 +493,14 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     who.belief = clampBelief(who.belief - PASSED_OVER_BELIEF)
     const rel = who.relationships[String(chosen.id)]
     if (rel) rel.affinity = Math.max(-100, rel.affinity - PASSED_OVER_AFFINITY)
+    // Being passed over has a price beyond pride: their trouble goes on.
+    if (p.kind === 'sickness' && who.sickUntil !== null) who.sickUntil += PASSED_OVER_ILL_DAYS * TICKS_PER_DAY
+    if (p.kind === 'hunger') who.needs.satiety = Math.max(0, who.needs.satiety - PASSED_OVER_NEED)
+    if (p.kind === 'weariness') who.needs.energy = Math.max(0, who.needs.energy - PASSED_OVER_NEED)
+    if (p.kind === 'quarrel' && p.otherId !== undefined) {
+      const grudge = who.relationships[String(p.otherId)]
+      if (grudge) grudge.affinity = Math.max(-100, grudge.affinity - PASSED_OVER_AFFINITY)
+    }
     pushEvent(state, 'passedOver', [who.id, chosen.id], { kind: p.kind })
   }
   act.answered = answered.length

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { darknessAt, lerpColor, lightingAt, NIGHT_SCENE_TINT } from './daylight.ts'
+import { darknessAt, lerpColor, lightingAt, mulColor, NIGHT_SCENE_TINT } from './daylight.ts'
 
 describe('daylight', () => {
   it('is bright by day, dark at night, and changes gradually at dusk and dawn', () => {
@@ -29,5 +29,16 @@ describe('daylight', () => {
   it('blends colours channel by channel', () => {
     expect(lerpColor(0x000000, 0xffffff, 0.5)).toBe(0x808080)
     expect(lerpColor(0x102030, 0x102030, 0.7)).toBe(0x102030)
+  })
+})
+
+describe('season tint', () => {
+  it('stacks with the daylight tint: noon in spring is untouched, winter is cooler and dimmer', () => {
+    const noon = 12 * 60
+    expect(lightingAt(noon, 'spring').sceneTint).toBe(lightingAt(noon).sceneTint)
+    const w = lightingAt(noon, 'winter').sceneTint
+    expect(w & 0xff).toBeGreaterThan((w >> 16) & 0xff) // more blue than red
+    expect(mulColor(0xffffff, 0x123456)).toBe(0x123456)
+    expect(mulColor(0x808080, 0x808080)).toBe(0x404040)
   })
 })

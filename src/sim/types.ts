@@ -228,10 +228,11 @@ export type GoalId =
   | 'firstBirth'
   | 'homes'
   | 'healed'
-  | 'winter'
+  | 'stores'
   | 'grow16'
+  | 'healer'
+  | 'hardWinter'
   | 'cameOfAge'
-  | 'devotion'
   | 'grow24'
   | 'bornBlessed'
   | 'thirdGeneration'
@@ -279,7 +280,7 @@ export interface SpiritState {
   acts: SpiritAct[]
   /** Dedicated stream (prophets' misreadings); nothing else draws from it. */
   rng: RngState
-  counters: { prayers: number; answered: number; faded: number; omens: number; misread: number; prophets: number; bornBlessed: number }
+  counters: { prayers: number; answered: number; faded: number; omens: number; misread: number; prophets: number; bornBlessed: number; healed: number }
   /** Schema v17: omens the spirit may use (dream from the start; the rest unlocked by goals). */
   unlocked: OmenKind[]
   /** Goals reached, in order, with the tick each was reached. */
@@ -420,6 +421,7 @@ export type SimEventKind =
   | 'fellIll'
   | 'recovered'
   | 'passedOver'
+  | 'winterForecast'
 
 export interface SimEvent {
   id: number

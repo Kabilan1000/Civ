@@ -203,6 +203,11 @@ export class SimulationController {
     this.publish()
   }
 
+  /** Live pause state (snapshots lag by a render). */
+  get isPaused(): boolean {
+    return this.paused
+  }
+
   setPaused(paused: boolean): void {
     if (paused === this.paused) return
     this.paused = paused

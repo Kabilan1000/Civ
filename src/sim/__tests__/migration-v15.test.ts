@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
+import { BELIEF_PER_FAITH, SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { founderBelief } from '../systems/spirit.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
@@ -86,7 +86,7 @@ describe('v14 → v15: the spirit arrives; the world is untouched', () => {
     expect(bad((d) => delete d.spirit)).toThrow(SaveError)
     expect(bad((d) => (d.citizens[0].belief = 101))).toThrow(SaveError)
     expect(bad((d) => (d.spirit.faith = d.spirit.faithEarned + 1))).toThrow(SaveError)
-    expect(bad((d) => (d.spirit.faithCarry = 500))).toThrow(SaveError)
+    expect(bad((d) => (d.spirit.faithCarry = BELIEF_PER_FAITH))).toThrow(SaveError)
     expect(bad((d) => d.spirit.prayers.push({ id: 1, citizenId: 2, kind: 'boredom', tick: 0, expiresTick: 10 }))).toThrow(SaveError)
     expect(bad((d) => d.spirit.acts.push({ tick: 0, omen: 'lightning', answered: 0, misread: false }))).toThrow(SaveError)
   })

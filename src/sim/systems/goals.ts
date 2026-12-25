@@ -4,7 +4,8 @@
 // hoarding. Deterministic; no randomness; never read by any villager decision.
 
 import { lifeStage } from '../citizens/life.ts'
-import { GOAL_HELD_UNLOCK_FAITH } from '../constants.ts'
+import { seasonAt, isSeasonStart } from '../calendar.ts'
+import { AGE_GOALS_LEFT_OPEN, GOAL_HEALER, GOAL_HELD_UNLOCK_FAITH, GOAL_STORES_PER_PERSON, GOAL_WINTER_PEOPLE } from '../constants.ts'
 import { pushEvent } from '../events.ts'
 import type { GoalId, OmenKind, WorldState } from '../types.ts'
 
@@ -14,6 +15,8 @@ export interface Goal {
   title: string
   /** Progress toward the goal right now: have/need (need 1 for yes/no goals). */
   progress: (state: WorldState) => { have: number; need: number }
+  /** Only reached at a dawn when this holds too (e.g. the first day of winter); absent = any dawn. */
+  when?: (state: WorldState) => boolean
   /** A new omen, faith now, and/or a bigger vessel (more faith held) for good. */
   reward: { unlock?: OmenKind; faith?: number; vessel?: number }
 }
@@ -47,27 +50,37 @@ export const GOALS: readonly Goal[] = [
     age: 2,
     title: 'Heal someone the tribe prayed for',
     progress: (s) => yes(s.spirit.acts.some((a) => a.omen === 'healing' && a.answered > 0)),
-    reward: { faith: 10 },
+    reward: { unlock: 'blessing' },
   },
   {
-    id: 'winter',
+    id: 'stores',
     age: 2,
-    title: 'Bring everyone through a winter: no one dies of hunger or illness',
-    progress: (s) => yes(s.hardship.mildWinters > 0),
-    reward: { unlock: 'blessing' },
+    title: `Store ${GOAL_STORES_PER_PERSON} food per person before winter`,
+    progress: (s) => ({ have: s.stockpile.food, need: GOAL_STORES_PER_PERSON * Math.max(1, living(s).length) }),
+    when: (s) => isSeasonStart(s.tick) && seasonAt(s.tick) === 'winter',
+    reward: { faith: 15 },
   },
   { id: 'grow16', age: 2, title: 'Grow to 16 people', progress: (s) => ({ have: living(s).length, need: 16 }), reward: { faith: 10 } },
   // Age 3 — A people
+  { id: 'healer', age: 3, title: `Heal ${GOAL_HEALER} people`, progress: (s) => ({ have: s.spirit.counters.healed, need: GOAL_HEALER }), reward: { vessel: 5 } },
+  {
+    id: 'hardWinter',
+    age: 3,
+    title: `Bring ${GOAL_WINTER_PEOPLE} people through a winter: no one dies of hunger or illness`,
+    progress: (s) => ({ have: living(s).length, need: GOAL_WINTER_PEOPLE }),
+    // Judged on spring's first dawn (systems/illness.ts has just counted the winter's losses).
+    when: (s) => isSeasonStart(s.tick) && seasonAt(s.tick) === 'spring' && s.tick > 0 && s.hardship.winterLosses === 0,
+    reward: { faith: 15 },
+  },
+  { id: 'grow24', age: 3, title: 'Grow to 24 people', progress: (s) => ({ have: living(s).length, need: 24 }), reward: { faith: 15 } },
+  { id: 'bornBlessed', age: 3, title: 'A child is born blessed', progress: (s) => yes(s.spirit.counters.bornBlessed > 0), reward: { vessel: 5 } },
   {
     id: 'cameOfAge',
     age: 3,
     title: 'See a child born on the island come of age',
     progress: (s) => yes(s.citizens.some((c) => c.alive && c.parentIds !== null && lifeStage(s, c) !== 'child')),
-    reward: { vessel: 5 },
+    reward: { faith: 10 },
   },
-  { id: 'devotion', age: 3, title: "Raise the tribe's faith to 40", progress: (s) => ({ have: averageBelief(s), need: 40 }), reward: { faith: 15 } },
-  { id: 'grow24', age: 3, title: 'Grow to 24 people', progress: (s) => ({ have: living(s).length, need: 24 }), reward: { faith: 15 } },
-  { id: 'bornBlessed', age: 3, title: 'A child is born blessed', progress: (s) => yes(s.spirit.counters.bornBlessed > 0), reward: { vessel: 5 } },
   // Age 4 — Legacy
   {
     id: 'thirdGeneration',
@@ -80,24 +93,27 @@ export const GOALS: readonly Goal[] = [
     reward: { faith: 20 },
   },
   { id: 'grow32', age: 4, title: 'Grow to 32 people', progress: (s) => ({ have: living(s).length, need: 32 }), reward: { faith: 25 } },
-  { id: 'faithful', age: 4, title: "Raise the tribe's faith to 60", progress: (s) => ({ have: averageBelief(s), need: 60 }), reward: { faith: 25 } },
+  { id: 'faithful', age: 4, title: "Raise the tribe's belief to 60", progress: (s) => ({ have: averageBelief(s), need: 60 }), reward: { faith: 25 } },
 ]
 
-/** The age the tribe is in: the first with goals left (goals of later ages wait). */
+/** The age the tribe is in: the first with more than AGE_GOALS_LEFT_OPEN goals left (later ages wait). */
 export function currentAge(state: WorldState): 1 | 2 | 3 | 4 | 5 {
   const done = new Set(state.spirit.goals.map((g) => g.id))
-  for (const age of [1, 2, 3, 4] as const) if (GOALS.some((g) => g.age === age && !done.has(g.id))) return age
+  for (const age of [1, 2, 3, 4] as const) {
+    if (GOALS.filter((g) => g.age === age && !done.has(g.id)).length > AGE_GOALS_LEFT_OPEN) return age
+  }
   return 5
 }
 
-/** At dawn: reach every goal of the current age that is met (an age's goals in order), granting rewards. */
+/** At dawn: reach every goal of the current and earlier ages that is met (in order), granting rewards. */
 export function checkGoals(state: WorldState): void {
   const s = state.spirit
   for (;;) {
     const age = currentAge(state)
-    if (age === 5) return
     const done = new Set(s.goals.map((g) => g.id))
-    const ready = GOALS.filter((g) => g.age === age && !done.has(g.id) && (({ have, need }) => have >= need)(g.progress(state)))
+    const ready = GOALS.filter(
+      (g) => g.age <= age && !done.has(g.id) && (g.when?.(state) ?? true) && (({ have, need }) => have >= need)(g.progress(state)),
+    )
     if (ready.length === 0) return
     for (const g of ready) {
       s.goals.push({ id: g.id, tick: state.tick })

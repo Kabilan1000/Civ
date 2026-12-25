@@ -1,7 +1,7 @@
 // "Why are they doing that?" in one plain sentence (O2 redesign, from the
 // first playtest). Built only from the person's real task and needs.
 
-import { isChild, PRAY_ENERGY_BELOW, PRAY_SATIETY_BELOW, type Citizen, type WorldState } from '../../sim/index.ts'
+import { dayPhaseAt, isChild, PRAY_ENERGY_BELOW, PRAY_SATIETY_BELOW, type Citizen, type WorldState } from '../../sim/index.ts'
 
 export function whyNow(state: WorldState, c: Citizen): string {
   if (!c.alive) return 'At rest forever.'
@@ -17,15 +17,22 @@ export function whyNow(state: WorldState, c: Citizen): string {
     case 'eat':
       return t.phase === 'eat' ? `Eating: hungry (satiety ${sat}).` : `Going to eat: hungry (satiety ${sat}).`
     case 'rest':
-      return t.phase === 'sleep' ? (tired ? `Sleeping: worn out (energy ${en}).` : 'Sleeping through the night.') : `Going to rest: tired (energy ${en}).`
+      if (t.phase !== 'sleep') return `Going to rest: tired (energy ${en}).`
+      if (tired) return `Sleeping: worn out (energy ${en}).`
+      return dayPhaseAt(state.tick) === 'night' ? 'Sleeping through the night.' : `Resting (energy ${en}).`
     case 'forage':
       return hungry
         ? `Picking berries: hungry (satiety ${sat}).`
         : `Gathering berries for the village: ${state.stockpile.food} food in store.`
     case 'chop':
       return `Chopping wood for building: ${state.stockpile.wood} wood in store.`
-    case 'deliver':
-      return 'Carrying wood to a shelter being built.'
+    case 'deliver': {
+      const load = c.carrying
+      if (!load) return 'Heading back to camp.'
+      return load.kind === 'berries'
+        ? `Bringing ${load.amount} ${load.amount === 1 ? 'berry' : 'berries'} back to camp.`
+        : `Carrying ${load.amount} wood back to camp.`
+    }
     case 'build':
       return 'Building a shelter: the village needs more homes.'
     case 'share':

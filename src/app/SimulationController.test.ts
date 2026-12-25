@@ -220,6 +220,7 @@ describe('SimulationController', () => {
     expect(ctrl.getSnapshot().unsaved).toBe(false)
     ctrl.state.spirit.faith = 5
     ctrl.state.spirit.faithEarned = 5
+    ctrl.state.citizens[0]!.needs.energy = 10 // Dream is for the weary
     const ok = ctrl.castOmen('dream', { citizenId: ctrl.state.citizens[0]!.id })
     expect(ok.ok).toBe(true)
     expect(ctrl.state.spirit.acts).toHaveLength(1)

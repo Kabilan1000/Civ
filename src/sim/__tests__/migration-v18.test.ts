@@ -40,7 +40,16 @@ describe('v17 → v18: hard times arrive; the spirit keeps what it earned', () =
     const known = new Set(GOALS.map((g) => g.id as string))
     expect(w.spirit.goals).toEqual(raw.spirit.goals.filter((g: { id: string }) => known.has(g.id)))
     expect(w.spirit.domain).toBe('harmony')
-    expect(w.spirit.unlocked).toEqual(raw.spirit.unlocked)
+      })
+
+  it('a native v17 spirit that had not yet unlocked Healing or Plenty is given them (v18 starts with both)', () => {
+    const d = JSON.parse(json)
+    d.spirit.unlocked = ['dream', 'calm']
+    d.spirit.goals = []
+    const w = deserialize(JSON.stringify(d))
+    expect(w.spirit.unlocked).toEqual(['dream', 'calm', 'healing', 'plenty'])
+    const kept = deserialize(json).spirit.unlocked
+    expect(kept.slice(0, raw.spirit.unlocked.length)).toEqual(raw.spirit.unlocked) // order kept; nothing lost
   })
 
   it('faith above the new vessel is lost at the next dawn, and never exceeds it after', () => {

@@ -28,6 +28,17 @@ describe('the guided start', () => {
     expect(currentTutorialStep('petition', s, f)).toBe('result')
   })
 
+  it('a petition that closes unanswered sends the guide back to waiting, not stuck on an empty step', () => {
+    const s = createWorld({ seed: 'tutorial-faded' })
+    const f = { selected: true, speed: 3, paused: false }
+    s.citizens[0]!.needs.health = 20
+    s.tick = 24
+    updateSpirit(s)
+    expect(currentTutorialStep('wait', s, f)).toBe('petition')
+    s.spirit.prayers = [] // it faded
+    expect(currentTutorialStep('petition', s, f)).toBe('wait')
+  })
+
   it('every tribe petition of a new world can be answered with the omens it starts with', () => {
     for (const seed of ['tp-a', 'tp-b', 'tp-c', 'tp-d', 'tp-e', 'tp-f']) {
       const s = createWorld({ seed })
