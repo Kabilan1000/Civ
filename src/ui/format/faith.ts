@@ -8,11 +8,11 @@ import {
   omenBlocked,
   omenUnlocked,
   PRAY_SATIETY_BELOW,
-  PROPHET_MIN_BELIEF,
   toPoint,
   type OmenKind,
   type OmenTarget,
   type Prayer,
+  type SpiritAct,
   type WorldState,
 } from '../../sim/index.ts'
 
@@ -26,27 +26,35 @@ export const OMEN_INFO: Record<OmenKind, { name: string; does: string; target: '
 
 export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain']
 
-export type Answer = { omen: OmenKind; target: OmenTarget; blocked: string | null }
+export type Answer = { omen: OmenKind; target: OmenTarget; blocked: string | null; /** What it will do here, in plain words. */ will: string }
 
-/** The omen that would answer this prayer, aimed at the right person, and why it can't be cast now (if so). */
-export function answerFor(state: WorldState, p: Prayer): Answer {
+/** Every omen that would answer this prayer, best first, each with what it will do here and why it can't be cast now (if so). */
+export function answersFor(state: WorldState, p: Prayer): Answer[] {
+  const name = state.citizens.find((c) => c.id === p.citizenId)?.name ?? 'them'
+  const other = p.otherId === undefined ? undefined : state.citizens.find((c) => c.id === p.otherId)?.name
+  const opt = (omen: OmenKind, target: OmenTarget, will: string): Answer => ({ omen, target, will, blocked: omenBlocked(state, omen, target) })
   const person = { citizenId: p.citizenId }
-  const pick = (omen: OmenKind, target: OmenTarget): Answer => ({ omen, target, blocked: omenBlocked(state, omen, target) })
   switch (p.kind) {
     case 'sickness':
-      return pick('healing', person)
+      return [opt('healing', person, `Heals ${name} (+40 health).`)]
     case 'weariness':
-      return pick('dream', person)
+      return [opt('dream', person, `${name} sleeps deeply and wakes rested (+30 energy).`)]
     case 'quarrel':
-      return pick('calm', person)
-    case 'hunger': {
-      // Plenty where they are, if it can work there; otherwise rain, once it is unlocked.
-      const plenty = pick('plenty', person)
-      if (!plenty.blocked || !omenUnlocked(state, 'rain')) return plenty
-      const rain = pick('rain', {})
-      return rain.blocked ? plenty : rain
-    }
+      // Calm the very pair the prayer names.
+      return [opt('calm', p.otherId === undefined ? person : { ...person, otherId: p.otherId }, other ? `${name} and ${other} make peace.` : `${name} makes peace with whoever they argued with.`)]
+    case 'hunger':
+      return [
+        opt('plenty', person, `Every fruiting bush around ${name} fills with berries at once.`),
+        opt('rain', {}, 'Rain over the island: berries everywhere regrow twice as fast for a day.'),
+      ]
   }
+}
+
+/** The omen that would answer this prayer, aimed at the right person, and why it can't be cast now (if so). */
+/** The single best answer to offer on a card: the first that can be cast now, else the first. */
+export function answerFor(state: WorldState, p: Prayer): Answer {
+  const all = answersFor(state, p)
+  return all.find((a) => a.blocked === null) ?? all[0]!
 }
 
 export interface OpenStory {
@@ -75,18 +83,6 @@ export function openStories(state: WorldState): OpenStory[] {
       .sort((a, b) => b.d - a.d)[0]
     if (far) out.push({ text: `${far.c.name} is exploring far from camp (${far.d} tiles away).`, citizenId: far.c.id, tone: 'info' })
   }
-  const s = state.spirit
-  const prophet = s.prophetId === null ? undefined : state.citizens.find((c) => c.id === s.prophetId && c.alive)
-  if (!prophet) {
-    const devout = living.reduce<(typeof living)[number] | null>((best, c) => (!best || c.belief > best.belief ? c : best), null)
-    out.push({
-      text: devout
-        ? `No one speaks for the spirit yet. ${devout.name} believes most (${devout.belief}); a prophet needs ${PROPHET_MIN_BELIEF}.`
-        : 'No one speaks for the spirit yet.',
-      citizenId: devout?.id,
-      tone: 'info',
-    })
-  }
   return out
 }
 
@@ -96,4 +92,59 @@ export function nextUnlock(state: WorldState): { omen: OmenKind; remaining: numb
     if (!omenUnlocked(state, omen)) return { omen, remaining: OMENS[omen].unlock - state.spirit.faithEarned }
   }
   return null
+}
+
+/** What an act visibly did, in plain words, from its recorded effect (and whether anyone credited the spirit). */
+export function resultText(state: WorldState, act: SpiritAct): string {
+  const name = (id?: number) => (id === undefined ? 'someone' : (state.citizens.find((c) => c.id === id)?.name ?? 'someone'))
+  const e = act.effect ?? {}
+  let what: string
+  switch (act.omen) {
+    case 'dream':
+      what = `${name(act.targetId)} slept deeply: energy ${e.energyFrom} → ${e.energyTo}.`
+      break
+    case 'healing':
+      what = `${name(act.targetId)} was healed: health ${e.healthFrom} → ${e.healthTo}.`
+      break
+    case 'calm':
+      what = `${name(act.targetId)} and ${name(e.otherId)} made peace: their feeling for each other went from ${e.affinityFrom} to ${e.affinityTo}.`
+      break
+    case 'plenty':
+      what = e.berries ? `${e.berries} berries appeared on ${e.bushes} bushes around ${name(act.targetId)}.` : `The bushes around ${name(act.targetId)} were already full.`
+      break
+    case 'rain':
+      what = 'Rain fell over the island: berries regrow twice as fast for a day.'
+      break
+  }
+  if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`
+  if (act.answered > 0) return `${what} A prayer was answered, and belief grew.`
+  return `${what} No one was praying for this, so belief barely changed.`
+}
+
+/** A petition's headline and what is at stake, in plain words from the real state. */
+export function petitionText(state: WorldState, p: Prayer): { title: string; stakes: string } {
+  const living = state.citizens.filter((c) => c.alive)
+  const name = (id?: number) => (id === undefined ? 'someone' : (state.citizens.find((c) => c.id === id)?.name ?? 'someone'))
+  const n = p.count ?? 1
+  switch (p.kind) {
+    case 'hunger':
+      return {
+        title: 'The tribe is hungry',
+        stakes: `${n} of ${living.length} are hungry and the stockpile holds ${state.stockpile.food} food. Hungry people work slowly; starving people die.`,
+      }
+    case 'sickness': {
+      const who = state.citizens.find((c) => c.id === p.citizenId)
+      return {
+        title: n > 1 ? 'Sickness in the tribe' : `${name(p.citizenId)} is sick`,
+        stakes: `${n > 1 ? `${n} are ill; ` : ''}${name(p.citizenId)} has ${Math.round(who?.needs.health ?? 0)} health left. At 0, a person dies.`,
+      }
+    }
+    case 'quarrel':
+      return {
+        title: 'Quarrels split the band',
+        stakes: `${n} quarrels in a day, among them ${name(p.citizenId)} and ${name(p.otherId)}. Rivals avoid each other and share less.`,
+      }
+    case 'weariness':
+      return { title: `${name(p.citizenId)} is exhausted`, stakes: 'Exhaustion slowly wears down health.' }
+  }
 }

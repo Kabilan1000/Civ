@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { castOmen, createWorld, stepN, TICKS_PER_DAY, type Prayer, type WorldState } from '../../sim/index.ts'
-import { answerFor, nextUnlock, openStories } from './faith.ts'
+import { answerFor, answersFor, nextUnlock, openStories, petitionText, resultText } from './faith.ts'
+import { whyNow } from './why.ts'
 
 const prayer = (s: WorldState, kind: Prayer['kind'], i = 0): Prayer => ({ id: 1, scope: 'person', citizenId: s.citizens[i]!.id, kind, tick: s.tick, expiresTick: s.tick + 480 })
 
@@ -34,7 +35,6 @@ describe('faith presentation', () => {
     const stories = openStories(s).map((x) => x.text)
     expect(stories[0]).toBe(`The stockpile is almost empty: 3 food for ${s.citizens.length} people.`)
     expect(stories).toContain('1 person is hungry.')
-    expect(stories.at(-1)).toMatch(/^No one speaks for the spirit yet\. .+ believes most \(\d+\); a prophet needs 40\.$/)
   })
 
   it('shows the next omen to unlock and how far away it is', () => {
@@ -44,5 +44,42 @@ describe('faith presentation', () => {
     s.spirit.faithEarned = 60
     expect(nextUnlock(s)).toBeNull()
     void castOmen
+  })
+})
+
+describe('plain words for petitions, offers and results', () => {
+  it('a hungry petition offers Plenty and Rain, each saying what it will do here', () => {
+    const s = createWorld({ seed: 'offers' })
+    s.spirit.faith = 50
+    s.spirit.faithEarned = 60
+    const p = { ...prayer(s, 'hunger'), scope: 'tribe' as const, count: 4 }
+    const offers = answersFor(s, p)
+    expect(offers.map((o) => o.omen)).toEqual(['plenty', 'rain'])
+    expect(offers[0]!.will).toBe(`Every fruiting bush around ${s.citizens[0]!.name} fills with berries at once.`)
+    expect(petitionText(s, p).stakes).toMatch(/^4 of 12 are hungry and the stockpile holds \d+ food\./)
+  })
+
+  it('results report exactly what changed, and whether belief grew', () => {
+    const s = createWorld({ seed: 'results' })
+    s.spirit.faith = 50
+    s.spirit.faithEarned = 60
+    const c = s.citizens[0]!
+    c.needs.health = 20
+    const r = castOmen(s, 'healing', { citizenId: c.id })
+    expect(r.ok && resultText(s, r.act)).toBe(`${c.name} was healed: health 20 → 60. No one was praying for this, so belief barely changed.`)
+    const p = castOmen(s, 'plenty', { citizenId: c.id })
+    expect(p.ok && resultText(s, p.act)).toMatch(/^(\d+ berries appeared on \d+ bushes around .+\.|The bushes around .+ were already full\.)/)
+  })
+
+  it('"why" is one plain sentence from the real task and needs', () => {
+    const s = createWorld({ seed: 'why' })
+    const c = s.citizens[0]!
+    c.needs.satiety = 12
+    c.task = { kind: 'eat', phase: 'moveTo', targetTile: 0, targetId: null, ticksLeft: 0, startedTick: 0 }
+    expect(whyNow(s, c)).toBe('Going to eat: hungry (satiety 12).')
+    c.task = { ...c.task, kind: 'chop' }
+    expect(whyNow(s, c)).toBe(`Chopping wood for building: ${s.stockpile.wood} wood in store.`)
+    c.task = null
+    expect(whyNow(s, c)).toBe('Deciding what to do next.')
   })
 })

@@ -150,6 +150,14 @@ and published to the preview after QA.
   told from.
 
 ### O2 — Faith (the spirit, the prophet, the chronicle)
+*Redesigned after the first playtest* ("prayers were way too much",
+"confusing why", "idk if it did anything", "bored after unlocking"):
+the tribe raises one petition at a time; the prophet emerges after two or
+three answers and relays one personal prayer at a time; offers say what
+they will do; every act shows its real result on the map and in numbers;
+a plain "why" line for every person (schema v16). *Next:* tribe goals
+(with Nebula-inspired domains and inherited blessings), the guided
+tutorial, then the chronicle.
 *Done:* belief, faith, prayers, five omens, the prophet, open stories, the
 opening, prayer halos and prayer cards (schema v15). *Next:* the chronicle.
 - **Opening:** the one-screen frame (§2a.4) when a new world begins.

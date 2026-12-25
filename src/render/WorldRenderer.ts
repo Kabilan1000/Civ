@@ -44,6 +44,7 @@ import {
   freshnessMap,
   lifeStage,
   OBSERVE_INTERVAL,
+  PLENTY_RADIUS,
   type LifeStage,
 } from '../sim/index.ts'
 import { FOG_ALPHA } from './fogLevels.ts'
@@ -66,6 +67,9 @@ import { COLORS, ROLE_COLORS, TERRAIN_COLORS, TILE_SIZE, shade, tileNoise } from
  * extra full-map fill every frame cost more on software GPUs.
  */
 const FOG_CHECK_MS = 3000
+
+/** Ticks an omen's ring takes to expand and fade (O2 redesign). */
+const OMEN_FX_TICKS = 30
 
 /** Children are drawn at this scale (Population V1). */
 const CHILD_SCALE = 0.65
@@ -151,6 +155,9 @@ export class WorldRenderer implements FrameRenderer {
   private readonly citizens = new Container()
   private readonly lights = new Container()
   private readonly selectionRing = new Graphics()
+  /** Omen effects (O2 redesign): a golden ring where an omen landed, rain streaks while it rains. Drawn only while active. */
+  private readonly fx = new Graphics()
+  private fxActive = false
   /** Freshness of every tile as last drawn (schema v9). */
   private freshness: Uint8Array = new Uint8Array(0)
   private fogTick = -Infinity
@@ -197,7 +204,7 @@ export class WorldRenderer implements FrameRenderer {
     this.nameTag.anchor.set(0.5, 1)
     this.nameTag.visible = false
     this.world.addChild(
-      this.mapLayer.sprite, this.resources.container, this.structures, this.selectionRing, this.citizens, this.lights, this.nameTag,
+      this.mapLayer.sprite, this.resources.container, this.structures, this.selectionRing, this.citizens, this.fx, this.lights, this.nameTag,
     )
   }
 
@@ -412,6 +419,7 @@ export class WorldRenderer implements FrameRenderer {
     this.adaptQuality()
     const followed = this.updateCitizens(state, alpha)
     this.updateCamera(followed)
+    this.drawOmenEffects(state, alpha)
     this.applyLighting(minuteOfDayAt(state.tick) + alpha * MINUTES_PER_TICK)
     this.animateFire()
     app.render()
@@ -520,6 +528,51 @@ export class WorldRenderer implements FrameRenderer {
         }
       }
       this.structures.addChild(view)
+    }
+  }
+
+  /** A ring expanding from each omen cast in the last OMEN_FX_TICKS, and rain streaks while it rains (visual only). */
+  private drawOmenEffects(state: WorldState, alpha: number): void {
+    const recent = state.spirit.acts.filter((a) => state.tick - a.tick < OMEN_FX_TICKS)
+    const raining = state.spirit.rainUntil > state.tick
+    if (recent.length === 0 && !raining) {
+      if (this.fxActive) this.fx.clear()
+      this.fxActive = false
+      return
+    }
+    this.fxActive = true
+    const g = this.fx.clear()
+    for (const a of recent) {
+      const p = Math.min(1, (state.tick - a.tick + alpha) / OMEN_FX_TICKS)
+      let x: number
+      let y: number
+      const drawn = a.targetId === undefined ? undefined : this.renderedCitizens.find((c) => c.id === a.targetId)
+      if (a.tile !== undefined) {
+        x = (a.tile % state.map.width) * TILE_SIZE + TILE_SIZE / 2
+        y = Math.floor(a.tile / state.map.width) * TILE_SIZE + TILE_SIZE / 2
+      } else if (drawn) {
+        x = drawn.x
+        y = drawn.y
+      } else {
+        x = (state.map.width * TILE_SIZE) / 2
+        y = (state.map.height * TILE_SIZE) / 2
+      }
+      const reach = a.omen === 'plenty' ? (PLENTY_RADIUS + 0.5) * TILE_SIZE : a.omen === 'rain' ? 6 * TILE_SIZE : 1.6 * TILE_SIZE
+      const r = 6 + reach * p
+      g.circle(x, y, r).stroke({ width: 3 * (1 - p) + 1, color: COLORS.prayer, alpha: 1 - p })
+      g.circle(x, y, r * 0.55).fill({ color: COLORS.prayer, alpha: 0.25 * (1 - p) })
+    }
+    if (raining) {
+      const t = performance.now() / 1000 // visual only
+      const w = state.map.width * TILE_SIZE
+      const h = state.map.height * TILE_SIZE
+      for (let i = 0; i < 70; i++) {
+        const sx = ((i * 97.13) % 1) * w
+        const fall = (t * 160 + i * 53) % (h + 20)
+        const x0 = (sx + i * 37) % w
+        g.moveTo(x0, fall - 20).lineTo(x0 - 4, fall - 10)
+      }
+      g.stroke({ width: 1.2, color: 0x9cc7ff, alpha: 0.55 })
     }
   }
 

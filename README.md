@@ -88,25 +88,33 @@ on why it matters, and a card announces each new omen as it unlocks. Turn on
 
 ## The Spirit
 
-You are the island's spirit. You can't command anyone, but when people pray
-you can answer. The **Spirit** panel (top of the sidebar) shows:
+You are the island's spirit. You can't command anyone, but you can answer
+their prayers. The **Spirit** panel (top of the sidebar) is built around
+what your people need right now.
 
-- **Faith**, your only currency. It grows each dawn from everyone's
-  **belief** (one point per 100 belief across the village).
-- **Prayers**, which rise only from real hardship: sickness, hunger,
-  exhaustion or a fresh quarrel. People who pray glow gold on the map, and
-  a card appears with an **Answer** button. An answered prayer raises the
-  person's belief, and that of anyone who sees it; one left to fade lowers
-  it. Prayers that resolve on their own simply close.
-- **Omens**, which unlock as faith is earned: **Dream** (rest for one person),
-  **Calm** (eases a quarrel), **Healing**, **Plenty** (bushes near a person
-  bear fully) and **Rain** (berries regrow twice as fast for a day). Select a
-  person to aim the personal ones.
-- **The prophet**: once someone's belief reaches 40, the most devoted adult
-  speaks for you. The less sure their faith, the more likely they misread a
-  sign: the omen still happens, but nobody thanks the spirit for it.
-- **Open stories**: what's unresolved right now — an empty stockpile, hungry
-  people, an explorer far from camp, no prophet yet.
+- **The tribe first.** When real hardship strikes the whole band — someone
+  sick, a third of them hungry (or the stockpile nearly empty), or quarrels
+  splitting them — the tribe raises **one petition** at a time, with the
+  stakes in plain words. You're offered only the omens that would help,
+  each saying what it will do. Answer it and everyone's belief grows; let it
+  fade and it shrinks a little. Petitions come at most every three days.
+- **Faith** is your only currency. It grows each dawn from everyone's belief.
+  The **tribe's faith** bar shows the band's average belief.
+- **The prophet.** After two or three answered petitions, the most devoted
+  person (belief 40) becomes your prophet. From then on they bring you one
+  **personal prayer** at a time (at most every two days). The surer their
+  faith, the less often they misread your signs; before there is a prophet
+  the tribe sees your omens directly, so nothing is misread.
+- **Omens** unlock as faith is earned: **Dream** (rest), **Calm** (mends a
+  named quarrel), **Healing**, **Plenty** (bushes around a person bear fully)
+  and **Rain** (berries regrow twice as fast for a day). The full list waits
+  under **All omens**.
+- **You see what you did.** A golden ring spreads where an omen lands, rain
+  falls on the map while it lasts, and the panel shows the result in plain
+  numbers ("Joss was healed: health 20 → 60. A prayer was answered, and
+  belief grew.").
+- **Why are they doing that?** Select anyone: the top line of the inspector
+  says it plainly ("Going to eat: hungry (satiety 12).").
 
 Every omen is recorded with the moment it was cast, so a world and its omens
 always replay the same way. Without omens, the villagers live exactly as

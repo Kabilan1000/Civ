@@ -1,12 +1,14 @@
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { BELIEF_PER_FAITH, OMENS, omenBlocked, omenUnlocked, TICKS_PER_DAY, type OmenKind, type OmenTarget } from '../../sim/index.ts'
-import { answerFor, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories } from '../format/faith.ts'
+import { BELIEF_PER_FAITH, OMENS, omenBlocked, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
+import { answersFor, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
 import { PRAYER_TEXT } from '../format/text.ts'
 import { CitizenLink } from './CitizenLink.tsx'
 
-// The Spirit (overhaul O2): faith, the prophet, prayers waiting for an
-// answer, the omens, and the band's open stories. The only place the player
-// acts on the world — every act goes through SimulationController.castOmen.
+// The Spirit (O2, redesigned after the first playtest). The tribe comes
+// first: one petition at a time, with plain stakes and only the omens that
+// would help, each saying what it will do. Once someone believes enough they
+// become your prophet and relay personal prayers. After every act, its real
+// result is shown. All acts go through SimulationController.castOmen.
 
 interface Props {
   controller: SimulationController
@@ -21,90 +23,137 @@ function timeLeft(ticks: number): string {
   return hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : `${hours}h`
 }
 
+/** The omens that would answer a prayer, each saying what it will do here. */
+function Offer({ state, p, cast }: { state: WorldState; p: Prayer; cast: (omen: OmenKind, target: OmenTarget) => void }) {
+  return (
+    <div className="offers">
+      {answersFor(state, p).map((a) => (
+        <button key={a.omen} type="button" className="offer" disabled={a.blocked !== null} onClick={() => cast(a.omen, a.target)} title={a.blocked ?? undefined}>
+          <span className="offer-head">
+            <strong>{OMEN_INFO[a.omen].name}</strong> <span className="num">{OMENS[a.omen].cost} faith</span>
+          </span>
+          <span className="offer-will">{a.blocked ? `Not yet: ${a.blocked}.` : a.will}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify }: Props) {
   const state = controller.state
   void snapshot.tick // re-read the world on every published snapshot
   const s = state.spirit
   const living = state.citizens.filter((c) => c.alive)
   const nextDawn = Math.floor((s.faithCarry + living.reduce((n, c) => n + c.belief, 0)) / BELIEF_PER_FAITH)
+  const average = living.length ? Math.round(living.reduce((n, c) => n + c.belief, 0) / living.length) : 0
   const prophet = s.prophetId === null ? undefined : state.citizens.find((c) => c.id === s.prophetId && c.alive)
+  const devout = living.reduce<(typeof living)[number] | null>((best, c) => (!best || c.belief > best.belief ? c : best), null)
   const selected = selectedId === null ? undefined : state.citizens.find((c) => c.id === selectedId && c.alive)
+  const petition = s.prayers.find((p) => p.scope === 'tribe')
+  const request = s.prayers.find((p) => p.scope === 'person')
+  const last = s.acts.at(-1)
+  const recent = last && state.tick - last.tick <= 2 * TICKS_PER_DAY ? last : undefined
   const unlock = nextUnlock(state)
   const stories = openStories(state)
 
   const cast = (omen: OmenKind, target: OmenTarget) => {
     const r = controller.castOmen(omen, target)
     if (!r.ok) return notify('error', `${OMEN_INFO[omen].name}: ${r.reason}.`)
-    const answered = r.act.answered ? ` ${r.act.answered} prayer${r.act.answered === 1 ? '' : 's'} answered.` : ''
-    notify('ok', r.act.misread ? `${OMEN_INFO[omen].name} came to pass — but the prophet misread the sign, and no one thanked the spirit.` : `The spirit sent ${OMEN_INFO[omen].name}.${answered}`)
+    notify('ok', resultText(controller.state, r.act))
   }
 
   return (
     <section className="panel spirit" aria-label="The spirit">
       <div className="panel-title-row">
         <h2>The Spirit</h2>
-        <span className="faith num" title={`Faith is earned each dawn from everyone's belief (one point per ${BELIEF_PER_FAITH}). ${s.faithEarned} earned so far.`}>
+        <span className="faith num" title={`Faith comes each dawn from everyone's belief (one point per ${BELIEF_PER_FAITH}). ${s.faithEarned} earned so far.`}>
           <span className="faith-value">{s.faith}</span> faith <span className="muted small">· +{nextDawn} at dawn</span>
         </span>
       </div>
 
-      <p className="prophet small">
-        {prophet ? (
-          <>
-            Prophet: <CitizenLink id={prophet.id} name={prophet.name} onSelect={onSelect} /> <span className="muted">(belief {prophet.belief})</span>
-          </>
-        ) : (
-          <span className="muted">No prophet yet: answer prayers, and the most devoted will speak for you.</span>
-        )}
-      </p>
+      <div className="tribe-faith" title="The average belief of your people. Answering their prayers raises it; ignoring them lets it fade.">
+        <div className="tribe-faith-row small">
+          <span>Tribe's faith</span>
+          <span className="num">{average}/100</span>
+        </div>
+        <div className="meter-track">
+          <div className="meter-fill faith-fill" style={{ width: `${average}%` }} />
+        </div>
+        <p className="small prophet">
+          {prophet ? (
+            <>
+              Your prophet: <CitizenLink id={prophet.id} name={prophet.name} onSelect={onSelect} />{' '}
+              <span className="muted">
+                (belief {prophet.belief}; the surer they are, the truer they read your signs)
+              </span>
+            </>
+          ) : devout ? (
+            <span className="muted">
+              No prophet yet. <CitizenLink id={devout.id} name={devout.name} onSelect={onSelect} /> believes most ({devout.belief}/{PROPHET_MIN_BELIEF}): answer the tribe's prayers and
+              someone will rise to speak for you.
+            </span>
+          ) : null}
+        </p>
+      </div>
 
-      <h3>Prayers</h3>
-      {s.prayers.length === 0 ? (
-        <p className="empty">No one is praying right now. Prayers rise from real hardship: sickness, hunger, weariness, quarrels.</p>
+      {petition ? (
+        <div className="petition">
+          <div className="petition-head">
+            <strong>{petitionText(state, petition).title}</strong>
+            <span className="muted small">fades in {timeLeft(petition.expiresTick - state.tick)}</span>
+          </div>
+          <p className="small">{petitionText(state, petition).stakes}</p>
+          <Offer state={state} p={petition} cast={cast} />
+        </div>
       ) : (
-        <ul className="prayers">
-          {s.prayers.map((p) => {
-            const who = state.citizens.find((c) => c.id === p.citizenId)
-            const other = p.otherId === undefined ? undefined : state.citizens.find((c) => c.id === p.otherId)
-            const a = answerFor(state, p)
-            return (
-              <li key={p.id}>
-                <span>
-                  {who ? <CitizenLink id={who.id} name={who.name} onSelect={onSelect} /> : 'Someone'} prays {PRAYER_TEXT[p.kind]}
-                  {other && <> with <CitizenLink id={other.id} name={other.name} onSelect={onSelect} /></>}
-                  <span className="muted small"> · fades in {timeLeft(p.expiresTick - state.tick)}</span>
-                </span>
-                <button type="button" className="btn answer" disabled={a.blocked !== null} title={a.blocked ?? OMEN_INFO[a.omen].does} onClick={() => cast(a.omen, a.target)}>
-                  {OMEN_INFO[a.omen].name} · {OMENS[a.omen].cost}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <p className="empty">The tribe is not praying. They will, when hardship comes: sickness, hunger or quarrels.</p>
       )}
 
-      <h3>Omens</h3>
-      <div className="omens">
-        {OMEN_ORDER.map((omen) => {
-          const info = OMEN_INFO[omen]
-          const target: OmenTarget = info.target === 'island' ? {} : selected ? { citizenId: selected.id } : {}
-          const locked = !omenUnlocked(state, omen)
-          const blocked = omenBlocked(state, omen, target)
-          const aim = info.target === 'island' ? 'the island' : selected ? (info.target === 'place' ? `around ${selected.name}` : selected.name) : 'select someone'
-          return (
-            <button key={omen} type="button" className={`omen${locked ? ' locked' : ''}`} disabled={blocked !== null} onClick={() => cast(omen, target)} title={`${info.does}${blocked ? ` — ${blocked}` : ''}`}>
-              <span className="omen-name">{info.name}</span>
-              <span className="omen-cost num">{locked ? `at ${OMENS[omen].unlock}` : OMENS[omen].cost}</span>
-              <span className="omen-aim small">{locked ? 'locked' : aim}</span>
-            </button>
-          )
-        })}
-      </div>
-      {unlock && (
-        <p className="muted small">
-          {OMEN_INFO[unlock.omen].name} unlocks after {unlock.remaining} more faith is earned.
+      {request && prophet && (
+        <div className="petition request">
+          <div className="petition-head">
+            <strong>
+              {prophet.name} brings you {state.citizens.find((c) => c.id === request.citizenId)?.name ?? 'someone'}'s prayer {PRAYER_TEXT[request.kind]}
+            </strong>
+            <span className="muted small">fades in {timeLeft(request.expiresTick - state.tick)}</span>
+          </div>
+          <Offer state={state} p={request} cast={cast} />
+        </div>
+      )}
+
+      {recent && (
+        <p className="last-act small">
+          <span className="muted">Your last act · </span>
+          {resultText(state, recent)}
         </p>
       )}
+
+      <details className="all-omens">
+        <summary>All omens {unlock && <span className="muted small">· {OMEN_INFO[unlock.omen].name} in {unlock.remaining} faith</span>}</summary>
+        <div className="omens">
+          {OMEN_ORDER.map((omen) => {
+            const info = OMEN_INFO[omen]
+            const target: OmenTarget = info.target === 'island' ? {} : selected ? { citizenId: selected.id } : {}
+            const locked = !omenUnlocked(state, omen)
+            const blocked = omenBlocked(state, omen, target)
+            const aim = info.target === 'island' ? 'the island' : selected ? (info.target === 'place' ? `around ${selected.name}` : selected.name) : 'select someone'
+            return (
+              <button key={omen} type="button" className={`omen${locked ? ' locked' : ''}`} disabled={blocked !== null} onClick={() => cast(omen, target)} title={`${info.does}${blocked ? ` — ${blocked}` : ''}`}>
+                <span className="omen-name">{info.name}</span>
+                <span className="omen-cost num">{locked ? `at ${OMENS[omen].unlock}` : OMENS[omen].cost}</span>
+                <span className="omen-aim small">{locked ? 'locked' : aim}</span>
+              </button>
+            )
+          })}
+        </div>
+        <ul className="omen-help small">
+          {OMEN_ORDER.map((omen) => (
+            <li key={omen}>
+              <strong>{OMEN_INFO[omen].name}</strong> — {OMEN_INFO[omen].does}
+            </li>
+          ))}
+        </ul>
+      </details>
 
       {stories.length > 0 && (
         <>

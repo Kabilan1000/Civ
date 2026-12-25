@@ -243,6 +243,8 @@ function prayers(state: WorldState): void {
 export interface OmenTarget {
   citizenId?: number
   tile?: number
+  /** Calm: the person they should make peace with (a prayer names the pair); otherwise their latest quarrel. */
+  otherId?: number
 }
 
 export type CastResult = { ok: true; act: SpiritAct } | { ok: false; reason: string }
@@ -259,7 +261,7 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
   const c = target.citizenId === undefined ? undefined : byId(state, target.citizenId)
   if (omen === 'dream' || omen === 'calm' || omen === 'healing') {
     if (!c?.alive) return 'choose a living person'
-    if (omen === 'calm' && !lastQuarrel(state, c)) return 'they have no quarrel to ease'
+    if (omen === 'calm' && !quarrelPartner(state, c, target.otherId)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
     if (omen === 'healing' && c.needs.health >= 100) return 'they are not hurt'
   }
   if (omen === 'plenty') {
@@ -271,8 +273,9 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
   return null
 }
 
-function lastQuarrel(state: WorldState, c: Citizen): Citizen | undefined {
-  const m = c.memories.findLast((x) => x.kind === 'argument' && x.subjectId !== undefined)
+/** Who Calm reconciles them with: the named person if they really quarrelled, else their latest quarrel. */
+function quarrelPartner(state: WorldState, c: Citizen, otherId?: number): Citizen | undefined {
+  const m = c.memories.findLast((x) => x.kind === 'argument' && x.subjectId !== undefined && (otherId === undefined || x.subjectId === otherId))
   const other = m ? byId(state, m.subjectId!) : undefined
   return other?.alive ? other : undefined
 }
@@ -332,7 +335,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       break
     }
     case 'calm': {
-      const other = lastQuarrel(state, c!)!
+      const other = quarrelPartner(state, c!, target.otherId)!
       const before = (c!.relationships[String(other.id)]?.affinity ?? 0) + (other.relationships[String(c!.id)]?.affinity ?? 0)
       for (const [a, b] of [[c!, other], [other, c!]] as const) {
         const r = a.relationships[String(b.id)]

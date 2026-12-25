@@ -303,3 +303,22 @@ describe('omens', () => {
     expect(r.spirit.acts.length).toBeGreaterThan(5)
   })
 })
+
+describe('calm reconciles the pair a prayer names', () => {
+  it('with otherId it mends that quarrel, not the latest one', () => {
+    const s = blessed('calm-pair')
+    const [a, b, c] = s.citizens as Citizen[]
+    for (const [x, y] of [[a!, b!], [a!, c!]] as const) {
+      x.relationships[String(y.id)] = { affinity: -30, familiarity: 20 } as never
+      y.relationships[String(x.id)] = { affinity: -30, familiarity: 20 } as never
+    }
+    a!.memories = []
+    remember(s, a!, 'argument', -0.6, { subjectId: b!.id })
+    remember(s, a!, 'argument', -0.6, { subjectId: c!.id }) // the latest quarrel is with c
+    const r = castOmen(s, 'calm', { citizenId: a!.id, otherId: b!.id })
+    expect(r.ok && r.act.effect!.otherId).toBe(b!.id)
+    expect(a!.relationships[String(b!.id)]!.affinity).toBe(-5)
+    expect(a!.relationships[String(c!.id)]!.affinity).toBe(-30) // untouched
+    expect(omenBlocked(s, 'calm', { citizenId: b!.id, otherId: c!.id })).toBe('they have not quarrelled')
+  })
+})

@@ -11,6 +11,7 @@ import {
 } from '../../sim/index.ts'
 import { formatCalendarTick } from '../format/calendar.ts'
 import { lifeStory } from '../format/story.ts'
+import { whyNow } from '../format/why.ts'
 import { ACTION_LABELS, MEMORY_LABELS, PHASE_LABELS, explainText, formatTick } from '../format/text.ts'
 import { CitizenLink } from './CitizenLink.tsx'
 import { Meter } from './Meter.tsx'
@@ -107,7 +108,7 @@ export function Inspector({ controller, snapshot, selectedId, onSelect, onTab }:
       </div>
 
       <div className="tab-body" role="tabpanel">
-        {tab === 'overview' && <Overview detail={detail} onSelect={onSelect} />}
+        {tab === 'overview' && <Overview state={state} detail={detail} onSelect={onSelect} />}
         {tab === 'story' && <Story state={state} id={detail.id} onSelect={onSelect} />}
         {tab === 'decision' && <Decision state={state} detail={detail} />}
         {tab === 'relationships' && <Bonds state={state} id={detail.id} onSelect={onSelect} />}
@@ -147,10 +148,16 @@ function Story({ state, id, onSelect }: { state: WorldState; id: number; onSelec
   )
 }
 
-function Overview({ detail: d, onSelect }: { detail: CitizenDetail; onSelect: (id: number) => void }) {
+function Overview({ state, detail: d, onSelect }: { state: WorldState; detail: CitizenDetail; onSelect: (id: number) => void }) {
   const t = d.task
+  const c = state.citizens.find((x) => x.id === d.id)
   return (
     <>
+      {c && (
+        <p className="why-now">
+          <span className="muted small">Now</span> {whyNow(state, c)}
+        </p>
+      )}
       <div className="meters">
         <Meter label="Satiety" value={d.needs.satiety} hint="100 = full; hunger is the inverse" />
         <Meter label="Energy" value={d.needs.energy} />
