@@ -6,7 +6,9 @@ import {
   ANSWERED_BELIEF,
   BELIEF_BASELINE,
   FOUNDER_BELIEF,
-  MAX_OPEN_PRAYERS,
+  PETITION_COOLDOWN_DAYS,
+  TRIBE_ANSWERED_BELIEF,
+  TRIBE_FADED_BELIEF,
   OMENS,
   PRAYER_EXPIRE_DAYS,
   PROPHET_MIN_BELIEF,
@@ -19,7 +21,7 @@ import { deserialize, serialize } from '../serialize.ts'
 import type { Citizen, WorldState } from '../types.ts'
 import { createWorld, step, stepN, stepWithRules } from '../world.ts'
 import { killCitizen } from './death.ts'
-import { castOmen, founderBelief, omenBlocked, prayerNeed, updateSpirit } from './spirit.ts'
+import { castOmen, founderBelief, omenBlocked, updateSpirit } from './spirit.ts'
 
 const DAY = TICKS_PER_DAY
 const FAITH_EVENTS = new Set(['prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen'])
@@ -79,42 +81,77 @@ describe('belief and faith', () => {
   })
 })
 
-describe('prayers', () => {
-  it('come only from real needs, most urgent first, at most MAX_OPEN_PRAYERS', () => {
-    const s = createWorld({ seed: 'prayers' })
-    const [a, b, c, d] = s.citizens as Citizen[]
-    a!.needs.health = 20 // sickness — most urgent
-    b!.needs.satiety = 10 // hunger
-    c!.needs.energy = 5 // weariness
-    d!.needs.satiety = 25 // hunger, less urgent than b
-    expect(prayerNeed(s, s.citizens[5]!)).toBeNull()
+describe("tribe petitions and the prophet's relayed prayers", () => {
+  it('before a prophet: one tribe petition at a time, the most serious hardship first, then a cooldown', () => {
+    const s = createWorld({ seed: 'petitions' })
+    const [a, b, c] = s.citizens as Citizen[]
+    b!.needs.satiety = 10
+    c!.needs.satiety = 10
+    a!.needs.satiety = 10
+    a!.needs.health = 20 // sickness outranks hunger
     s.tick = 24
     updateSpirit(s)
-    expect(s.spirit.prayers.map((p) => [p.citizenId, p.kind])).toEqual([
-      [a!.id, 'sickness'],
-      [b!.id, 'hunger'],
-      [d!.id, 'hunger'],
-    ])
-    expect(s.spirit.prayers).toHaveLength(MAX_OPEN_PRAYERS)
-    expect(s.events.filter((e) => e.kind === 'prayed')).toHaveLength(3)
+    expect(s.spirit.prayers.map((p) => [p.scope, p.kind, p.citizenId, p.count])).toEqual([['tribe', 'sickness', a!.id, 1]])
+    expect(s.events.filter((e) => e.kind === 'prayed')).toHaveLength(1) // no personal prayers without a prophet
+    a!.needs.health = 90 // healed by other means: the petition closes quietly…
+    s.tick = 48
+    updateSpirit(s)
+    expect(s.spirit.prayers).toEqual([])
+    expect(s.spirit.counters.faded).toBe(0)
+    s.tick = 72 // …and the hunger petition waits out the cooldown
+    updateSpirit(s)
+    expect(s.spirit.prayers).toEqual([])
+    s.tick = 24 + PETITION_COOLDOWN_DAYS * DAY
+    updateSpirit(s)
+    expect(s.spirit.prayers.map((p) => [p.scope, p.kind, p.count])).toEqual([['tribe', 'hunger', 3]])
   })
 
-  it('a need that passes closes the prayer quietly; one still in need at expiry fades and costs belief', () => {
-    const s = createWorld({ seed: 'prayers-close' })
-    const [a, b] = s.citizens as Citizen[]
-    a!.needs.satiety = 10
-    b!.needs.satiety = 10
+  it('a petition still pressing when it ends fades: everyone believes a little less', () => {
+    const s = createWorld({ seed: 'petition-fade' })
+    for (const c of s.citizens) c.needs.satiety = 10
     s.tick = 24
     updateSpirit(s)
-    expect(s.spirit.prayers).toHaveLength(2)
-    a!.needs.satiety = 90 // fed
-    const beliefB = b!.belief
+    const beliefs = s.citizens.map((c) => c.belief)
     s.tick = 24 + PRAYER_EXPIRE_DAYS * DAY
     updateSpirit(s)
-    expect(s.spirit.prayers).toHaveLength(0)
     expect(s.spirit.counters.faded).toBe(1)
-    expect(b!.belief).toBe(beliefB - 4)
-    expect(s.events.filter((e) => e.kind === 'prayerFaded').map((e) => e.citizenIds[0])).toEqual([b!.id])
+    expect(s.citizens.map((c) => c.belief)).toEqual(beliefs.map((b) => b - TRIBE_FADED_BELIEF))
+  })
+
+  it('answering a petition lifts every person’s belief; healing one of the sick answers the sickness petition', () => {
+    const s = blessed('petition-answer')
+    s.spirit.prayers = []
+    s.spirit.lastPetitionTick = -1
+    s.spirit.prophetId = null
+    s.spirit.rng = seedRng('no-misread')
+    const sick = s.citizens[2]!
+    sick.needs.health = 20
+    s.tick += 24 - (s.tick % 24)
+    updateSpirit(s)
+    expect(s.spirit.prayers[0]).toMatchObject({ scope: 'tribe', kind: 'sickness', citizenId: sick.id })
+    const beliefs = s.citizens.map((c) => c.belief)
+    const r = castOmen(s, 'healing', { citizenId: sick.id })
+    expect(r.ok && !r.act.misread && r.act.answered === 1).toBe(true)
+    expect(r.ok && r.act.effect).toEqual({ healthFrom: 20, healthTo: 60 })
+    expect(s.citizens.map((c) => c.belief)).toEqual(beliefs.map((b) => Math.min(100, b + TRIBE_ANSWERED_BELIEF)))
+  })
+
+  it('with a prophet, one personal prayer at a time is relayed — never the tribe’s own need again', () => {
+    const s = createWorld({ seed: 'relay' })
+    const prophet = s.citizens[0]!
+    s.spirit.prophetId = prophet.id
+    const [, a, b, c, d] = s.citizens as Citizen[]
+    a!.needs.energy = 5 // weariness: personal only
+    b!.needs.energy = 8
+    for (const x of [c!, d!]) x.needs.satiety = 10
+    s.stockpile.food = 0 // hunger becomes the tribe's petition
+    s.tick = 24
+    updateSpirit(s)
+    expect(s.spirit.prayers.map((p) => [p.scope, p.kind, p.citizenId])).toEqual([
+      ['tribe', 'hunger', c!.id],
+      ['person', 'weariness', a!.id],
+    ])
+    expect(s.events.find((e) => e.kind === 'prayed' && e.data?.scope === 'person')?.data?.prophet).toBe(prophet.id)
   })
 })
 
@@ -151,11 +188,12 @@ describe('omens', () => {
     const s = blessed('dream')
     const c = s.citizens[1]!
     c.needs.energy = 5
+    s.spirit.prayers = []
+    s.spirit.prophetId = s.citizens[0]!.id // personal prayers are relayed by the prophet
+    s.citizens[0]!.belief = 100 // a sure prophet never misreads
     s.tick += 24 - (s.tick % 24)
     updateSpirit(s)
-    expect(s.spirit.prayers[0]!.kind).toBe('weariness')
-    s.spirit.prophetId = null
-    s.spirit.rng = seedRng('no-misread') // first draw ≥ 150: read truly (checked below)
+    expect(s.spirit.prayers.find((p) => p.scope === 'person')!.kind).toBe('weariness')
     const before = c.belief
     const witness = s.citizens.find((w) => w !== c && Math.abs(w.pos.x - c.pos.x) + Math.abs(w.pos.y - c.pos.y) <= 8)!
     const wBefore = witness.belief
@@ -163,7 +201,8 @@ describe('omens', () => {
     expect(r.ok && !r.act.misread).toBe(true)
     expect(c.needs.energy).toBe(35)
     expect(s.spirit.faith).toBe(100 - OMENS.dream.cost)
-    expect(s.spirit.prayers).toHaveLength(0)
+    expect(s.spirit.prayers.some((p) => p.scope === 'person')).toBe(false)
+    expect(r.ok && r.act.effect).toEqual({ energyFrom: 5, energyTo: 35 })
     expect(c.belief).toBe(Math.min(100, before + 5 + ANSWERED_BELIEF))
     expect(witness.belief).toBe(Math.min(100, wBefore + WITNESS_BELIEF))
     expect(c.life.some((e) => e.kind === 'answered')).toBe(true)
@@ -208,17 +247,31 @@ describe('omens', () => {
     expect(b!.relationships[String(a!.id)]!.affinity).toBe(5)
   })
 
+  it('before there is a prophet, nothing is misread', () => {
+    for (let i = 0; i < 30; i++) {
+      const s = blessed('no-prophet')
+      s.spirit.prophetId = null
+      s.spirit.rng = seedRng(`np${i}`)
+      const r = castOmen(s, 'dream', { citizenId: s.citizens[0]!.id })
+      expect(r.ok && r.act.misread).toBe(false)
+    }
+  })
+
   it('a misreading still changes the world but earns no belief; it draws only from the spirit stream', () => {
-    // Find a spirit stream whose first draw misreads with no prophet (< 150‰).
+    // A doubtful prophet (belief 0: 100‰). Find a spirit stream whose first draw misreads.
+    const doubtful = (w: WorldState) => {
+      w.spirit.prophetId = w.citizens[5]!.id
+      w.citizens[5]!.belief = 0
+    }
     let seed = 0
-    for (; seed < 200; seed++) {
+    for (; seed < 400; seed++) {
       const probe = blessed('misread')
-      probe.spirit.prophetId = null
+      doubtful(probe)
       probe.spirit.rng = seedRng(`m${seed}`)
       if (castOmen(probe, 'dream', { citizenId: probe.citizens[0]!.id }).ok && probe.spirit.counters.misread === 1) break
     }
     const s = blessed('misread')
-    s.spirit.prophetId = null
+    doubtful(s)
     s.spirit.rng = seedRng(`m${seed}`)
     const c = s.citizens[0]!
     c.needs.energy = 10

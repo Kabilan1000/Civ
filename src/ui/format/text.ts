@@ -146,14 +146,29 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [who(0), ' and ', who(1), ' became partners.']
     case 'roleChanged':
       return [who(0), ` took up exploring: the village had no explorer.`]
-    case 'prayed':
-      if (d.kind === 'quarrel') return [who(0), ' prayed for peace with ', who(1), '.']
-      return [who(0), ` prayed ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
+    case 'prayed': {
+      const n = Number(d.count ?? 0)
+      if (d.scope === 'tribe') {
+        if (d.kind === 'hunger') return [`The tribe prays for food: ${n} ${n === 1 ? 'is' : 'are'} hungry, `, who(0), ' most of all.']
+        if (d.kind === 'sickness') return n > 1 ? [`The tribe prays for the sick: ${n} are ill, `, who(0), ' worst of all.'] : ['The tribe prays for ', who(0), ', who is sick.']
+        if (d.kind === 'quarrel') return [`The tribe prays for peace: ${n} quarrels split the band, among them `, who(0), ' and ', who(1), '.']
+        return [`The tribe prays ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
+      }
+      const relay = d.prophet === undefined ? [] : [{ citizenId: Number(d.prophet), name: nameOf(Number(d.prophet)) }, ', your prophet, brings you ']
+      if (d.kind === 'quarrel') return [...relay, who(0), relay.length ? "'s prayer for peace with " : ' prayed for peace with ', who(1), '.']
+      return [...relay, who(0), relay.length ? `'s prayer ${PRAYER_TEXT[String(d.kind)] ?? ''}.` : ` prayed ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
+    }
     case 'prayerAnswered':
+      if (d.scope === 'tribe') {
+        return d.misread === 1
+          ? [`The tribe's prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'} — but the prophet misread the sign, and no one thanked the spirit.`]
+          : [`The tribe's prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'}. Their faith grows.`]
+      }
       return d.misread === 1
         ? [who(0), `'s prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'} — but the prophet misread the sign, and no one thanked the spirit.`]
         : [who(0), `'s prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'}.`]
     case 'prayerFaded':
+      if (d.scope === 'tribe') return [`The tribe's prayer ${PRAYER_TEXT[String(d.kind)] ?? ''} went unanswered; their faith wavers.`]
       return [who(0), `'s prayer ${PRAYER_TEXT[String(d.kind)] ?? ''} went unanswered; their faith wavers.`]
     case 'omen': {
       const name = OMEN_TEXT[String(d.omen)] ?? 'an omen'

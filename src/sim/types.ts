@@ -196,8 +196,12 @@ export type PrayerKind = 'hunger' | 'sickness' | 'weariness' | 'quarrel'
 
 export interface Prayer {
   id: number
+  /** 'tribe': a petition from the whole band (citizenId is the person most affected); 'person': one person's prayer, relayed by the prophet. */
+  scope: 'tribe' | 'person'
   citizenId: number
   kind: PrayerKind
+  /** For a tribe petition: how many are affected (the hungry, the sick, the quarrelling pairs). */
+  count?: number
   tick: number
   /** Unanswered and still in need at this tick: the prayer fades. */
   expiresTick: number
@@ -217,6 +221,8 @@ export interface SpiritAct {
   answered: number
   /** The prophet misread it: the world changed, but nobody credited the spirit. */
   misread: boolean
+  /** What visibly changed (schema v16): e.g. healthFrom/healthTo, berries/bushes, energyFrom/energyTo. */
+  effect?: Record<string, number>
 }
 
 /** The spirit of the island (schema v15): faith, prayers, the prophet and every act. */
@@ -228,6 +234,10 @@ export interface SpiritState {
   prophetId: number | null
   prayers: Prayer[]
   nextPrayerId: number
+  /** When the last tribe petition was raised (−1: never); petitions have a cooldown (schema v16). */
+  lastPetitionTick: number
+  /** When the prophet last relayed a personal prayer (−1: never); one a day at most. */
+  lastRelayTick: number
   /** Rain falls (bushes regrow twice as fast) until this tick. */
   rainUntil: number
   /** The latest SPIRIT_ACTS_MAX acts, oldest first. */

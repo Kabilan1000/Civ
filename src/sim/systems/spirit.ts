@@ -22,6 +22,12 @@
 import {
   ANSWERED_BELIEF,
   WITNESS_BELIEF,
+  PETITION_COOLDOWN_DAYS,
+  PETITION_FOOD_PER_PERSON,
+  PETITION_QUARRELS,
+  TRIBE_ANSWERED_BELIEF,
+  TRIBE_FADED_BELIEF,
+  RELAY_COOLDOWN_DAYS,
   BELIEF_BASELINE,
   BELIEF_PER_FAITH,
   CALM_AFFINITY,
@@ -33,7 +39,6 @@ import {
   FOUNDER_BELIEF,
   FOUNDER_BELIEF_TRAIT,
   HEALING_HEALTH,
-  MAX_OPEN_PRAYERS,
   MISREAD_PER_DOUBT,
   NO_PROPHET_MISREAD_PERMILLE,
   OMEN_WITNESS_RADIUS,
@@ -66,6 +71,8 @@ export function newSpirit(rng: RngState): SpiritState {
     prophetId: null,
     prayers: [],
     nextPrayerId: 1,
+    lastPetitionTick: -1,
+    lastRelayTick: -1,
     rainUntil: 0,
     acts: [],
     rng,
@@ -142,42 +149,93 @@ export function prayerNeed(state: WorldState, c: Citizen): { kind: PrayerKind; u
   return null
 }
 
+/** The tribe's shared hardship right now, most serious first, or null. Never randomness. */
+export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: number; otherId?: number; count: number } | null {
+  const people = living(state)
+  if (people.length === 0) return null
+  const lowest = (xs: Citizen[], key: (c: Citizen) => number) => xs.reduce((a, b) => (key(b) < key(a) ? b : a)) // ties: lower id (first)
+  const sick = people.filter((c) => c.needs.health < PRAY_HEALTH_BELOW)
+  if (sick.length > 0) return { kind: 'sickness', citizenId: lowest(sick, (c) => c.needs.health).id, count: sick.length }
+  const hungry = people.filter((c) => c.needs.satiety < PRAY_SATIETY_BELOW)
+  const lowStock = state.stockpile.food < PETITION_FOOD_PER_PERSON * people.length
+  if (hungry.length > 0 && (hungry.length * 3 >= people.length || lowStock)) {
+    return { kind: 'hunger', citizenId: lowest(hungry, (c) => c.needs.satiety).id, count: hungry.length }
+  }
+  const pairs: [number, number][] = []
+  for (const c of people) {
+    for (const m of c.memories) {
+      if (m.kind !== 'argument' || m.subjectId === undefined || state.tick - m.tick > TICKS_PER_DAY) continue
+      const pair: [number, number] = c.id < m.subjectId ? [c.id, m.subjectId] : [m.subjectId, c.id]
+      if (!pairs.some(([a, b]) => a === pair[0] && b === pair[1])) pairs.push(pair)
+    }
+  }
+  if (pairs.length >= PETITION_QUARRELS) return { kind: 'quarrel', citizenId: pairs[0]![0], otherId: pairs[0]![1], count: pairs.length }
+  return null
+}
+
 function prayers(state: WorldState): void {
   const s = state.spirit
-  // Close prayers: the dead pray no more; a need that passed closes quietly; an expired one in need fades.
+  const people = living(state)
+  const need = tribeNeed(state)
+  // Close: the dead pray no more; a need that passed closes quietly; one still pressing at its end fades.
   const keep: Prayer[] = []
   for (const p of s.prayers) {
+    if (p.scope === 'tribe') {
+      if (!need || need.kind !== p.kind) continue
+      if (state.tick >= p.expiresTick) {
+        for (const c of people) c.belief = clampBelief(c.belief - TRIBE_FADED_BELIEF)
+        s.counters.faded++
+        pushEvent(state, 'prayerFaded', [], { kind: p.kind, scope: 'tribe' })
+        continue
+      }
+      keep.push(p)
+      continue
+    }
     const c = byId(state, p.citizenId)
-    const need = c ? prayerNeed(state, c) : null
-    if (!c?.alive || !need || need.kind !== p.kind) continue
+    const own = c ? prayerNeed(state, c) : null
+    if (!c?.alive || !own || own.kind !== p.kind) continue
     if (state.tick >= p.expiresTick) {
       c.belief = clampBelief(c.belief - FADED_BELIEF)
       s.counters.faded++
-      pushEvent(state, 'prayerFaded', [c.id], { kind: p.kind })
+      pushEvent(state, 'prayerFaded', [c.id], { kind: p.kind, scope: 'person' })
       continue
     }
     keep.push(p)
   }
   s.prayers = keep
-  // New prayers, most urgent first (ties: lower id).
-  if (s.prayers.length >= MAX_OPEN_PRAYERS) return
-  const praying = new Set(s.prayers.map((p) => p.citizenId))
-  const cooldown = PRAYER_COOLDOWN_DAYS * TICKS_PER_DAY
-  const candidates: { c: Citizen; kind: PrayerKind; urgency: number; otherId?: number }[] = []
-  for (const c of living(state)) {
-    if (praying.has(c.id) || (c.lastPrayerTick !== null && state.tick - c.lastPrayerTick < cooldown)) continue
-    const need = prayerNeed(state, c)
-    if (need) candidates.push({ c, ...need })
-  }
-  candidates.sort((a, b) => a.urgency - b.urgency || a.c.id - b.c.id)
-  for (const cand of candidates.slice(0, MAX_OPEN_PRAYERS - s.prayers.length)) {
-    const p: Prayer = { id: s.nextPrayerId++, citizenId: cand.c.id, kind: cand.kind, tick: state.tick, expiresTick: state.tick + PRAYER_EXPIRE_DAYS * TICKS_PER_DAY }
-    if (cand.otherId !== undefined) p.otherId = cand.otherId
+  const expires = state.tick + PRAYER_EXPIRE_DAYS * TICKS_PER_DAY
+  // A tribe petition: one at a time, with a cooldown.
+  const petitionOpen = s.prayers.some((p) => p.scope === 'tribe')
+  const rested = s.lastPetitionTick < 0 || state.tick - s.lastPetitionTick >= PETITION_COOLDOWN_DAYS * TICKS_PER_DAY
+  if (!petitionOpen && rested && need) {
+    const p: Prayer = { id: s.nextPrayerId++, scope: 'tribe', citizenId: need.citizenId, kind: need.kind, count: need.count, tick: state.tick, expiresTick: expires }
+    if (need.otherId !== undefined) p.otherId = need.otherId
     s.prayers.push(p)
-    cand.c.lastPrayerTick = state.tick
+    s.lastPetitionTick = state.tick
     s.counters.prayers++
-    pushEvent(state, 'prayed', cand.otherId === undefined ? [cand.c.id] : [cand.c.id, cand.otherId], { kind: cand.kind })
+    pushEvent(state, 'prayed', need.otherId === undefined ? [need.citizenId] : [need.citizenId, need.otherId], { kind: need.kind, scope: 'tribe', count: need.count })
   }
+  // A personal prayer only once there is a prophet to relay it — one at a time, never the tribe's own need again.
+  const prophet = s.prophetId === null ? undefined : byId(state, s.prophetId)
+  if (!prophet?.alive || s.prayers.some((p) => p.scope === 'person')) return
+  if (s.lastRelayTick >= 0 && state.tick - s.lastRelayTick < RELAY_COOLDOWN_DAYS * TICKS_PER_DAY) return
+  const tribeKind = s.prayers.find((p) => p.scope === 'tribe')?.kind
+  const cooldown = PRAYER_COOLDOWN_DAYS * TICKS_PER_DAY
+  let best: { c: Citizen; kind: PrayerKind; urgency: number; otherId?: number } | null = null
+  for (const c of people) {
+    if (c.lastPrayerTick !== null && state.tick - c.lastPrayerTick < cooldown) continue
+    const own = prayerNeed(state, c)
+    if (!own || own.kind === tribeKind) continue
+    if (!best || own.urgency < best.urgency) best = { c, ...own } // ties: lower id (scanned first)
+  }
+  if (!best) return
+  const p: Prayer = { id: s.nextPrayerId++, scope: 'person', citizenId: best.c.id, kind: best.kind, tick: state.tick, expiresTick: expires }
+  if (best.otherId !== undefined) p.otherId = best.otherId
+  s.prayers.push(p)
+  best.c.lastPrayerTick = state.tick
+  s.lastRelayTick = state.tick
+  s.counters.prayers++
+  pushEvent(state, 'prayed', best.otherId === undefined ? [best.c.id] : [best.c.id, best.otherId], { kind: best.kind, scope: 'person', prophet: prophet.id })
 }
 
 // ── The player's acts ───────────────────────────────────────────────────────
@@ -257,22 +315,35 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   let answers: (p: Prayer) => boolean
   switch (omen) {
     case 'dream':
+      act.effect = { energyFrom: Math.round(c!.needs.energy) }
       c!.needs.energy = Math.min(100, c!.needs.energy + DREAM_ENERGY)
+      act.effect.energyTo = Math.round(c!.needs.energy)
       c!.needs.social = Math.min(100, c!.needs.social + DREAM_SOCIAL)
       if (!misread) c!.belief = clampBelief(c!.belief + DREAM_BELIEF)
-      answers = (p) => p.citizenId === c!.id && p.kind === 'weariness'
+      answers = (p) => p.scope === 'person' && p.citizenId === c!.id && p.kind === 'weariness'
       break
-    case 'healing':
+    case 'healing': {
+      const wasSick = c!.needs.health < PRAY_HEALTH_BELOW
+      act.effect = { healthFrom: Math.round(c!.needs.health) }
       c!.needs.health = Math.min(100, c!.needs.health + HEALING_HEALTH)
-      answers = (p) => p.citizenId === c!.id && p.kind === 'sickness'
+      act.effect.healthTo = Math.round(c!.needs.health)
+      // Their own prayer, or the tribe's petition about sickness if they were among the sick.
+      answers = (p) => p.kind === 'sickness' && (p.scope === 'tribe' ? wasSick : p.citizenId === c!.id)
       break
+    }
     case 'calm': {
       const other = lastQuarrel(state, c!)!
+      const before = (c!.relationships[String(other.id)]?.affinity ?? 0) + (other.relationships[String(c!.id)]?.affinity ?? 0)
       for (const [a, b] of [[c!, other], [other, c!]] as const) {
         const r = a.relationships[String(b.id)]
         if (r) r.affinity = Math.min(100, r.affinity + CALM_AFFINITY)
       }
-      answers = (p) => p.kind === 'quarrel' && ((p.citizenId === c!.id && p.otherId === other.id) || (p.citizenId === other.id && p.otherId === c!.id))
+      const after = (c!.relationships[String(other.id)]?.affinity ?? 0) + (other.relationships[String(c!.id)]?.affinity ?? 0)
+      act.effect = { otherId: other.id, affinityFrom: Math.round(before / 2), affinityTo: Math.round(after / 2) }
+      // Their pair's prayer, or the tribe's petition about discord (calming any quarrel helps).
+      answers = (p) =>
+        p.kind === 'quarrel' &&
+        (p.scope === 'tribe' || (p.citizenId === c!.id && p.otherId === other.id) || (p.citizenId === other.id && p.otherId === c!.id))
       break
     }
     case 'plenty': {
@@ -285,6 +356,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
         grown += r.max - r.amount
         r.amount = r.max
       }
+      act.effect = { berries: grown, bushes: plentyBushes(state, tile).length }
       state.ledger.foodRegrown += grown // blessed growth is still growth: conservation holds
       state.map.version++
       answers = (p) => p.kind === 'hunger'
@@ -292,6 +364,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     }
     case 'rain':
       s.rainUntil = state.tick + RAIN_DAYS * TICKS_PER_DAY
+      act.effect = { days: RAIN_DAYS }
       answers = (p) => p.kind === 'hunger'
       break
   }
@@ -301,13 +374,20 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   act.answered = answered.length
   s.counters.answered += answered.length
   if (misread) s.counters.misread++
+  const tribeAnswered = answered.some((p) => p.scope === 'tribe')
   for (const p of answered) {
-    const who = byId(state, p.citizenId)!
+    const who = byId(state, p.citizenId)
+    if (p.scope === 'tribe') {
+      if (!misread) for (const w of living(state)) w.belief = clampBelief(w.belief + TRIBE_ANSWERED_BELIEF)
+      pushEvent(state, 'prayerAnswered', [], { kind: p.kind, omen, scope: 'tribe', misread: misread ? 1 : 0 })
+      continue
+    }
+    if (!who) continue
     if (!misread) who.belief = clampBelief(who.belief + ANSWERED_BELIEF)
-    pushEvent(state, 'prayerAnswered', [who.id], { kind: p.kind, omen, misread: misread ? 1 : 0 })
+    pushEvent(state, 'prayerAnswered', [who.id], { kind: p.kind, omen, scope: 'person', misread: misread ? 1 : 0 })
   }
-  if (!misread) {
-    const credited = new Set(answered.map((p) => p.citizenId))
+  if (!misread && !tribeAnswered) {
+    const credited = new Set(answered.filter((p) => p.scope === 'person').map((p) => p.citizenId))
     for (const w of living(state)) {
       if (credited.has(w.id) || w === c) continue
       if (at === null || manhattan(w.pos, at) <= OMEN_WITNESS_RADIUS) w.belief = clampBelief(w.belief + WITNESS_BELIEF)

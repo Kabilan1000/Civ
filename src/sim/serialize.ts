@@ -204,6 +204,21 @@ const migrations: Record<number, Migration> = {
   // was simulated without that check, so it keeps living without it (0 = no
   // check): its demographics are never changed by loading it. Everything
   // else is untouched.
+  // v15 → v16 (O2 redesign: the tribe first, the prophet later): open prayers
+  // become personal prayers, no tribe petition has been raised yet, and past
+  // acts have no recorded effect. Beliefs, faith and the prophet are kept.
+  15: (data) => {
+    const spirit = data.spirit as Record<string, unknown>
+    return {
+      ...data,
+      spirit: {
+        ...spirit,
+        prayers: (spirit.prayers as Record<string, unknown>[]).slice(-1).map((p) => ({ ...p, scope: 'person' })),
+        lastPetitionTick: -1,
+        lastRelayTick: -1,
+      },
+    }
+  },
   // v14 → v15 (overhaul O2, Faith): everyone gets a starting belief from their
   // temperament (the same rule as a new world's founders) and no prayer yet;
   // the spirit begins with no faith, no prophet and no acts. Its own RNG
@@ -662,6 +677,8 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
   // The spirit (v15)
   const spirit = obj(d.spirit, 'spirit')
   for (const k of ['faith', 'faithEarned', 'nextPrayerId', 'rainUntil']) int(spirit[k], `spirit.${k}`, 0)
+  int(spirit.lastPetitionTick, 'spirit.lastPetitionTick', -1, d.tick as number)
+  int(spirit.lastRelayTick, 'spirit.lastRelayTick', -1, d.tick as number)
   int(spirit.faithCarry, 'spirit.faithCarry', 0, BELIEF_PER_FAITH - 1)
   if ((spirit.faith as number) > (spirit.faithEarned as number)) fail('spirit.faith', 'at most the faith ever earned')
   nullable(spirit.prophetId, 'spirit.prophetId', id)
@@ -674,6 +691,8 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     const p = `spirit.prayers[${i}]`
     const pr = obj(raw, p)
     int(pr.id, `${p}.id`, 1, (spirit.nextPrayerId as number) - 1)
+    oneOf(pr.scope, ['tribe', 'person'] as const, `${p}.scope`)
+    if (pr.count !== undefined) int(pr.count, `${p}.count`, 1)
     id(pr.citizenId, `${p}.citizenId`)
     oneOf(pr.kind, PRAYER_KINDS, `${p}.kind`)
     const t = int(pr.tick, `${p}.tick`, 0, d.tick as number)
@@ -694,6 +713,9 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     if (a.tile !== undefined) int(a.tile, `${p}.tile`, 0, (d.map as { terrain: unknown[] }).terrain.length - 1)
     int(a.answered, `${p}.answered`, 0)
     if (typeof a.misread !== 'boolean') fail(`${p}.misread`, 'boolean')
+    if (a.effect !== undefined) {
+      for (const [k, v] of Object.entries(obj(a.effect, `${p}.effect`))) if (typeof v !== 'number' || !Number.isFinite(v)) fail(`${p}.effect.${k}`, 'number')
+    }
   })
   const sc = obj(spirit.counters, 'spirit.counters')
   for (const k of ['prayers', 'answered', 'faded', 'omens', 'misread']) int(sc[k], `spirit.counters.${k}`, 0)

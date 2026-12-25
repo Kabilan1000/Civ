@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { castOmen, createWorld, stepN, TICKS_PER_DAY, type Prayer, type WorldState } from '../../sim/index.ts'
 import { answerFor, nextUnlock, openStories } from './faith.ts'
 
-const prayer = (s: WorldState, kind: Prayer['kind'], i = 0): Prayer => ({ id: 1, citizenId: s.citizens[i]!.id, kind, tick: s.tick, expiresTick: s.tick + 480 })
+const prayer = (s: WorldState, kind: Prayer['kind'], i = 0): Prayer => ({ id: 1, scope: 'person', citizenId: s.citizens[i]!.id, kind, tick: s.tick, expiresTick: s.tick + 480 })
 
 describe('faith presentation', () => {
   it('each prayer is answered by the right omen, on the right person', () => {
