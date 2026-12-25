@@ -144,7 +144,7 @@ export function stepWithRules(state: WorldState, rules: Readonly<SimRules>): voi
   updateIllness(state, rules.hardship)
   updateNeeds(state)
   updateEcology(state, rules.ecology)
-  if (rules.population) updateLifeCycle(state)
+  if (rules.population) updateLifeCycle(state, { discord: rules.hardship })
   updateConstruction(state, { headroom: rules.population })
   decide(state, { resurvey: rules.resurvey })
   advanceTasks(state, { gentleChildren: rules.hardship })

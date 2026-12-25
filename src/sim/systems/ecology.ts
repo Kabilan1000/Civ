@@ -25,6 +25,7 @@
 import {
   BERRY_REGROW_INTERVAL,
   BERRY_SEASON_INTERVAL,
+  HARVEST_WINTER_INTERVAL,
   RAIN_WINTER_INTERVAL,
   DEADWOOD_ROT_DAYS,
   DISPERSAL_RADIUS,
@@ -204,8 +205,9 @@ function regrow(state: WorldState, kind: ResourceKind, seasons: boolean): number
   let interval = seasons && kind === 'berries' ? BERRY_SEASON_INTERVAL[seasonAt(state.tick)] : REGROW_INTERVAL[kind]
   if (interval === 0) {
     // Dormant (winter): only rain wakes the bushes, at a slow pace.
-    if (!raining) return 0
-    interval = RAIN_WINTER_INTERVAL
+    // Harvest nature (schema v21): the bushes stir a little all winter.
+    if (!raining && state.spirit.domain !== 'harvest') return 0
+    interval = raining ? RAIN_WINTER_INTERVAL : HARVEST_WINTER_INTERVAL
   }
   // Rain (O2 omen): berries also regrow halfway between their usual steps — twice as fast.
   const rainStep = raining && state.tick % interval === interval / 2

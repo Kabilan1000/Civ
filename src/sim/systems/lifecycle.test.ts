@@ -8,6 +8,7 @@ import {
   BIRTH_FOOD_PER_CAPITA,
   MAX_OVERCROWD,
   MAX_POPULATION,
+  PARTNER_AFFINITY,
   SHELTER_CAPACITY,
   SHELTER_WOOD,
   SHELTER_WORK_TICKS,
@@ -242,6 +243,24 @@ describe('births', () => {
     const ages = state.citizens.map((c) => c.bornTick)
     dawns(state, 300, () => state.citizens.forEach((c, i) => (c.bornTick = ages[i]! + (state.tick - dawn(30)))))
     expect(state.population.counters.births).toBe(0)
+  })
+
+  it('with hard times on, a couple at odds has no children until the rift mends', () => {
+    const f = family()
+    const fond = (x: Citizen, y: Citizen, affinity: number) => (x.relationships[String(y.id)] = { familiarity: 80, affinity, lastTick: 0 })
+    fond(f.a, f.b, PARTNER_AFFINITY - 1)
+    fond(f.b, f.a, 60)
+    for (let d = 0; d < 300; d++) {
+      f.state.tick += TICKS_PER_DAY
+      updateLifeCycle(f.state, { discord: true })
+    }
+    expect(childrenOf(f.state)).toHaveLength(0)
+    fond(f.a, f.b, PARTNER_AFFINITY) // Calm, or time
+    for (let d = 0; d < 300 && childrenOf(f.state).length === 0; d++) {
+      f.state.tick += TICKS_PER_DAY
+      updateLifeCycle(f.state, { discord: true })
+    }
+    expect(childrenOf(f.state).length).toBeGreaterThan(0)
   })
 
   it('no births at the population cap', () => {

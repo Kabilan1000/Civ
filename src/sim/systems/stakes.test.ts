@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isSeasonStart, seasonAt } from '../calendar.ts'
 import {
+  DAYS_PER_YEAR,
   DREAM_MAX_ENERGY,
   GOAL_STORES_PER_PERSON,
   PASSED_OVER_ILL_DAYS,
@@ -16,6 +17,7 @@ import {
   WINTER_PETITION_FOOD_PER_PERSON,
 } from '../constants.ts'
 import { remember } from '../citizens/memory.ts'
+import { deserialize, serialize } from '../serialize.ts'
 import type { Citizen, WorldState } from '../types.ts'
 import { createWorld, stepN } from '../world.ts'
 import { checkGoals, currentAge, GOALS } from './goals.ts'
@@ -40,6 +42,16 @@ describe('urgent petitions and the winter forecast', () => {
     expect(tribeNeed(s)).toMatchObject({ kind: 'hunger', count: 0 })
     s.stockpile.food += 1
     expect(tribeNeed(s)).toBeNull()
+  })
+
+  it('an open winter-stores petition (no one hungry yet, count 0) survives save and load', () => {
+    const s = createWorld({ seed: 'stakes-famine-save' })
+    for (const c of s.citizens) c.needs.satiety = 80
+    s.stockpile.food = WINTER_PETITION_FOOD_PER_PERSON * living(s).length - 1
+    s.tick = WINTER + 24
+    updateSpirit(s)
+    expect(s.spirit.prayers).toMatchObject([{ scope: 'tribe', kind: 'hunger', count: 0 }])
+    expect(serialize(deserialize(serialize(s)))).toBe(serialize(s))
   })
 
   it('sickness and hunger skip the petition cooldown', () => {
@@ -78,7 +90,7 @@ describe('urgent petitions and the winter forecast', () => {
 })
 
 describe('prayers worth answering', () => {
-  it('a quarrel prayer needs a real grudge, or a rift at home', () => {
+  it('a quarrel prayer needs a real grudge, or partners at odds (housemates who bicker are no discord)', () => {
     const s = createWorld({ seed: 'stakes-grudge' })
     const [a, b] = s.citizens as Citizen[]
     a!.homeId = null
@@ -91,7 +103,9 @@ describe('prayers worth answering', () => {
     expect(prayerNeed(s, a!)).toMatchObject({ kind: 'quarrel', otherId: b!.id })
     a!.relationships[String(b!.id)]!.affinity = 40
     a!.homeId = b!.homeId = 7
-    expect(prayerNeed(s, a!)).toMatchObject({ kind: 'quarrel' }) // under one roof it matters
+    expect(prayerNeed(s, a!)).toBeNull() // under one roof but still fond of each other
+    a!.partnerId = b!.id
+    expect(prayerNeed(s, a!)).toMatchObject({ kind: 'quarrel' }) // partners: a rift keeps them childless
   })
 
   it('Dream is refused for someone already rested (a playtest made a prophet with four Dreams)', () => {
@@ -159,15 +173,18 @@ describe('goals that can be pursued', () => {
     expect(s.spirit.unlocked).toContain('rain')
   })
 
-  it('"stores" is judged only on the first dawn of winter', () => {
+  it('"stores" is judged only on the first dawn of a winter, from the second winter on', () => {
     const s = createWorld({ seed: 'stakes-stores' })
     reach(s, 'firstAnswer', 'prophet', 'firstBirth')
     const g = GOALS.find((x) => x.id === 'stores')!
     s.stockpile.food = GOAL_STORES_PER_PERSON * living(s).length
-    s.tick = WINTER - DAY
+    s.tick = WINTER
+    checkGoals(s)
+    expect(s.spirit.goals.map((x) => x.id)).not.toContain('stores') // the founders' first winter does not count
+    s.tick = WINTER + DAYS_PER_YEAR * DAY - DAY
     checkGoals(s)
     expect(s.spirit.goals.map((x) => x.id)).not.toContain('stores')
-    s.tick = WINTER
+    s.tick = WINTER + DAYS_PER_YEAR * DAY
     expect(isSeasonStart(s.tick) && g.when!(s)).toBe(true)
     checkGoals(s)
     expect(s.spirit.goals.map((x) => x.id)).toContain('stores')

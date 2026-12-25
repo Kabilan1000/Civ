@@ -33,6 +33,7 @@ import { ageYears, areKin, isBirthday, oldAgeHazardPermille } from '../citizens/
 import { remember } from '../citizens/memory.ts'
 import { chooseReplacementExplorer, provisionalRole, roleAtAdulthood } from '../citizens/workforce.ts'
 import { CITIZEN_NAMES, NEWBORN_NAMES } from '../citizens/names.ts'
+import { affinityOf } from '../citizens/relationships.ts'
 import { pushEvent } from '../events.ts'
 import { allocateId } from '../ids.ts'
 import { nextInt } from '../rng.ts'
@@ -41,12 +42,12 @@ import { assignHomes } from './construction.ts'
 import { killCitizen } from './death.ts'
 import { tickOfDayAt } from './time.ts'
 
-export function updateLifeCycle(state: WorldState): void {
+export function updateLifeCycle(state: WorldState, opts: { discord?: boolean } = {}): void {
   if (state.tick === 0 || tickOfDayAt(state.tick) !== 0) return
   birthdays(state)
   staffExplorers(state)
   formPartnerships(state)
-  births(state)
+  births(state, opts.discord ?? false)
   assignHomes(state)
   archiveTheDead(state)
 }
@@ -166,7 +167,7 @@ export function bearingBushes(state: WorldState): number {
   return n
 }
 
-function births(state: WorldState): void {
+function births(state: WorldState, discord: boolean): void {
   const tick = state.tick
   let bushes = -1 // counted once, only if some couple gets this far
   for (const a of [...state.citizens]) {
@@ -177,6 +178,8 @@ function births(state: WorldState): void {
     const p = state.population.profile
     if (!fertile(a, tick, p) || !fertile(b, tick, p) || !rested(a, tick, p) || !rested(b, tick, p)) continue
     if (state.stockpile.food < BIRTH_FOOD_PER_CAPITA * living) continue
+    // Hard times (schema v21): a couple at odds has no children until the rift mends (Calm, or time).
+    if (discord && (affinityOf(a, b.id) < PARTNER_AFFINITY || affinityOf(b, a.id) < PARTNER_AFFINITY)) continue
     if (p.birthBushesPerPersonPermille > 0) {
       if (bushes < 0) bushes = bearingBushes(state)
       if (bushes * 1000 < p.birthBushesPerPersonPermille * (living + 1)) {

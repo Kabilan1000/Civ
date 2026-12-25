@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 20
+export const SCHEMA_VERSION = 21
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -567,7 +567,7 @@ export const DREAM_MAX_ENERGY = 70
 export const HEALING_HEALTH = 40
 export const CALM_AFFINITY = 25
 /** Plenty refills bearing bushes on known land within this many tiles (4-neighbour) of its target. */
-export const PLENTY_RADIUS = 3
+export const PLENTY_RADIUS = 5
 export const RAIN_DAYS = 1
 export const SPIRIT_ACTS_MAX = 200
 
@@ -579,20 +579,20 @@ export const PETITION_SAME_KIND_REST_DAYS = 1
 /** Hunger petition: a third of the band hungry, or the stockpile below this much food per person with anyone hungry. */
 export const PETITION_FOOD_PER_PERSON = 2
 /** Discord petition: at least this many separate quarrels in the last day. */
-export const PETITION_QUARRELS = 3
+export const PETITION_QUARRELS = 2
 /** An answered petition lifts every person's belief by this; a petition left to fade lowers it by TRIBE_FADED_BELIEF. */
 export const TRIBE_ANSWERED_BELIEF = 7
 export const TRIBE_FADED_BELIEF = 3
 /** The prophet relays at most one personal prayer per this many days. */
-export const RELAY_COOLDOWN_DAYS = 2
+export const RELAY_COOLDOWN_DAYS = 1
 
 // ── Tribe goals, the spirit's nature, blessings (schema v17) ────────────────
 /** Omens of the spirit's nature cost this share (‰) of their price, rounded up. */
 export const DOMAIN_COST_PERMILLE = 500
 export const DOMAIN_OMENS = {
   harvest: ['plenty', 'rain'],
-  healing: ['healing', 'dream'],
-  harmony: ['calm', 'blessing'],
+  healing: ['healing'],
+  harmony: ['calm', 'blessing', 'dream'],
 } as const
 /** A blessing raises diligence and resilience by this much (traits are 0–1). */
 export const BLESSING_TRAIT = 0.2
@@ -601,9 +601,11 @@ export const GOAL_HELD_UNLOCK_FAITH = 10
 /** An age is complete when at most this many of its goals are left (they stay open to reach later). */
 export const AGE_GOALS_LEFT_OPEN = 1
 /** Goals: food stored per person on winter's first day; people brought through a winter; people healed. */
-export const GOAL_STORES_PER_PERSON = 15
+export const GOAL_STORES_PER_PERSON = 8
 export const GOAL_WINTER_PEOPLE = 20
 export const GOAL_HEALER = 5
+/** Calms the spirit has cast (from its recorded acts): the peacemaker goal. */
+export const GOAL_PEACE = 5
 
 // ── The faith vessel and hard times (schema v18) ─────────────────────────────
 /** A new spirit's faith: enough to answer the tribe's first petition. */
@@ -621,6 +623,8 @@ export const RAIN_WINTER_INTERVAL = 96
 /** Chance (‰) per person per dawn of falling ill: in winter, otherwise. */
 export const ILLNESS_WINTER_PERMILLE = 8
 export const ILLNESS_PERMILLE = 2
+/** If the tribe has not yet prayed by this day's dawn, a fever comes (a playtest's first ten days were silent). */
+export const FIRST_FEVER_DAY = 4
 /** Chance (‰) per dawn that an ill person passes it to each housemate. */
 export const CONTAGION_PERMILLE = 150
 export const ILLNESS_DAYS = 5
@@ -636,10 +640,19 @@ export const PASSED_OVER_NEED = 15
 /** A personal quarrel prayer needs a real grudge: affinity below this, or partners or housemates. */
 export const QUARREL_PRAYER_AFFINITY = -20
 /** Hunger petition before anyone starves: in winter, when stored food is below this per person. */
-export const WINTER_PETITION_FOOD_PER_PERSON = 3
+export const WINTER_PETITION_FOOD_PER_PERSON = 6
 /** Rain lasts this many days in winter (it wakes the sleeping bushes). */
 export const RAIN_WINTER_DAYS = 2
+/** Each Rain already sent this winter makes the next one cost this much more (winter stays a decision). */
+export const RAIN_WINTER_COST_STEP = 3
+/** Natures' gifts beyond the half price: Harvest bushes stir in winter without rain; Harmony's answered quarrels lift everyone. */
+export const HARVEST_WINTER_INTERVAL = 288
+export const HARMONY_QUARREL_BELIEF = 4
+/** Healing one person answers the tribe's sickness petition only if it names at most this many sick. */
+export const HEAL_ANSWERS_TRIBE_MAX_SICK = 2
 /** The winter forecast, on this day of autumn: food stored and on known bushes against this much per person. */
 export const WINTER_FORECAST_DAY = 9
-export const WINTER_FOOD_PER_PERSON = 24
+export const WINTER_FOOD_PER_PERSON = 16
+/** Forecast tiers: food/need below this is a famine warning (below 1, lean). */
+export const FORECAST_FAMINE_RATIO_PERMILLE = 750
 export const PASSED_OVER_AFFINITY = 10

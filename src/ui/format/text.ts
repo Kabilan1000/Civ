@@ -2,7 +2,7 @@
 // structured data; wording lives here). Every sentence is built only from
 // fields that exist in the stored event / memory / decision record.
 
-import {
+import { FORECAST_FAMINE_RATIO_PERMILLE,
   SWITCH_MARGIN,
   dayNumberAt,
   minuteOfDayAt,
@@ -100,7 +100,8 @@ export const GOAL_TEXT: Record<string, string> = {
   bornBlessed: 'a child born blessed',
   cameOfAge: 'a child of the island comes of age',
   thirdGeneration: 'a child of the island has a child of their own',
-  grow32: 'thirty-two people',
+  grow28: 'twenty-eight people',
+  peacemaker: 'five peaces made',
   faithful: "the tribe's belief reaches 60",
 }
 export const OMEN_NAME: Record<string, string> = { dream: 'Dream', calm: 'Calm', healing: 'Healing', plenty: 'Plenty', rain: 'Rain', blessing: 'Blessing' }
@@ -203,15 +204,17 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
     case 'prophetChosen':
       return [who(0), ' now speaks for the spirit: the band has a prophet.']
     case 'goalReached':
-      return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}`]
+      return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}${d.vessel ? ` The spirit can hold ${String(d.vessel)} more faith.` : ''}`]
     case 'domainChosen':
       return [`The spirit chose its nature: ${DOMAIN_TEXT[String(d.domain)] ?? String(d.domain)}.`]
     case 'winterForecast': {
       const food = Number(d.food ?? 0)
       const need = Number(d.need ?? 0)
-      return food >= need
-        ? [`Winter is a few days off. With ${food} food stored and on the bushes, the tribe has enough to see the winter through (about ${need} needed).`]
-        : [`Winter is a few days off, and the tribe is short: ${food} food stored and on the bushes, about ${need} needed. Bushes sleep in winter — store food now${d.rain === 1 ? ', or send Rain when it comes' : ' while the bushes still bear'}.`]
+      const remedy = `store food now${d.rain === 1 ? ', or send Rain when it comes' : ' while the bushes still bear'}`
+      if (food >= need) return [`Winter is a few days off. With ${food} food stored and on the bushes, the tribe has enough to see it through (about ${need} needed).`]
+      if (food * 1000 >= FORECAST_FAMINE_RATIO_PERMILLE * need)
+        return [`Winter is a few days off, and it will be lean: ${food} food stored and on the bushes, about ${need} needed. Some will go hungry — ${remedy}.`]
+      return [`Famine is coming. Winter is a few days off with ${food} food stored and on the bushes, and about ${need} needed. Without help people will starve — ${remedy}.`]
     }
     case 'passedOver':
       return ['The spirit answered ', who(1), ' and passed ', who(0), ' over. They feel it.']

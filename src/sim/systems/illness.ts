@@ -8,6 +8,7 @@
 import {
   CONTAGION_PERMILLE,
   ILLNESS_DAYS,
+  FIRST_FEVER_DAY,
   ILLNESS_PERMILLE,
   ILLNESS_WINTER_PERMILLE,
   TICKS_PER_DAY,
@@ -61,6 +62,11 @@ export function updateIllness(state: WorldState, hardship = true): void {
       if (mate === c || mate.sickUntil !== null || mate.homeId !== c.homeId) continue
       if (nextInt(h.rng, 0, 999) < CONTAGION_PERMILLE) fall(mate, c)
     }
+  }
+  // The first fever: a quiet start would leave the spirit nothing to answer (one draw, only if no one has prayed yet).
+  if (state.tick === (FIRST_FEVER_DAY - 1) * TICKS_PER_DAY && state.spirit.counters.prayers === 0 && !people.some((c) => c.sickUntil !== null)) {
+    const adults = people.filter((c) => c.parentIds === null)
+    if (adults.length > 0) fall(adults[nextInt(h.rng, 0, adults.length - 1)]!)
   }
   const odds = winter ? ILLNESS_WINTER_PERMILLE : ILLNESS_PERMILLE
   for (const c of people) {

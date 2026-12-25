@@ -19,13 +19,16 @@
 // Nothing here is read by any citizen decision: with no omens cast, every
 // villager behaves exactly as before this system existed.
 
-import { seasonAt } from '../calendar.ts'
+import { seasonAt, seasonStartTickAt } from '../calendar.ts'
 import { affinityOf } from '../citizens/relationships.ts'
 import {
   ANSWERED_BELIEF,
   WITNESS_BELIEF,
   PETITION_COOLDOWN_DAYS,
   PETITION_SAME_KIND_REST_DAYS,
+  HARMONY_QUARREL_BELIEF,
+  HEAL_ANSWERS_TRIBE_MAX_SICK,
+  RAIN_WINTER_COST_STEP,
   PETITION_FOOD_PER_PERSON,
   PETITION_QUARRELS,
   PASSED_OVER_ILL_DAYS,
@@ -171,6 +174,12 @@ function dawn(state: WorldState): void {
   checkGoals(state)
 }
 
+/** A quarrel worth praying over: a real grudge, or partners at odds (it keeps them from having children). Two
+ *  design reviews found quarrels between friends and housemates crowding out every other prayer. */
+function grudge(c: Citizen, other: Citizen): boolean {
+  return c.partnerId === other.id || affinityOf(c, other.id) < QUARREL_PRAYER_AFFINITY || affinityOf(other, c.id) < QUARREL_PRAYER_AFFINITY
+}
+
 /** The need a person would pray about now, with its urgency (lower = more urgent), or null. */
 export function prayerNeed(state: WorldState, c: Citizen): { kind: PrayerKind; urgency: number; otherId?: number } | null {
   if (!c.alive) return null
@@ -180,9 +189,7 @@ export function prayerNeed(state: WorldState, c: Citizen): { kind: PrayerKind; u
   const fight = c.memories.findLast((m) => m.kind === 'argument' && state.tick - m.tick <= TICKS_PER_DAY)
   if (fight?.subjectId !== undefined) {
     const other = byId(state, fight.subjectId)
-    // Only a real grudge, or a rift at home, is worth a prayer (a design review: quarrels were most of them).
-    const close = other !== undefined && (c.partnerId === other.id || (c.homeId !== null && c.homeId === other.homeId))
-    if (other?.alive && (close || affinityOf(c, other.id) < QUARREL_PRAYER_AFFINITY)) return { kind: 'quarrel', urgency: 300, otherId: other.id }
+    if (other?.alive && grudge(c, other)) return { kind: 'quarrel', urgency: 300, otherId: other.id }
   }
   return null
 }
@@ -207,6 +214,8 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
   for (const c of people) {
     for (const m of c.memories) {
       if (m.kind !== 'argument' || m.subjectId === undefined || state.tick - m.tick > TICKS_PER_DAY) continue
+      const other = byId(state, m.subjectId)
+      if (!other?.alive || !grudge(c, other)) continue // friends who bickered are no discord
       const pair: [number, number] = c.id < m.subjectId ? [c.id, m.subjectId] : [m.subjectId, c.id]
       if (!pairs.some(([a, b]) => a === pair[0] && b === pair[1])) pairs.push(pair)
     }
@@ -332,7 +341,15 @@ export function vesselCap(state: WorldState): number {
 export function omenCost(state: WorldState, omen: OmenKind): number {
   const d = state.spirit.domain
   const base = OMENS[omen].cost
-  return d !== null && (DOMAIN_OMENS[d] as readonly OmenKind[]).includes(omen) ? Math.ceil((base * DOMAIN_COST_PERMILLE) / 1000) : base
+  const own = d !== null && (DOMAIN_OMENS[d] as readonly OmenKind[]).includes(omen) ? Math.ceil((base * DOMAIN_COST_PERMILLE) / 1000) : base
+  return own + (omen === 'rain' ? RAIN_WINTER_COST_STEP * rainsThisWinter(state) : 0)
+}
+
+/** Rains already sent this winter (0 outside winter): each makes the next dearer. From the recorded acts. */
+export function rainsThisWinter(state: WorldState): number {
+  if (seasonAt(state.tick) !== 'winter') return 0
+  const start = seasonStartTickAt(state.tick)
+  return state.spirit.acts.filter((a) => a.omen === 'rain' && a.tick >= start).length
 }
 
 /** Choose the spirit's nature, once. A recorded input, like an omen. */
@@ -419,7 +436,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       act.effect.energyTo = Math.round(c!.needs.energy)
       c!.needs.social = Math.min(100, c!.needs.social + DREAM_SOCIAL)
       if (!misread) c!.belief = clampBelief(c!.belief + DREAM_BELIEF)
-      answers = (p) => p.scope === 'person' && p.citizenId === c!.id && p.kind === 'weariness'
+      answers = (p) => p.kind === 'weariness' && (p.scope === 'tribe' || p.citizenId === c!.id)
       break
     case 'healing': {
       const wasSick = c!.needs.health < PRAY_HEALTH_BELOW
@@ -432,7 +449,8 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       }
       if (wasSick || act.effect.cured) s.counters.healed++ // someone who needed it (schema v19)
       // Their own prayer, or the tribe's petition about sickness if they were among the sick.
-      answers = (p) => p.kind === 'sickness' && (p.scope === 'tribe' ? wasSick : p.citizenId === c!.id)
+      // (One healing answers the tribe only when few are sick: a review found +7 belief for all, for 2 faith.)
+      answers = (p) => p.kind === 'sickness' && (p.scope === 'tribe' ? wasSick && (p.count ?? 1) <= HEAL_ANSWERS_TRIBE_MAX_SICK : p.citizenId === c!.id)
       break
     }
     case 'calm': {
@@ -518,11 +536,13 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     if (p.scope === 'tribe') {
       if (!misread) for (const w of living(state)) w.belief = clampBelief(w.belief + TRIBE_ANSWERED_BELIEF)
       s.lastPetitionClosed = { kind: p.kind, tick: state.tick }
+      if (!misread && p.kind === 'quarrel' && s.domain === 'harmony') for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)
       pushEvent(state, 'prayerAnswered', [], { kind: p.kind, omen, scope: 'tribe', misread: misread ? 1 : 0 })
       continue
     }
     if (!who) continue
     if (!misread) who.belief = clampBelief(who.belief + ANSWERED_BELIEF)
+    if (!misread && p.kind === 'quarrel' && s.domain === 'harmony') for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)
     pushEvent(state, 'prayerAnswered', [who.id], { kind: p.kind, omen, scope: 'person', misread: misread ? 1 : 0 })
   }
   if (!misread && !tribeAnswered) {

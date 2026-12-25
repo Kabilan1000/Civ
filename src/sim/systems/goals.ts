@@ -5,7 +5,7 @@
 
 import { lifeStage } from '../citizens/life.ts'
 import { seasonAt, isSeasonStart } from '../calendar.ts'
-import { AGE_GOALS_LEFT_OPEN, GOAL_HEALER, GOAL_HELD_UNLOCK_FAITH, GOAL_STORES_PER_PERSON, GOAL_WINTER_PEOPLE } from '../constants.ts'
+import { AGE_GOALS_LEFT_OPEN, DAYS_PER_YEAR, GOAL_HEALER, GOAL_PEACE, TICKS_PER_DAY, GOAL_HELD_UNLOCK_FAITH, GOAL_STORES_PER_PERSON, GOAL_WINTER_PEOPLE } from '../constants.ts'
 import { pushEvent } from '../events.ts'
 import type { GoalId, OmenKind, WorldState } from '../types.ts'
 
@@ -55,9 +55,10 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'stores',
     age: 2,
-    title: `Store ${GOAL_STORES_PER_PERSON} food per person before winter`,
+    title: `Go into a winter with ${GOAL_STORES_PER_PERSON} food per person stored (from the second winter)`,
     progress: (s) => ({ have: s.stockpile.food, need: GOAL_STORES_PER_PERSON * Math.max(1, living(s).length) }),
-    when: (s) => isSeasonStart(s.tick) && seasonAt(s.tick) === 'winter',
+    // Judged on the first day of every winter but the first (the founders arrive with plenty).
+    when: (s) => isSeasonStart(s.tick) && seasonAt(s.tick) === 'winter' && s.tick >= DAYS_PER_YEAR * TICKS_PER_DAY,
     reward: { faith: 15 },
   },
   { id: 'grow16', age: 2, title: 'Grow to 16 people', progress: (s) => ({ have: living(s).length, need: 16 }), reward: { faith: 10 } },
@@ -75,13 +76,20 @@ export const GOALS: readonly Goal[] = [
   { id: 'grow24', age: 3, title: 'Grow to 24 people', progress: (s) => ({ have: living(s).length, need: 24 }), reward: { faith: 15 } },
   { id: 'bornBlessed', age: 3, title: 'A child is born blessed', progress: (s) => yes(s.spirit.counters.bornBlessed > 0), reward: { vessel: 5 } },
   {
-    id: 'cameOfAge',
+    id: 'peacemaker',
     age: 3,
+    title: `Make peace ${GOAL_PEACE} times`,
+    progress: (s) => ({ have: s.spirit.acts.filter((a) => a.omen === 'calm').length, need: GOAL_PEACE }),
+    reward: { vessel: 5 },
+  },
+  // Age 4 — Legacy
+  {
+    id: 'cameOfAge',
+    age: 4,
     title: 'See a child born on the island come of age',
     progress: (s) => yes(s.citizens.some((c) => c.alive && c.parentIds !== null && lifeStage(s, c) !== 'child')),
     reward: { faith: 10 },
   },
-  // Age 4 — Legacy
   {
     id: 'thirdGeneration',
     age: 4,
@@ -92,7 +100,7 @@ export const GOALS: readonly Goal[] = [
     },
     reward: { faith: 20 },
   },
-  { id: 'grow32', age: 4, title: 'Grow to 32 people', progress: (s) => ({ have: living(s).length, need: 32 }), reward: { faith: 25 } },
+  { id: 'grow28', age: 4, title: 'Grow to 28 people', progress: (s) => ({ have: living(s).length, need: 28 }), reward: { faith: 25 } },
   { id: 'faithful', age: 4, title: "Raise the tribe's belief to 60", progress: (s) => ({ have: averageBelief(s), need: 60 }), reward: { faith: 25 } },
 ]
 

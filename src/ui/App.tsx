@@ -210,7 +210,6 @@ export default function App() {
         targetEditable: target?.isContentEditable,
         targetRole: target?.getAttribute?.('role') ?? null,
         dialogOpen,
-        targetFocusVisible: target?.matches?.(':focus-visible') ?? true,
       })
       if (!action) return
       e.preventDefault()
@@ -254,7 +253,7 @@ export default function App() {
       <main className="layout">
         <div className="world-col">
           <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={pick} followId={followId} onFollow={follow}>
-            <MomentCards controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} speed={snapshot.speed} paused={snapshot.paused} onFollow={follow} />
+            <MomentCards controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} speed={snapshot.speed} paused={snapshot.paused} guided={tutorial !== null && !intro} onFollow={follow} />
           </MapView>
           <div className={`below-map${simple ? ' simple' : ''}`}>
             <EventFeed controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} onSelect={select} />

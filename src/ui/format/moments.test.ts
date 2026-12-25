@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SimEvent } from '../../sim/index.ts'
-import { newMoments, slowsDown } from './moments.ts'
+import { newMoments, pausesFor, slowsDown } from './moments.ts'
 
 const ev = (id: number, kind: SimEvent['kind'], citizenIds: number[]): SimEvent => ({ id, tick: id * 10, kind, citizenIds })
 
@@ -30,5 +30,13 @@ describe('moments', () => {
     expect(slowsDown(birth, 3, false)).toBe(false)
     expect(slowsDown(birth, 100, true)).toBe(false)
     expect(slowsDown(couple, 100, false)).toBe(false)
+  })
+
+  it('a new prayer pauses the game at any speed (unless already paused); births and deaths only slow it', () => {
+    const prayer = newMoments([ev(7, 'prayed', [3])], 0)
+    const birth = newMoments([ev(2, 'born', [9, 1, 2])], 0)
+    expect(pausesFor(prayer, false)).toBe(true)
+    expect(pausesFor(prayer, true)).toBe(false)
+    expect(pausesFor(birth, false)).toBe(false)
   })
 })

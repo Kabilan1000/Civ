@@ -38,6 +38,11 @@ export function newMoments(events: readonly SimEvent[], afterId: number, limit =
 }
 
 /** Should "slow down for moments" drop the speed? For births, deaths and prayers, and only when running fast. */
+/** A new prayer pauses the game (the guided start promises it; a playtest saw prayers come and go at speed). */
+export function pausesFor(moments: readonly Moment[], paused: boolean): boolean {
+  return !paused && moments.some((m) => m.kind === 'prayed')
+}
+
 export function slowsDown(moments: readonly Moment[], speed: number, paused: boolean): boolean {
   return !paused && speed >= 10 && moments.some((m) => m.kind === 'born' || m.kind === 'died' || m.kind === 'prayed')
 }

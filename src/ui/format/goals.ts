@@ -10,7 +10,7 @@ export const GOAL_HINTS: Record<GoalId, string> = {
   firstBirth: 'Couples with a home and enough food have children.',
   homes: 'Builders raise shelters when there is wood. Plenty keeps them fed while they work.',
   healed: 'When someone falls ill and the tribe prays for them, answer with Healing.',
-  stores: 'Checked on the first day of winter. Autumn bushes bear the most: keep foragers fed and send Plenty while they still bear.',
+  stores: 'Checked on the first day of each winter from the second. Autumn bushes bear the most: send Plenty while they still bear.',
   grow16: 'Births come with homes and food. Keep the sick alive.',
   cameOfAge: 'Children born here grow up in a few seasons. Keep them alive.',
   healer: 'Heal people who are ill or badly hurt (health below 50).',
@@ -18,7 +18,8 @@ export const GOAL_HINTS: Record<GoalId, string> = {
   grow24: 'More homes, more food, fewer deaths.',
   bornBlessed: 'Bless someone with a partner: their children are born blessed.',
   thirdGeneration: 'Children born here must grow up, find a partner and have children.',
-  grow32: 'A large tribe needs homes, food and health.',
+  grow28: 'A large tribe needs homes, food and health.',
+  peacemaker: 'Cast Calm on a pair who quarrelled. Partners at odds have no children, so peace also grows the tribe.',
   faithful: 'Belief, not faith: keep answering. Belief above 35 slips away each day unless tended.',
 }
 
@@ -26,7 +27,7 @@ export const GOAL_HINTS: Record<GoalId, string> = {
 export function rewardText(r: Goal['reward']): string {
   const parts: string[] = []
   if (r.unlock) parts.push(`unlocks ${OMEN_INFO[r.unlock].name}`)
-  if (r.vessel) parts.push(`holds +${r.vessel} faith`)
+  if (r.vessel) parts.push(`faith limit +${r.vessel}`)
   if (r.faith) parts.push(`+${r.faith} faith`)
   return parts.join(', ')
 }

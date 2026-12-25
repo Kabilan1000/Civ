@@ -232,11 +232,12 @@ export type GoalId =
   | 'grow16'
   | 'healer'
   | 'hardWinter'
-  | 'cameOfAge'
   | 'grow24'
   | 'bornBlessed'
+  | 'peacemaker'
+  | 'cameOfAge'
   | 'thirdGeneration'
-  | 'grow32'
+  | 'grow28'
   | 'faithful'
 
 /** Hard times (schema v18): illness and lean winters. Its own random stream. */

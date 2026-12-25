@@ -15,7 +15,8 @@ export function whyNow(state: WorldState, c: Citizen): string {
   const other = t.targetId === null ? undefined : state.citizens.find((x) => x.id === t.targetId && x.alive)
   switch (t.kind) {
     case 'eat':
-      return t.phase === 'eat' ? `Eating: hungry (satiety ${sat}).` : `Going to eat: hungry (satiety ${sat}).`
+      if (t.phase === 'eat') return hungry ? `Eating: hungry (satiety ${sat}).` : `Eating their fill (satiety ${sat}).`
+      return `Going to eat: ${hungry ? 'hungry' : 'peckish'} (satiety ${sat}).`
     case 'rest':
       if (t.phase !== 'sleep') return `Going to rest: tired (energy ${en}).`
       if (tired) return `Sleeping: worn out (energy ${en}).`

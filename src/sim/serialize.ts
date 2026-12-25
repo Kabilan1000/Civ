@@ -213,6 +213,12 @@ const migrations: Record<number, Migration> = {
   // judged yet (the current one, if any, counts from now); goals that no
   // longer exist are dropped (reached goals that remain are kept). Faith
   // above the new vessel is lost at the next dawn.
+  // v20 → v21 (natures balanced, goals re-paced): goals that no longer exist are dropped ('grow32').
+  20: (data) => {
+    const spirit = data.spirit as Record<string, unknown>
+    const known = new Set(GOALS.map((g) => g.id as string))
+    return { ...data, spirit: { ...spirit, goals: (spirit.goals as { id: string }[]).filter((g) => known.has(g.id)) } }
+  },
   // v19 → v20: the last petition to close is not known; none rests.
   19: (data) => ({ ...data, spirit: { ...(data.spirit as Record<string, unknown>), lastPetitionClosed: null } }),
   // v18 → v19 (goals that can be pursued): goals that no longer exist are dropped ('winter', 'devotion');
@@ -774,7 +780,7 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     const pr = obj(raw, p)
     int(pr.id, `${p}.id`, 1, (spirit.nextPrayerId as number) - 1)
     oneOf(pr.scope, ['tribe', 'person'] as const, `${p}.scope`)
-    if (pr.count !== undefined) int(pr.count, `${p}.count`, 1)
+    if (pr.count !== undefined) int(pr.count, `${p}.count`, 0) // 0: the winter-stores petition, before anyone is hungry
     id(pr.citizenId, `${p}.citizenId`)
     oneOf(pr.kind, PRAYER_KINDS, `${p}.kind`)
     const t = int(pr.tick, `${p}.tick`, 0, d.tick as number)

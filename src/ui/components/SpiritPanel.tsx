@@ -25,9 +25,9 @@ function timeLeft(ticks: number): string {
 
 /** The spirit's possible natures (schema v17), chosen once after the first answered prayer. */
 const DOMAINS: Record<Domain, { name: string; blurb: string }> = {
-  harvest: { name: 'the Harvest', blurb: 'You feed your people: bushes bear and rain falls at your word.' },
-  healing: { name: 'Healing', blurb: 'You mend your people: the sick recover and the weary rest.' },
-  harmony: { name: 'Harmony', blurb: 'You bind your people: quarrels end and blessings pass down the generations.' },
+  harvest: { name: 'the Harvest', blurb: 'You feed your people: bushes bear and rain falls at your word, and even in winter your bushes stir.' },
+  healing: { name: 'Healing', blurb: 'You mend your people: the sick recover at half the price.' },
+  harmony: { name: 'Harmony', blurb: 'You bind your people: quarrels end, the weary rest, and every quarrel you mend lifts the whole tribe.' },
 }
 
 /** The omens that would answer a prayer, each saying what it will do here. */

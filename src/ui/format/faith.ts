@@ -2,7 +2,7 @@
 // prayer, what each omen does, and the band's open stories — all read from
 // real state, never invented.
 
-import {
+import { HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
   getCampTile,
   GOALS,
   omenBlocked,
@@ -35,17 +35,39 @@ export function answersFor(state: WorldState, p: Prayer): Answer[] {
   const opt = (omen: OmenKind, target: OmenTarget, will: string): Answer => ({ omen, target, will, blocked: omenBlocked(state, omen, target) })
   const person = { citizenId: p.citizenId }
   switch (p.kind) {
-    case 'sickness':
-      return [opt('healing', person, `Heals ${name} (+40 health).`)]
+    case 'sickness': {
+      const ill = state.citizens.find((c) => c.id === p.citizenId)?.sickUntil != null
+      const many = p.scope === 'tribe' && (p.count ?? 1) > HEAL_ANSWERS_TRIBE_MAX_SICK
+      return [
+        opt(
+          'healing',
+          person,
+          `Heals ${name} (+40 health${ill ? ', and ends the illness' : ''}).${many ? ' The tribe’s prayer is answered once no more than two are sick.' : ''}`,
+        ),
+      ]
+    }
     case 'weariness':
       return [opt('dream', person, `${name} sleeps deeply and wakes rested (+30 energy).`)]
     case 'quarrel':
       // Calm the very pair the prayer names.
-      return [opt('calm', p.otherId === undefined ? person : { ...person, otherId: p.otherId }, other ? `${name} and ${other} make peace.` : `${name} makes peace with whoever they argued with.`)]
+      return [
+        opt(
+          'calm',
+          p.otherId === undefined ? person : { ...person, otherId: p.otherId },
+          (other ? `${name} and ${other} make peace.` : `${name} makes peace with whoever they argued with.`) +
+            (p.otherId !== undefined && state.citizens.find((c) => c.id === p.citizenId)?.partnerId === p.otherId ? ' Partners at odds have no children.' : ''),
+        ),
+      ]
     case 'hunger':
       return [
         opt('plenty', person, `Every fruiting bush around ${name} fills with berries at once.`),
-        opt('rain', {}, 'Rain over the island: berries everywhere regrow twice as fast for a day.'),
+        opt(
+          'rain',
+          {},
+          seasonAt(state.tick) === 'winter'
+            ? 'Rain wakes the sleeping bushes for two days. Each Rain this winter costs more than the last.'
+            : 'Rain over the island: berries everywhere regrow twice as fast for a day.',
+        ),
       ]
   }
 }
@@ -132,20 +154,23 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
   switch (p.kind) {
     case 'hunger':
       return {
-        title: 'The tribe is hungry',
-        stakes: `${n} of ${living.length} are hungry and the stockpile holds ${state.stockpile.food} food. Hungry people work slowly; starving people die.`,
+        title: n === 0 ? 'Winter stores are running out' : 'The tribe is hungry',
+        stakes:
+          n === 0
+            ? `Only ${state.stockpile.food} food is stored for ${living.length} people, and the winter bushes bear nothing. Soon people will go hungry; starving people die.`
+            : `${n} of ${living.length} are hungry and the stockpile holds ${state.stockpile.food} food. Hungry people work slowly; starving people die.`,
       }
     case 'sickness': {
       const who = state.citizens.find((c) => c.id === p.citizenId)
       return {
-        title: n > 1 ? 'Sickness in the tribe' : `${name(p.citizenId)} is sick`,
+        title: n > 1 ? 'Sickness in the tribe' : `${name(p.citizenId)} is ${who?.sickUntil != null ? 'sick' : 'weak'}`,
         stakes: `${n > 1 ? `${n} are ill; ` : ''}${name(p.citizenId)} has ${Math.round(who?.needs.health ?? 0)} health left. At 0, a person dies.`,
       }
     }
     case 'quarrel':
       return {
         title: 'Quarrels split the band',
-        stakes: `${n} quarrels in a day, among them ${name(p.citizenId)} and ${name(p.otherId)}. Rivals avoid each other and share less.`,
+        stakes: `${n} bitter quarrels in a day, among them ${name(p.citizenId)} and ${name(p.otherId)}. Rivals avoid each other and share less, and partners at odds have no children.`,
       }
     case 'weariness':
       return { title: `${name(p.citizenId)} is exhausted`, stakes: 'Exhaustion slowly wears down health.' }

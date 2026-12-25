@@ -4,7 +4,7 @@ import { getPersonName, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimE
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
 import { answerFor, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
-import { newMoments, slowsDown, type Moment } from '../format/moments.ts'
+import { newMoments, pausesFor, slowsDown, type Moment } from '../format/moments.ts'
 import { describeEvent } from '../format/text.ts'
 
 // Moment cards (overhaul O1): births, deaths, new couples and comings of age
@@ -70,6 +70,8 @@ interface Props {
   speed: number
   paused: boolean
   onFollow: (id: number) => void
+  /** The guided start is running: it pauses on its own steps, so prayers don't pause here. */
+  guided?: boolean
 }
 
 /** A card: a life moment (with a one-time tip the first time its kind appears), or a newly unlocked omen. */
@@ -91,7 +93,7 @@ function readTipsSeen(): Set<string> {
   }
 }
 
-export const MomentCards = memo(function MomentCards({ controller, lastEventId, worldId, speed, paused, onFollow }: Props) {
+export const MomentCards = memo(function MomentCards({ controller, lastEventId, worldId, speed, paused, guided = false, onFollow }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [slow, setSlow] = useState(readSlow)
   const seen = useRef({ worldId, eventId: lastEventId, faithEarned: controller.state.spirit.faithEarned })
@@ -106,6 +108,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
       pauseStart.current = null
     }
   }, [paused])
+  const pausedForPrayer = useRef(false)
   const ageOf = (c: Card, now: number) => now - c.shownAt - (pausedTotal.current - c.pausedBase) - (pauseStart.current === null ? 0 : now - pauseStart.current)
 
   // New moments since the last look. A different world starts from its current events (no backlog).
@@ -138,8 +141,24 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
     }
     // Cards past their game time leave first, so they never take a fresh card's place (a review).
     setCards((old) => keepCards([...old.filter((c) => liveInGame(c, state.tick)), ...added]))
-    if (slow && slowsDown(fresh, speed, paused)) controller.setSpeed(3)
-  }, [controller, lastEventId, worldId, slow, speed, paused, tipsSeen])
+    if (slow && !guided && pausesFor(fresh, paused)) {
+      controller.setPaused(true)
+      pausedForPrayer.current = true
+    } else if (slow && slowsDown(fresh, speed, paused)) controller.setSpeed(3)
+  }, [controller, lastEventId, worldId, slow, speed, paused, tipsSeen, guided])
+
+  // Paused for a prayer: once every prayer is answered (or gone), play on by itself. A manual resume ends it.
+  const openPrayers = controller.state.spirit.prayers.length
+  const wasPaused = useRef(paused)
+  useEffect(() => {
+    const resumed = wasPaused.current && !paused // (not merely "not paused": the pause may be this very render's)
+    wasPaused.current = paused
+    if (resumed) pausedForPrayer.current = false
+    else if (paused && pausedForPrayer.current && openPrayers === 0) {
+      pausedForPrayer.current = false
+      controller.setPaused(false)
+    }
+  }, [paused, openPrayers, controller])
 
   // Cards fade after CARD_MS of unpaused time.
   useEffect(() => {
@@ -197,7 +216,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
         ),
       )}
       <button type="button" className="chip moments-slow" aria-pressed={slow} onClick={toggleSlow} title="At 10× or 100×, drop to 3× when someone is born, dies or prays">
-        Slow for moments
+        Pause for prayers
       </button>
     </div>
   )

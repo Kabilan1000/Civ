@@ -11,7 +11,7 @@ const DAY = TICKS_PER_DAY
 
 // One shared long run (fast profile): births, partnerships, comings of age and deaths all happen.
 const world = (() => {
-  const s = createWorld({ seed: 'life-log' })
+  const s = createWorld({ seed: 'life-log-f' }) // a world with recent deaths still in the log (the archive takes older ones)
   stepN(s, 330 * DAY)
   return s
 })()

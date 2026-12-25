@@ -19,6 +19,7 @@ import {
   PROPHET_MIN_BELIEF,
   TICKS_PER_DAY,
   WITNESS_BELIEF,
+  QUARREL_PRAYER_AFFINITY,
 } from '../constants.ts'
 import { remember } from '../citizens/memory.ts'
 import { seedRng } from '../rng.ts'
@@ -45,6 +46,12 @@ describe('faith changes nothing villagers do until the player acts', () => {
   it('with and without the faith rule, every villager behaves identically (60 days)', () => {
     const on = createWorld({ seed: 'faith-parity' })
     const off = createWorld({ seed: 'faith-parity' })
+    // An old grudge in both worlds, so the tribe has something to pray about with hard times off.
+    for (const w of [on, off]) {
+      const [x, y] = w.citizens as Citizen[]
+      x!.relationships[String(y!.id)] = { familiarity: 50, affinity: QUARREL_PRAYER_AFFINITY - 30, lastTick: 0 }
+      y!.relationships[String(x!.id)] = { familiarity: 50, affinity: QUARREL_PRAYER_AFFINITY - 30, lastTick: 0 }
+    }
     for (let t = 0; t < 60 * DAY; t++) {
       stepWithRules(on, FAITH_ONLY) // hard times off on both: they do change lives, by design
       stepWithRules(off, NO_FAITH)
@@ -111,6 +118,9 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     // Quarrels can: a quarrel petition waits PETITION_COOLDOWN_DAYS after the last petition.
     const q = createWorld({ seed: 'petitions-quarrel' })
     const pair = (x: Citizen, y: Citizen) => {
+      // Only real grudges count (schema v21): friends who bicker are no discord.
+      x.relationships[String(y.id)] = { familiarity: 50, affinity: QUARREL_PRAYER_AFFINITY - 5, lastTick: 0 }
+      y.relationships[String(x.id)] = { familiarity: 50, affinity: QUARREL_PRAYER_AFFINITY - 5, lastTick: 0 }
       remember(q, x, 'argument', -0.5, { subjectId: y.id })
       remember(q, y, 'argument', -0.5, { subjectId: x.id })
     }

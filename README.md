@@ -97,18 +97,22 @@ their prayers — and life on the island is not easy.
 - **Hard times.** People fall ill (more often in winter, and it spreads
   between people who share a home): an illness lasts five days and eats
   their health unless you heal it. In winter the berry bushes lie dormant
-  until spring — only Rain wakes them, for two days — and autumn bears a
-  bumper crop. A few days before winter the tribe hears what it has stored
-  against what it will need, and the map turns cold. A tribe left alone
-  loses people; one you watch over grows.
+  until spring — only Rain wakes them, for two days, and each Rain in the
+  same winter costs more than the last — and autumn bears a bumper crop. A
+  few days before winter the tribe hears what it has stored against what it
+  will need (enough, lean, or famine), and the map turns cold. A tribe left
+  alone loses people; one you watch over grows.
 - **The tribe first.** When hardship strikes — someone sick, a third of the
-  band hungry (or winter stores running out), three quarrels splitting them —
+  band hungry (or winter stores running out), bitter quarrels splitting them —
   the tribe raises **one petition** at a time (sickness and hunger can't wait;
   quarrels can), with the stakes in plain words
   and only the omens that would help, each saying what it will do. Answer it
   and everyone's belief grows; let it fade and it shrinks. A petition stays
-  open at least 18 hours, and at 10× or 100× the game drops to 3× when
-  someone prays, so you don't miss it.
+  open at least 18 hours, and the same need rests a day after it closes.
+  With **Pause for prayers** on (the default) the game pauses when someone
+  prays and plays on once every prayer is answered or gone. Healing one
+  person answers the tribe's sickness petition only while two or fewer are
+  sick.
 - **Faith** grows each dawn from your people's belief, and you can only
   hold so much: your **vessel** grows with each age, while you have a
   prophet, and with some goals. Faith beyond it is lost at dawn — spend it.
@@ -116,20 +120,25 @@ their prayers — and life on the island is not easy.
   never free: some prayers will have to wait.
 - **The prophet.** After three answered prayers (or as soon as someone's
   belief reaches 35) the most devoted adult becomes your prophet and brings
-  you personal prayers — a quarrel only when it's a real grudge or a rift at
-  home. Sometimes two at once, and they can carry only one sign back: **answer
+  you personal prayers — a quarrel only when it's a real grudge or partners
+  at odds. Sometimes two at once, and they can carry only one sign back: **answer
   one and the other is passed over** — their illness drags on, or they go
   hungry, and they resent the one you chose.
+- **Partners at odds have no children** (while their feeling for each other
+  is low): Calm mends the rift, or time does.
 - **Omens:** Dream (rest, for the weary only), Calm (mends a named quarrel), Healing (and ends an
   illness), Plenty (bushes around a person bear fully) from the start; Rain
   and Blessing are unlocked by tribe goals.
 - **Tribe goals** in four ages, each with a hint on how to reach it and its
-  reward: a new omen, a bigger vessel, or faith. Reach all but one of an
-  age's goals to move on (the one left stays open). Go into winter well
-  stocked, heal five people, bring twenty through a winter, see the island's
-  children grow up and have children of their own.
-- **Your nature.** After your first answered prayer choose the Harvest,
-  Healing or Harmony: omens of your nature cost half.
+  reward: a new omen, a bigger faith limit, or faith. Reach all but one of an
+  age's goals to move on (the one left stays open). Heal five people, make
+  peace five times, bring twenty through a winter, go into a later winter
+  well stocked, see the island's children grow up and have children of their
+  own.
+- **Your nature.** After your first answered prayer choose the Harvest
+  (Plenty and Rain cost half, and your bushes stir even in winter), Healing
+  (Healing costs half) or Harmony (Calm, Blessing and Dream cost half, and
+  every quarrel you mend lifts the whole tribe's belief).
 - **Blessings pass down.** A blessed person (gold star) is more diligent and
   resilient for life, and their children are born blessed.
 - **You see what you did** (a golden ring where an omen lands, rain on the
@@ -152,8 +161,9 @@ for the dead, **Why?**: the recorded cause and what the village was like
 that day.
 
 **Moments** — births, deaths, new couples and comings of age — pop up over
-the map as they happen, each with **Follow**. Turn on **Slow for moments**
-to drop from 10× or 100× to 3× whenever someone is born or dies.
+the map as they happen, each with **Follow**. With **Pause for prayers** on,
+a new prayer pauses the game, and a birth or death drops 10× or 100× to 3×.
+**Space** always plays or pauses, even with a button focused.
 
 ## Living land
 

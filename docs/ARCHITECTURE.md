@@ -147,6 +147,23 @@ The spirit holds at most `vesselCap(state)` faith (excess lost at dawn);
 the prophet may bring two prayers at once (a dilemma: answering one passes
 the other over).
 
+Natures, discord and winter decisions (schema v21, after the round-3 design
+review): each nature halves its own omens (`DOMAIN_OMENS`: Harvest — Plenty,
+Rain; Healing — Healing; Harmony — Calm, Blessing, Dream) and adds a gift:
+Harvest bushes regrow in winter every `HARVEST_WINTER_INTERVAL` ticks without
+rain (`ecology.regrow`); Harmony's answered quarrels add
+`HARMONY_QUARREL_BELIEF` to everyone. One Healing answers the tribe's
+sickness petition only while it names ≤ `HEAL_ANSWERS_TRIBE_MAX_SICK`. Each
+Rain already cast this winter (`rainsThisWinter`, from `spirit.acts`) adds
+`RAIN_WINTER_COST_STEP` to its cost. With `rules.hardship`, `births` skips a
+couple whose mutual affinity is below `PARTNER_AFFINITY`
+(`updateLifeCycle(state, { discord })`), and if no one has prayed by the dawn
+of `FIRST_FEVER_DAY` one founder falls ill (one `hardship.rng` draw). Quarrel
+prayers and petitions need a grudge (affinity below
+`QUARREL_PRAYER_AFFINITY` either way) or partners. Migration 20 drops the
+retired `grow32` goal. None of this runs under `NO_FAITH` rules, so older
+saves replay exactly.
+
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
 - Ages in world years (48 days) from `Citizen.bornTick` (a dawn tick).

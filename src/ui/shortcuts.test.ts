@@ -24,9 +24,10 @@ describe('keyboard shortcuts', () => {
     expect(shortcutFor({ key: ' ', altKey: true })).toBeNull()
   })
 
-  it('leaves Space to a focused control and Escape to an open dialog', () => {
-    expect(shortcutFor({ key: ' ', targetTag: 'BUTTON' })).toBeNull()
-    expect(shortcutFor({ key: ' ', targetTag: 'DIV', targetRole: 'tab' })).toBeNull()
+  it('Space pauses even with a control focused (Enter presses it); Escape belongs to an open dialog', () => {
+    expect(shortcutFor({ key: ' ', targetTag: 'BUTTON' })).toBe('togglePause')
+    expect(shortcutFor({ key: ' ', targetTag: 'DIV', targetRole: 'tab' })).toBe('togglePause')
+    expect(shortcutFor({ key: ' ', targetTag: 'INPUT' })).toBeNull() // typing a seed
     expect(shortcutFor({ key: '2', targetTag: 'BUTTON' })).toBe('speed3') // digits don't conflict with buttons
     expect(shortcutFor({ key: 'Escape', dialogOpen: true })).toBeNull()
     expect(shortcutFor({ key: ' ', dialogOpen: true })).toBeNull()
@@ -41,9 +42,3 @@ describe('keyboard shortcuts', () => {
   })
 })
 
-describe('Space after a mouse click', () => {
-  it('pauses even though the clicked button still has focus; a keyboard-focused button keeps Space', () => {
-    expect(shortcutFor({ key: ' ', targetTag: 'BUTTON', targetFocusVisible: false })).toBe('togglePause')
-    expect(shortcutFor({ key: ' ', targetTag: 'BUTTON', targetFocusVisible: true })).toBeNull()
-  })
-})
