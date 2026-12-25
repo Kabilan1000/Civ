@@ -28,6 +28,10 @@ import {
   TRIBE_ANSWERED_BELIEF,
   TRIBE_FADED_BELIEF,
   RELAY_COOLDOWN_DAYS,
+  BLESSING_TRAIT,
+  DOMAIN_COST_PERMILLE,
+  DOMAIN_OMENS,
+  TRAIT_PRECISION,
   BELIEF_BASELINE,
   BELIEF_PER_FAITH,
   CALM_AFFINITY,
@@ -60,7 +64,8 @@ import { lifeStage } from '../citizens/life.ts'
 import { pushEvent } from '../events.ts'
 import { manhattan } from '../grid.ts'
 import { nextInt } from '../rng.ts'
-import type { Citizen, OmenKind, Personality, Prayer, PrayerKind, RngState, SpiritAct, SpiritState, WorldState } from '../types.ts'
+import { checkGoals } from './goals.ts'
+import type { Citizen, Domain, OmenKind, Personality, Prayer, PrayerKind, RngState, SpiritAct, SpiritState, WorldState } from '../types.ts'
 
 /** A world's spirit before anyone has prayed. */
 export function newSpirit(rng: RngState): SpiritState {
@@ -76,7 +81,11 @@ export function newSpirit(rng: RngState): SpiritState {
     rainUntil: 0,
     acts: [],
     rng,
-    counters: { prayers: 0, answered: 0, faded: 0, omens: 0, misread: 0 },
+    counters: { prayers: 0, answered: 0, faded: 0, omens: 0, misread: 0, prophets: 0, bornBlessed: 0 },
+    unlocked: ['dream', 'calm'], // enough to answer the commonest first petition (quarrels)
+    goals: [],
+    domain: null,
+    domainTick: null,
   }
 }
 
@@ -130,9 +139,11 @@ function dawn(state: WorldState): void {
     }
     if (best) {
       s.prophetId = best.id
+      s.counters.prophets++
       pushEvent(state, 'prophetChosen', [best.id], { belief: best.belief })
     }
   }
+  checkGoals(state)
 }
 
 /** The need a person would pray about now, with its urgency (lower = more urgent), or null. */
@@ -250,17 +261,34 @@ export interface OmenTarget {
 export type CastResult = { ok: true; act: SpiritAct } | { ok: false; reason: string }
 
 export function omenUnlocked(state: WorldState, omen: OmenKind): boolean {
-  return state.spirit.faithEarned >= OMENS[omen].unlock
+  return state.spirit.unlocked.includes(omen)
+}
+
+/** What an omen costs this spirit: half (rounded up) for omens of its nature. */
+export function omenCost(state: WorldState, omen: OmenKind): number {
+  const d = state.spirit.domain
+  const base = OMENS[omen].cost
+  return d !== null && (DOMAIN_OMENS[d] as readonly OmenKind[]).includes(omen) ? Math.ceil((base * DOMAIN_COST_PERMILLE) / 1000) : base
+}
+
+/** Choose the spirit's nature, once. A recorded input, like an omen. */
+export function chooseDomain(state: WorldState, domain: Domain): { ok: true } | { ok: false; reason: string } {
+  if (state.spirit.domain !== null) return { ok: false, reason: 'the spirit has already chosen its nature' }
+  state.spirit.domain = domain
+  state.spirit.domainTick = state.tick
+  pushEvent(state, 'domainChosen', [], { domain })
+  return { ok: true }
 }
 
 /** Why this omen cannot be cast on this target right now, or null if it can. */
 export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarget): string | null {
   const s = state.spirit
-  if (!omenUnlocked(state, omen)) return `unlocks after ${OMENS[omen].unlock} faith earned`
-  if (s.faith < OMENS[omen].cost) return `needs ${OMENS[omen].cost} faith`
+  if (!omenUnlocked(state, omen)) return 'not unlocked yet: reach the tribe goal that grants it'
+  if (s.faith < omenCost(state, omen)) return `needs ${omenCost(state, omen)} faith`
   const c = target.citizenId === undefined ? undefined : byId(state, target.citizenId)
-  if (omen === 'dream' || omen === 'calm' || omen === 'healing') {
+  if (omen === 'dream' || omen === 'calm' || omen === 'healing' || omen === 'blessing') {
     if (!c?.alive) return 'choose a living person'
+    if (omen === 'blessing' && c.blessed) return 'they are already blessed'
     if (omen === 'calm' && !quarrelPartner(state, c, target.otherId)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
     if (omen === 'healing' && c.needs.health >= 100) return 'they are not hurt'
   }
@@ -305,7 +333,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   const blocked = omenBlocked(state, omen, target)
   if (blocked) return { ok: false, reason: blocked }
   const s = state.spirit
-  s.faith -= OMENS[omen].cost
+  s.faith -= omenCost(state, omen)
   s.counters.omens++
   const prophet = s.prophetId === null ? undefined : byId(state, s.prophetId)
   const doubt = prophet?.alive ? (100 - prophet.belief) * MISREAD_PER_DOUBT : NO_PROPHET_MISREAD_PERMILLE
@@ -365,6 +393,18 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       answers = (p) => p.kind === 'hunger'
       break
     }
+    case 'blessing': {
+      const p = c!.personality
+      const raise = (v: number) => Math.round(Math.min(1, v + BLESSING_TRAIT) * TRAIT_PRECISION) / TRAIT_PRECISION
+      act.effect = { diligenceFrom: p.diligence, resilienceFrom: p.resilience }
+      p.diligence = raise(p.diligence)
+      p.resilience = raise(p.resilience)
+      c!.blessed = true
+      act.effect.diligenceTo = p.diligence
+      act.effect.resilienceTo = p.resilience
+      answers = () => false
+      break
+    }
     case 'rain':
       s.rainUntil = state.tick + RAIN_DAYS * TICKS_PER_DAY
       act.effect = { days: RAIN_DAYS }
@@ -399,5 +439,6 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   pushEvent(state, 'omen', c ? [c.id] : [], { omen, misread: misread ? 1 : 0, answered: answered.length })
   s.acts.push(act)
   if (s.acts.length > SPIRIT_ACTS_MAX) s.acts.splice(0, s.acts.length - SPIRIT_ACTS_MAX)
+  checkGoals(state) // an answered prayer may reach a goal at once
   return { ok: true, act }
 }

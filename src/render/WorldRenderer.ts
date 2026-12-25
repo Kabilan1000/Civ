@@ -85,6 +85,9 @@ interface CitizenView {
   /** Golden halo while this person's prayer is open (O2). */
   halo: Graphics
   praying: boolean
+  /** A small gold star for the blessed (v17). */
+  blessMark: Graphics
+  blessed: boolean
   stage: LifeStage | null
   cargoKind: 'berries' | 'wood' | null
   asleep: boolean
@@ -613,9 +616,14 @@ export class WorldRenderer implements FrameRenderer {
       .circle(0, 0, 10).fill({ color: COLORS.prayer, alpha: 0.22 })
       .circle(0, 0, 9).stroke({ width: 1.6, color: COLORS.prayer, alpha: 0.95 })
     halo.visible = false
-    root.addChild(halo, shadow, body, elderMark, cargo, bubble, thought)
+    const blessMark = new Graphics()
+      .poly([-5, -7.5, -4.2, -5.6, -2.2, -5.6, -3.8, -4.4, -3.2, -2.4, -5, -3.6, -6.8, -2.4, -6.2, -4.4, -7.8, -5.6, -5.8, -5.6])
+      .fill(COLORS.prayer)
+      .stroke({ width: 0.6, color: COLORS.outline, alpha: 0.7 })
+    blessMark.visible = false
+    root.addChild(halo, shadow, body, elderMark, blessMark, cargo, bubble, thought)
     root.label = `citizen-${c.id}`
-    return { root, body, cargo, bubble, elderMark, thought, thoughtKind: null, halo, praying: false, stage: null, cargoKind: null, asleep: false, bubbleTint: null }
+    return { root, body, cargo, bubble, elderMark, thought, thoughtKind: null, halo, praying: false, blessMark, blessed: false, stage: null, cargoKind: null, asleep: false, bubbleTint: null }
   }
 
   /** Positions every citizen; returns where the followed citizen is drawn (null if not following or gone). */
@@ -669,6 +677,10 @@ export class WorldRenderer implements FrameRenderer {
       // Pickable at the position actually drawn (a resident asleep inside is picked at the house).
       this.renderedCitizens.push({ id: c.id, x: px, y: py })
       if (c.id === this.selectedId) ring = { x: px, y: py }
+      if (c.blessed !== view.blessed) {
+        view.blessed = c.blessed
+        view.blessMark.visible = c.blessed
+      }
       const prays = praying.has(c.id)
       if (prays !== view.praying) {
         view.praying = prays

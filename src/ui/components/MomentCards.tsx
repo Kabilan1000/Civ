@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
 import { getPersonName, OMENS, type OmenKind, type SimEvent } from '../../sim/index.ts'
-import { FIRST_TIME_TIPS, newlyUnlocked } from '../format/learning.ts'
+import { FIRST_TIME_TIPS } from '../format/learning.ts'
 import { answerFor, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
 import { newMoments, slowsDown, type Moment } from '../format/moments.ts'
@@ -35,11 +35,11 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
 const CARD_MS = 12000
 
 /** Teaching cards (a first-time tip, a new omen) are sticky: they stay twice as long and are pushed out last. */
-const sticky = (c: { tip?: string; unlock?: OmenKind }) => c.tip !== undefined || c.unlock !== undefined
-const lifetime = (c: { tip?: string; unlock?: OmenKind }) => (sticky(c) ? 2 * CARD_MS : CARD_MS)
+const sticky = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => c.tip !== undefined || c.unlock !== undefined || c.moment?.kind === 'goalReached'
+const lifetime = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => (sticky(c) ? 2 * CARD_MS : CARD_MS)
 
 /** At most MAX_CARDS, newest kept — dropping the oldest ordinary cards before any sticky one. */
-function keepCards<T extends { tip?: string; unlock?: OmenKind }>(all: T[]): T[] {
+function keepCards<T extends { tip?: string; unlock?: OmenKind; moment?: Moment }>(all: T[]): T[] {
   const out = [...all]
   while (out.length > MAX_CARDS) {
     const i = out.findIndex((c) => !sticky(c))
@@ -113,7 +113,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
       return
     }
     const fresh = newMoments(state.events, seen.current.eventId, MAX_CARDS)
-    const unlocked = newlyUnlocked(seen.current.faithEarned, state.spirit.faithEarned)
+    const unlocked: OmenKind[] = [] // since v17 new omens come with goal moments
     seen.current.eventId = lastEventId
     seen.current.faithEarned = state.spirit.faithEarned
     if (fresh.length === 0 && unlocked.length === 0) return

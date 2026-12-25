@@ -22,6 +22,7 @@ export function withoutStories<T extends Json>(world: T): T {
     delete c.life
     delete c.belief
     delete c.lastPrayerTick
+    delete c.blessed // v17
   }
   delete w.spirit
   for (const e of w.events ?? []) if (e.kind === 'died' && e.data) for (const k of DEATH_CONTEXT_KEYS) delete e.data[k]

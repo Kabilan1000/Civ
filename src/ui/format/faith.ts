@@ -4,9 +4,8 @@
 
 import {
   getCampTile,
-  OMENS,
+  GOALS,
   omenBlocked,
-  omenUnlocked,
   PRAY_SATIETY_BELOW,
   toPoint,
   type OmenKind,
@@ -22,9 +21,10 @@ export const OMEN_INFO: Record<OmenKind, { name: string; does: string; target: '
   healing: { name: 'Healing', does: '+40 health for one person.', target: 'person' },
   plenty: { name: 'Plenty', does: 'Every fruiting bush near a person (3 tiles) bears fully at once.', target: 'place' },
   rain: { name: 'Rain', does: 'Berries everywhere regrow twice as fast for a day.', target: 'island' },
+  blessing: { name: 'Blessing', does: 'Blesses one person for life: more diligent and more resilient. Their children are born blessed.', target: 'person' },
 }
 
-export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain']
+export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
 
 export type Answer = { omen: OmenKind; target: OmenTarget; blocked: string | null; /** What it will do here, in plain words. */ will: string }
 
@@ -86,12 +86,11 @@ export function openStories(state: WorldState): OpenStory[] {
   return out
 }
 
-/** Next omen to unlock and how much more faith must be earned for it, or null when all are unlocked. */
-export function nextUnlock(state: WorldState): { omen: OmenKind; remaining: number } | null {
-  for (const omen of OMEN_ORDER) {
-    if (!omenUnlocked(state, omen)) return { omen, remaining: OMENS[omen].unlock - state.spirit.faithEarned }
-  }
-  return null
+/** The next omen a goal will unlock, and which goal (the earliest not yet reached), or null when none remain. */
+export function nextUnlock(state: WorldState): { omen: OmenKind; goal: string } | null {
+  const done = new Set(state.spirit.goals.map((g) => g.id))
+  const g = GOALS.find((x) => x.reward.unlock && !done.has(x.id) && !state.spirit.unlocked.includes(x.reward.unlock))
+  return g ? { omen: g.reward.unlock!, goal: g.title } : null
 }
 
 /** What an act visibly did, in plain words, from its recorded effect (and whether anyone credited the spirit). */
@@ -114,6 +113,9 @@ export function resultText(state: WorldState, act: SpiritAct): string {
       break
     case 'rain':
       what = 'Rain fell over the island: berries regrow twice as fast for a day.'
+      break
+    case 'blessing':
+      what = `${name(act.targetId)} is blessed: diligence ${e.diligenceFrom} → ${e.diligenceTo}, resilience ${e.resilienceFrom} → ${e.resilienceTo}. Their children will be born blessed.`
       break
   }
   if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`

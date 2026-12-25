@@ -10,6 +10,7 @@ describe('faith presentation', () => {
     const s = createWorld({ seed: 'faith-ui' })
     s.spirit.faith = 50
     s.spirit.faithEarned = 50
+    s.spirit.unlocked = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
     const id = s.citizens[0]!.id
     s.citizens[0]!.needs.health = 30
     expect(answerFor(s, prayer(s, 'sickness'))).toMatchObject({ omen: 'healing', target: { citizenId: id }, blocked: null })
@@ -22,9 +23,9 @@ describe('faith presentation', () => {
     const s = createWorld({ seed: 'faith-ui-rain' })
     for (let i = 0; i < s.map.resources.length; i++) if (s.map.resources[i]?.kind === 'berries') s.map.resources[i] = null
     s.spirit.faith = 10
-    s.spirit.faithEarned = 30
+    s.spirit.unlocked = ['dream', 'calm', 'plenty']
     expect(answerFor(s, prayer(s, 'hunger'))).toMatchObject({ omen: 'plenty', blocked: 'no fruiting bushes on known land nearby' })
-    s.spirit.faithEarned = 60
+    s.spirit.unlocked.push('rain')
     expect(answerFor(s, prayer(s, 'hunger'))).toMatchObject({ omen: 'rain', blocked: null })
   })
 
@@ -37,11 +38,11 @@ describe('faith presentation', () => {
     expect(stories).toContain('1 person is hungry.')
   })
 
-  it('shows the next omen to unlock and how far away it is', () => {
+  it('shows the next omen a goal will unlock, and which goal', () => {
     const s = createWorld({ seed: 'faith-ui-unlock' })
-    expect(nextUnlock(s)).toEqual({ omen: 'calm', remaining: 6 })
+    expect(nextUnlock(s)).toEqual({ omen: 'healing', goal: "Answer the tribe's first prayer" })
     stepN(s, 2 * TICKS_PER_DAY)
-    s.spirit.faithEarned = 60
+    s.spirit.unlocked = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
     expect(nextUnlock(s)).toBeNull()
     void castOmen
   })
@@ -51,7 +52,7 @@ describe('plain words for petitions, offers and results', () => {
   it('a hungry petition offers Plenty and Rain, each saying what it will do here', () => {
     const s = createWorld({ seed: 'offers' })
     s.spirit.faith = 50
-    s.spirit.faithEarned = 60
+    s.spirit.unlocked = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
     const p = { ...prayer(s, 'hunger'), scope: 'tribe' as const, count: 4 }
     const offers = answersFor(s, p)
     expect(offers.map((o) => o.omen)).toEqual(['plenty', 'rain'])
@@ -62,7 +63,7 @@ describe('plain words for petitions, offers and results', () => {
   it('results report exactly what changed, and whether belief grew', () => {
     const s = createWorld({ seed: 'results' })
     s.spirit.faith = 50
-    s.spirit.faithEarned = 60
+    s.spirit.unlocked = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
     const c = s.citizens[0]!
     c.needs.health = 20
     const r = castOmen(s, 'healing', { citizenId: c.id })

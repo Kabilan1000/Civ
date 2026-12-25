@@ -3,7 +3,7 @@
 // one-line tip the first time each kind of moment happens, and a card when a
 // new omen unlocks. Pure: storage and rendering live in the components.
 
-import { OMENS, type OmenKind, type WorldState } from '../../sim/index.ts'
+import type { WorldState } from '../../sim/index.ts'
 import type { MomentKind } from './moments.ts'
 
 export type StepId = 'pace' | 'follow' | 'answer' | 'story' | 'prophet'
@@ -43,14 +43,5 @@ export const FIRST_TIME_TIPS: Record<MomentKind, string> = {
   born: 'A new life. Press Follow to stay with them as they grow up.',
   partnered: 'Couples with a home and enough food may have children.',
   cameOfAge: 'Children grow into workers: foragers, builders and explorers.',
-}
-
-/** Omens unlocked by faith earned so far, in unlock order (dream is unlocked from the start). */
-export function unlockedOmens(faithEarned: number): OmenKind[] {
-  return (Object.keys(OMENS) as OmenKind[]).filter((k) => faithEarned >= OMENS[k].unlock)
-}
-
-/** Omens that became unlocked between two faith totals (for "a new omen" cards). */
-export function newlyUnlocked(before: number, after: number): OmenKind[] {
-  return (Object.keys(OMENS) as OmenKind[]).filter((k) => OMENS[k].unlock > 0 && before < OMENS[k].unlock && after >= OMENS[k].unlock)
+  goalReached: 'Tribe goals are how your power grows: each one reached unlocks an omen or grants faith.',
 }

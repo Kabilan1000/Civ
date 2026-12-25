@@ -105,10 +105,21 @@ what your people need right now.
   **personal prayer** at a time (at most every two days). The surer their
   faith, the less often they misread your signs; before there is a prophet
   the tribe sees your omens directly, so nothing is misread.
-- **Omens** unlock as faith is earned: **Dream** (rest), **Calm** (mends a
-  named quarrel), **Healing**, **Plenty** (bushes around a person bear fully)
-  and **Rain** (berries regrow twice as fast for a day). The full list waits
-  under **All omens**.
+- **Omens:** **Dream** (rest) and **Calm** (mends a named quarrel) from the
+  start; **Healing**, **Plenty** (bushes around a person bear fully), **Rain**
+  (berries regrow twice as fast for a day) and **Blessing** are unlocked by
+  tribe goals. The full list waits under **All omens**.
+- **Tribe goals** (sidebar) come in four ages — *The first days*, *Putting
+  down roots*, *A people*, *Legacy* — such as "Raise a prophet", "Give
+  everyone a home" or "See a child born on the island come of age". Each
+  shows its progress and its reward: a new omen or bonus faith. Goals are
+  checked at dawn; finishing an age opens the next.
+- **Your nature.** After your first answered prayer, choose what kind of
+  spirit you are: **the Harvest** (Plenty, Rain), **Healing** (Healing,
+  Dream) or **Harmony** (Calm, Blessing). Omens of your nature cost half.
+- **Blessings pass down.** A blessed person (gold star on the map) becomes
+  more diligent and resilient for life, and their children are born
+  blessed.
 - **You see what you did.** A golden ring spreads where an omen lands, rain
   falls on the map while it lasts, and the panel shows the result in plain
   numbers ("Joss was healed: health 20 → 60. A prayer was answered, and

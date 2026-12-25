@@ -189,6 +189,8 @@ export interface Citizen {
   belief: number
   /** Tick this person last prayed, or null (never): prayers have a cooldown. */
   lastPrayerTick: number | null
+  /** Schema v17: blessed by the spirit — or born to a blessed parent. */
+  blessed: boolean
 }
 
 /** What a person prays for: each kind comes from a real, current need (systems/spirit.ts). */
@@ -210,7 +212,25 @@ export interface Prayer {
 }
 
 /** The spirit's acts (O2). Each is a recorded player input. */
-export type OmenKind = 'dream' | 'calm' | 'healing' | 'plenty' | 'rain'
+export type OmenKind = 'dream' | 'calm' | 'healing' | 'plenty' | 'rain' | 'blessing'
+
+/** The spirit's nature (schema v17), chosen once: omens of its nature cost half. */
+export type Domain = 'harvest' | 'healing' | 'harmony'
+
+/** Tribe goals (schema v17): milestones that unlock omens and grant faith (systems/goals.ts). */
+export type GoalId =
+  | 'firstAnswer'
+  | 'prophet'
+  | 'firstBirth'
+  | 'homes'
+  | 'grow16'
+  | 'devotion'
+  | 'cameOfAge'
+  | 'grow24'
+  | 'succession'
+  | 'bornBlessed'
+  | 'grow40'
+  | 'faithful'
 
 export interface SpiritAct {
   tick: number
@@ -244,7 +264,14 @@ export interface SpiritState {
   acts: SpiritAct[]
   /** Dedicated stream (prophets' misreadings); nothing else draws from it. */
   rng: RngState
-  counters: { prayers: number; answered: number; faded: number; omens: number; misread: number }
+  counters: { prayers: number; answered: number; faded: number; omens: number; misread: number; prophets: number; bornBlessed: number }
+  /** Schema v17: omens the spirit may use (dream from the start; the rest unlocked by goals). */
+  unlocked: OmenKind[]
+  /** Goals reached, in order, with the tick each was reached. */
+  goals: { id: GoalId; tick: number }[]
+  /** The spirit's chosen nature, or null until chosen; and when (a recorded input). */
+  domain: Domain | null
+  domainTick: number | null
 }
 
 export type LifeEntryKind =
@@ -372,6 +399,8 @@ export type SimEventKind =
   | 'prayerFaded'
   | 'omen'
   | 'prophetChosen'
+  | 'goalReached'
+  | 'domainChosen'
 
 export interface SimEvent {
   id: number

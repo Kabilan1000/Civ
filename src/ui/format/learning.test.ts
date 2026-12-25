@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createWorld, stepN, TICKS_PER_DAY } from '../../sim/index.ts'
-import { FIRST_STEPS, FIRST_TIME_TIPS, newlyUnlocked, nextStep, stepsShownByWorld, unlockedOmens } from './learning.ts'
+import { FIRST_STEPS, FIRST_TIME_TIPS, nextStep, stepsShownByWorld } from './learning.ts'
 
 describe('learning curve', () => {
   it('first steps go one at a time, in order', () => {
@@ -17,14 +17,6 @@ describe('learning curve', () => {
     s.spirit.counters.omens = 1
     s.spirit.prophetId = s.citizens[0]!.id
     expect(stepsShownByWorld(s)).toEqual(['answer', 'prophet'])
-  })
-
-  it('new omens are announced exactly when their threshold is crossed', () => {
-    expect(unlockedOmens(0)).toEqual(['dream'])
-    expect(newlyUnlocked(5, 6)).toEqual(['calm'])
-    expect(newlyUnlocked(6, 6)).toEqual([])
-    expect(newlyUnlocked(10, 60)).toEqual(['healing', 'plenty', 'rain'])
-    expect(newlyUnlocked(0, 1)).toEqual([]) // dream needs no announcement: it is there from the start
   })
 
   it('every moment kind has a first-time tip', () => {

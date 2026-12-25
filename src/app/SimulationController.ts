@@ -13,6 +13,7 @@
 import {
   BASE_TICKS_PER_SECOND,
   castOmen,
+  chooseDomain,
   createWorld,
   getCivStats,
   getClockTime,
@@ -21,6 +22,7 @@ import {
   stepN,
   type CastResult,
   type CivStats,
+  type Domain,
   type OmenKind,
   type OmenTarget,
   type DayPhase,
@@ -163,6 +165,14 @@ export class SimulationController {
    * between ticks. The simulation validates, applies and records it, so the
    * world plus its recorded acts replays exactly. Refusals change nothing.
    */
+  /** Choose the spirit's nature, once (a recorded input). */
+  chooseDomain(domain: Domain): boolean {
+    const r = chooseDomain(this.world, domain)
+    if (r.ok) this.actedSinceSave = true
+    this.publish()
+    return r.ok
+  }
+
   castOmen(omen: OmenKind, target: OmenTarget = {}): CastResult {
     const result = castOmen(this.world, omen, target)
     if (result.ok) {

@@ -155,9 +155,11 @@ and published to the preview after QA.
 the tribe raises one petition at a time; the prophet emerges after two or
 three answers and relays one personal prayer at a time; offers say what
 they will do; every act shows its real result on the map and in numbers;
-a plain "why" line for every person (schema v16). *Next:* tribe goals
-(with Nebula-inspired domains and inherited blessings), the guided
-tutorial, then the chronicle.
+a plain "why" line for every person (schema v16). Then tribe goals
+(schema v17): twelve milestones in four ages unlock omens and grant faith;
+the spirit chooses a nature (Harvest, Healing, Harmony) that halves its
+omens' cost; blessings strengthen a person and pass to their children.
+*Next:* the guided tutorial, then the chronicle.
 *Done:* belief, faith, prayers, five omens, the prophet, open stories, the
 opening, prayer halos and prayer cards (schema v15). *Next:* the chronicle.
 - **Opening:** the one-screen frame (§2a.4) when a new world begins.

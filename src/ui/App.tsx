@@ -10,6 +10,7 @@ import { LandPanel } from './components/LandPanel.tsx'
 import { MomentCards } from './components/MomentCards.tsx'
 import { Modal } from './components/Modal.tsx'
 import { SpiritPanel } from './components/SpiritPanel.tsx'
+import { TribeGoals } from './components/TribeGoals.tsx'
 import { FirstSteps } from './components/FirstSteps.tsx'
 import { stepsShownByWorld, type StepId } from './format/learning.ts'
 import { Inspector } from './components/Inspector.tsx'
@@ -236,6 +237,7 @@ export default function App() {
         <aside className="sidebar">
           {guide && <FirstSteps learned={learned} simple={simple} onShowDetails={toggleSimple} onDismiss={hideGuide} />}
           <SpiritPanel controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} notify={notify} />
+          <TribeGoals controller={controller} snapshot={snapshot} />
           <Dashboard snapshot={snapshot} />
           <Inspector controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} onTab={(t) => t === 'story' && learn('story')} />
         </aside>

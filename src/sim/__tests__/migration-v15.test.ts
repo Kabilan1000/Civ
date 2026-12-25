@@ -37,7 +37,7 @@ describe('v14 → v15: the spirit arrives; the world is untouched', () => {
       expect(c.belief).toBe(founderBelief(c.personality))
       expect(c.lastPrayerTick).toBeNull()
     }
-    expect(w.spirit).toMatchObject({ faith: 0, faithEarned: 0, faithCarry: 0, prophetId: null, prayers: [], acts: [], rainUntil: 0 })
+    expect(w.spirit).toMatchObject({ faith: 0, faithEarned: 0, faithCarry: 0, prophetId: null, prayers: [], acts: [], rainUntil: 0, unlocked: ['dream', 'calm'], goals: [] })
     const { schemaVersion: _a, ...rest } = raw
     const { schemaVersion: _b, ...now } = JSON.parse(serialize(w))
     expect(withoutStories(now)).toEqual(withoutStories(rest))
@@ -52,6 +52,7 @@ describe('v14 → v15: the spirit arrives; the world is untouched', () => {
     for (const c of later.citizens) {
       delete c.belief
       delete c.lastPrayerTick
+      delete c.blessed // v17
     }
     delete later.spirit
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v14.continued.sha256').trim())

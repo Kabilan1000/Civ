@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 16
+export const SCHEMA_VERSION = 17
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -548,12 +548,14 @@ export const PROPHET_CHAT_BELIEF = 2
 export const MISREAD_PER_DOUBT = 1
 export const NO_PROPHET_MISREAD_PERMILLE = 0
 /** Omens: faith cost, and total faith ever earned that unlocks them. */
+/** Omens and their faith cost. Since schema v17 they are unlocked by tribe goals (systems/goals.ts); `unlock` is the faith-earned threshold of earlier versions, used only to migrate older saves. */
 export const OMENS = {
   dream: { cost: 2, unlock: 0 },
   calm: { cost: 3, unlock: 6 },
   healing: { cost: 4, unlock: 12 },
   plenty: { cost: 5, unlock: 25 },
   rain: { cost: 6, unlock: 50 },
+  blessing: { cost: 8, unlock: Infinity },
 } as const
 export const DREAM_ENERGY = 30
 export const DREAM_SOCIAL = 20
@@ -577,3 +579,14 @@ export const TRIBE_ANSWERED_BELIEF = 12
 export const TRIBE_FADED_BELIEF = 3
 /** The prophet relays at most one personal prayer per this many days. */
 export const RELAY_COOLDOWN_DAYS = 2
+
+// ── Tribe goals, the spirit's nature, blessings (schema v17) ────────────────
+/** Omens of the spirit's nature cost this share (‰) of their price, rounded up. */
+export const DOMAIN_COST_PERMILLE = 500
+export const DOMAIN_OMENS = {
+  harvest: ['plenty', 'rain'],
+  healing: ['healing', 'dream'],
+  harmony: ['calm', 'blessing'],
+} as const
+/** A blessing raises diligence and resilience by this much (traits are 0–1). */
+export const BLESSING_TRAIT = 0.2

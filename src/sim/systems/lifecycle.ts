@@ -226,6 +226,10 @@ function bear(state: WorldState, housedParent: Citizen, other: Citizen, homeId: 
   child.bornTick = state.tick
   child.parentIds = [Math.min(housedParent.id, other.id), Math.max(housedParent.id, other.id)]
   child.belief = childBelief(housedParent, other) // O2: no randomness drawn
+  if (housedParent.blessed || other.blessed) {
+    child.blessed = true // a blessing passes down (schema v17)
+    state.spirit.counters.bornBlessed++
+  }
   child.nextDecisionTick = state.tick
   child.homeId = homeId
   state.structures.find((s) => s.id === homeId)!.residentIds.push(id)
@@ -237,7 +241,7 @@ function bear(state: WorldState, housedParent: Citizen, other: Citizen, homeId: 
     remember(state, parent, 'childBorn', 0.8, { subjectId: id })
   }
   state.population.counters.births++
-  pushEvent(state, 'born', [id, ...child.parentIds], { name })
+  pushEvent(state, 'born', [id, ...child.parentIds], child.blessed ? { name, blessed: 1 } : { name })
 }
 
 // ── 5. Archive ───────────────────────────────────────────────────────────────

@@ -45,7 +45,7 @@ function entryLine(state: WorldState, c: Citizen, e: LifeEntry): StoryLine | nul
     case 'arrived':
       return line(e, [`Arrived on the island with the first band, aged ${ageYears(c, e.tick)}.`])
     case 'born':
-      return line(e, ['Born to ', o(0), ' and ', o(1), '.'], 'joy')
+      return line(e, ['Born to ', o(0), ' and ', o(1), e.data?.blessed === 1 ? ', and born blessed.' : '.'], 'joy')
     case 'childBorn':
       return line(e, ['A child was born: ', o(0), ', with ', o(1), '.'], 'joy')
     case 'cameOfAge':

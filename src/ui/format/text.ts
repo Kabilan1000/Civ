@@ -85,6 +85,24 @@ export const CATEGORY_LABELS: Record<EventCategory, string> = {
 /** Text with citizen references kept as data, so the UI can make names clickable. */
 export type Segment = string | { citizenId: number; name: string }
 
+/** Goal titles and the spirit's natures (schema v17), for event text. */
+export const GOAL_TEXT: Record<string, string> = {
+  firstAnswer: "the tribe's first prayer answered",
+  prophet: 'a prophet has risen',
+  firstBirth: 'the first child born on the island',
+  homes: 'everyone has a home',
+  grow16: 'sixteen people',
+  devotion: "the tribe's faith reaches 40",
+  cameOfAge: 'a child of the island comes of age',
+  grow24: 'twenty-four people',
+  succession: 'a second prophet rises',
+  bornBlessed: 'a child born blessed',
+  grow40: 'forty people',
+  faithful: "the tribe's faith reaches 60",
+}
+export const OMEN_NAME: Record<string, string> = { dream: 'Dream', calm: 'Calm', healing: 'Healing', plenty: 'Plenty', rain: 'Rain', blessing: 'Blessing' }
+export const DOMAIN_TEXT: Record<string, string> = { harvest: 'the Harvest', healing: 'Healing', harmony: 'Harmony' }
+
 /** What a prayer asks for, and the omens' names (O2 Faith). */
 export const PRAYER_TEXT: Record<string, string> = {
   hunger: 'for food',
@@ -98,6 +116,7 @@ export const OMEN_TEXT: Record<string, string> = {
   healing: 'healing',
   plenty: 'plenty',
   rain: 'rain',
+  blessing: 'a blessing',
 }
 
 export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segment[] {
@@ -177,6 +196,10 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
     }
     case 'prophetChosen':
       return [who(0), ' now speaks for the spirit: the band has a prophet.']
+    case 'goalReached':
+      return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}`]
+    case 'domainChosen':
+      return [`The spirit chose its nature: ${DOMAIN_TEXT[String(d.domain)] ?? String(d.domain)}.`]
   }
 }
 

@@ -32,6 +32,7 @@ function blessed(seed = 'spirit'): WorldState {
   stepN(s, 3 * DAY)
   s.spirit.faith = 100
   s.spirit.faithEarned = 100
+  s.spirit.unlocked = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
   return s
 }
 
@@ -174,7 +175,7 @@ describe('the prophet', () => {
 describe('omens', () => {
   it('are locked by faith earned and paid in faith; targets are checked', () => {
     const s = createWorld({ seed: 'omens-locked' })
-    expect(omenBlocked(s, 'rain', {})).toMatch(/unlocks after 50/)
+    expect(omenBlocked(s, 'rain', {})).toMatch(/not unlocked yet/)
     expect(omenBlocked(s, 'dream', { citizenId: s.citizens[0]!.id })).toMatch(/needs 2 faith/)
     const b = blessed()
     b.citizens[0]!.memories = [] // nobody to make peace with

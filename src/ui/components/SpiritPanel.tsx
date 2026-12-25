@@ -1,5 +1,5 @@
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { BELIEF_PER_FAITH, OMENS, omenBlocked, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
+import { BELIEF_PER_FAITH, DOMAIN_OMENS, omenBlocked, omenCost, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
 import { answersFor, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
 import { PRAYER_TEXT } from '../format/text.ts'
 import { CitizenLink } from './CitizenLink.tsx'
@@ -23,6 +23,13 @@ function timeLeft(ticks: number): string {
   return hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : `${hours}h`
 }
 
+/** The spirit's possible natures (schema v17), chosen once after the first answered prayer. */
+const DOMAINS: Record<Domain, { name: string; blurb: string }> = {
+  harvest: { name: 'the Harvest', blurb: 'You feed your people: bushes bear and rain falls at your word.' },
+  healing: { name: 'Healing', blurb: 'You mend your people: the sick recover and the weary rest.' },
+  harmony: { name: 'Harmony', blurb: 'You bind your people: quarrels end and blessings pass down the generations.' },
+}
+
 /** The omens that would answer a prayer, each saying what it will do here. */
 function Offer({ state, p, cast }: { state: WorldState; p: Prayer; cast: (omen: OmenKind, target: OmenTarget) => void }) {
   return (
@@ -30,7 +37,7 @@ function Offer({ state, p, cast }: { state: WorldState; p: Prayer; cast: (omen: 
       {answersFor(state, p).map((a) => (
         <button key={a.omen} type="button" className="offer" disabled={a.blocked !== null} onClick={() => cast(a.omen, a.target)} title={a.blocked ?? undefined}>
           <span className="offer-head">
-            <strong>{OMEN_INFO[a.omen].name}</strong> <span className="num">{OMENS[a.omen].cost} faith</span>
+            <strong>{OMEN_INFO[a.omen].name}</strong> <span className="num">{omenCost(state, a.omen)} faith</span>
           </span>
           <span className="offer-will">{a.blocked ? `Not yet: ${a.blocked}.` : a.will}</span>
         </button>
@@ -121,6 +128,27 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
         </div>
       )}
 
+      {s.domain === null && s.counters.answered > 0 && (
+        <div className="domain-choice">
+          <strong>What kind of spirit are you?</strong>
+          <p className="small muted">Choose once. Omens of your nature cost half.</p>
+          <div className="domains">
+            {(Object.keys(DOMAINS) as Domain[]).map((d) => (
+              <button key={d} type="button" className="domain" onClick={() => controller.chooseDomain(d) && notify('ok', `You are the spirit of ${DOMAINS[d].name}. ${DOMAINS[d].blurb}`)}>
+                <strong>{DOMAINS[d].name}</strong>
+                <span className="small">{DOMAINS[d].blurb}</span>
+                <span className="small muted">Cheaper: {DOMAIN_OMENS[d].map((o) => OMEN_INFO[o].name).join(', ')}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {s.domain !== null && (
+        <p className="small muted domain-line">
+          Spirit of {DOMAINS[s.domain].name}: {DOMAIN_OMENS[s.domain].map((o) => OMEN_INFO[o].name).join(' and ')} cost half.
+        </p>
+      )}
+
       {recent && (
         <p className="last-act small">
           <span className="muted">Your last act · </span>
@@ -129,7 +157,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
       )}
 
       <details className="all-omens">
-        <summary>All omens {unlock && <span className="muted small">· {OMEN_INFO[unlock.omen].name} in {unlock.remaining} faith</span>}</summary>
+        <summary>All omens {unlock && <span className="muted small">· next: {OMEN_INFO[unlock.omen].name}, for “{unlock.goal}”</span>}</summary>
         <div className="omens">
           {OMEN_ORDER.map((omen) => {
             const info = OMEN_INFO[omen]
@@ -140,7 +168,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
             return (
               <button key={omen} type="button" className={`omen${locked ? ' locked' : ''}`} disabled={blocked !== null} onClick={() => cast(omen, target)} title={`${info.does}${blocked ? ` — ${blocked}` : ''}`}>
                 <span className="omen-name">{info.name}</span>
-                <span className="omen-cost num">{locked ? `at ${OMENS[omen].unlock}` : OMENS[omen].cost}</span>
+                <span className="omen-cost num">{locked ? 'goal' : omenCost(state, omen)}</span>
                 <span className="omen-aim small">{locked ? 'locked' : aim}</span>
               </button>
             )

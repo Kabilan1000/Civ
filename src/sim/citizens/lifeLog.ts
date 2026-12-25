@@ -27,7 +27,7 @@ export function recordLife(state: WorldState, e: SimEvent): void {
       return
     case 'born': {
       // citizenIds = [child, parent, parent]
-      add(byId(state, first!), { tick: at, kind: 'born', otherIds: [second!, third!] })
+      add(byId(state, first!), { tick: at, kind: 'born', otherIds: [second!, third!], ...(e.data?.blessed === 1 ? { data: { blessed: 1 } } : {}) })
       add(byId(state, second!), { tick: at, kind: 'childBorn', otherIds: [first!, third!] })
       add(byId(state, third!), { tick: at, kind: 'childBorn', otherIds: [first!, second!] })
       return

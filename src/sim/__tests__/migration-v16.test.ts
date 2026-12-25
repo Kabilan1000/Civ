@@ -36,9 +36,12 @@ describe('v15 → v16: the tribe first, the prophet later', () => {
     const w = deserialize(json)
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
     expect(w.citizens.map((c) => c.belief)).toEqual(raw.citizens.map((c: { belief: number }) => c.belief))
-    const { prayers, lastPetitionTick, lastRelayTick, acts, ...spirit } = w.spirit
-    const { prayers: rawPrayers, acts: rawActs, ...rawSpirit } = raw.spirit
+    const { prayers, lastPetitionTick, lastRelayTick, acts, unlocked: _u, goals, domain, domainTick: _dt, counters, ...spirit } = w.spirit
+    const { prayers: rawPrayers, acts: rawActs, counters: rawCounters, ...rawSpirit } = raw.spirit
     expect(spirit).toEqual(rawSpirit)
+    expect(counters).toMatchObject(rawCounters) // plus the v17 counters
+    expect(goals).toEqual([])
+    expect(domain).toBeNull()
     expect(acts).toEqual(rawActs)
     expect(lastPetitionTick).toBe(-1)
     expect(lastRelayTick).toBe(-1)
@@ -54,6 +57,7 @@ describe('v15 → v16: the tribe first, the prophet later', () => {
     for (const c of later.citizens) {
       delete c.belief
       delete c.lastPrayerTick
+      delete c.blessed // v17
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v15.continued.sha256').trim())
   })
