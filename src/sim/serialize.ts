@@ -214,10 +214,15 @@ const migrations: Record<number, Migration> = {
   // longer exist are dropped (reached goals that remain are kept). Faith
   // above the new vessel is lost at the next dawn.
   // v20 → v21 (natures balanced, goals re-paced): goals that no longer exist are dropped ('grow32').
+  // 'cameOfAge' moved from age 3 to age 4 and 'peacemaker' took its place, so a save that had it is credited
+  // with the new age-3 goal too — it stays in the age it was in (a review: it could fall back an age and lose faith).
   20: (data) => {
     const spirit = data.spirit as Record<string, unknown>
     const known = new Set(GOALS.map((g) => g.id as string))
-    return { ...data, spirit: { ...spirit, goals: (spirit.goals as { id: string }[]).filter((g) => known.has(g.id)) } }
+    const goals = (spirit.goals as { id: string; tick: number }[]).filter((g) => known.has(g.id))
+    const came = goals.find((g) => g.id === 'cameOfAge')
+    if (came && !goals.some((g) => g.id === 'peacemaker')) goals.push({ id: 'peacemaker', tick: came.tick })
+    return { ...data, spirit: { ...spirit, goals } }
   },
   // v19 → v20: the last petition to close is not known; none rests.
   19: (data) => ({ ...data, spirit: { ...(data.spirit as Record<string, unknown>), lastPetitionClosed: null } }),

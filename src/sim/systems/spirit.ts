@@ -245,6 +245,7 @@ function prayers(state: WorldState): void {
         pushEvent(state, 'prayerFaded', [], { kind: p.kind, scope: 'tribe' })
         continue
       }
+      p.count = need.count // the stakes as they stand now (a review: a petition that opened with 3 sick could never be answered)
       keep.push(p)
       continue
     }
@@ -440,6 +441,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       break
     case 'healing': {
       const wasSick = c!.needs.health < PRAY_HEALTH_BELOW
+      const sickNow = living(state).filter((w) => w.needs.health < PRAY_HEALTH_BELOW).length // live, not the count it opened with
       act.effect = { healthFrom: Math.round(c!.needs.health) }
       c!.needs.health = Math.min(100, c!.needs.health + HEALING_HEALTH)
       act.effect.healthTo = Math.round(c!.needs.health)
@@ -450,7 +452,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       if (wasSick || act.effect.cured) s.counters.healed++ // someone who needed it (schema v19)
       // Their own prayer, or the tribe's petition about sickness if they were among the sick.
       // (One healing answers the tribe only when few are sick: a review found +7 belief for all, for 2 faith.)
-      answers = (p) => p.kind === 'sickness' && (p.scope === 'tribe' ? wasSick && (p.count ?? 1) <= HEAL_ANSWERS_TRIBE_MAX_SICK : p.citizenId === c!.id)
+      answers = (p) => p.kind === 'sickness' && (p.scope === 'tribe' ? wasSick && sickNow <= HEAL_ANSWERS_TRIBE_MAX_SICK : p.citizenId === c!.id)
       break
     }
     case 'calm': {
@@ -531,18 +533,18 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   s.counters.answered += answered.length
   if (misread) s.counters.misread++
   const tribeAnswered = answered.some((p) => p.scope === 'tribe')
+  // Harmony's gift: once per mended quarrel (one Calm may answer a personal prayer and the tribe's petition at once).
+  if (!misread && s.domain === 'harmony' && answered.some((p) => p.kind === 'quarrel')) for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)
   for (const p of answered) {
     const who = byId(state, p.citizenId)
     if (p.scope === 'tribe') {
       if (!misread) for (const w of living(state)) w.belief = clampBelief(w.belief + TRIBE_ANSWERED_BELIEF)
       s.lastPetitionClosed = { kind: p.kind, tick: state.tick }
-      if (!misread && p.kind === 'quarrel' && s.domain === 'harmony') for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)
       pushEvent(state, 'prayerAnswered', [], { kind: p.kind, omen, scope: 'tribe', misread: misread ? 1 : 0 })
       continue
     }
     if (!who) continue
     if (!misread) who.belief = clampBelief(who.belief + ANSWERED_BELIEF)
-    if (!misread && p.kind === 'quarrel' && s.domain === 'harmony') for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)
     pushEvent(state, 'prayerAnswered', [who.id], { kind: p.kind, omen, scope: 'person', misread: misread ? 1 : 0 })
   }
   if (!misread && !tribeAnswered) {

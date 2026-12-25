@@ -62,27 +62,33 @@ describe('natures', () => {
       remember(s, a!, 'argument', -0.5, { subjectId: b!.id })
       remember(s, b!, 'argument', -0.5, { subjectId: a!.id })
       tribePrayer(s, 'quarrel', a!.id, { otherId: b!.id, count: 2 })
+      // …and the prophet's relay about the same pair: one Calm answers both, the gift still comes once.
+      s.spirit.prayers.push({ id: s.spirit.nextPrayerId++, scope: 'person', kind: 'quarrel', citizenId: a!.id, otherId: b!.id, tick: s.tick, expiresTick: s.tick + 2 * DAY })
       const onlooker = s.citizens.find((c) => c !== a && c !== b && c.alive)!
       const before = onlooker.belief
       expect(castOmen(s, 'calm', { citizenId: a!.id, otherId: b!.id }).ok).toBe(true)
+      expect(s.spirit.prayers).toEqual([])
       return onlooker.belief - before
     }
     expect(run('harmony') - run('healing')).toBe(HARMONY_QUARREL_BELIEF)
   })
 
-  it('one Healing answers the tribe’s sickness petition only when few are sick', () => {
-    const answered = (count: number) => {
+  it('one Healing answers the tribe’s sickness petition only when few are sick now (not when it opened)', () => {
+    const answered = (sick: number, openedWith = sick) => {
       const s = createWorld({ seed: 'natures-heal' })
       s.spirit.faith = 20
+      for (const w of s.citizens.slice(0, sick)) {
+        w.sickUntil = s.tick + 3 * DAY
+        w.needs.health = 30
+      }
       const c = s.citizens[0]!
-      c.sickUntil = s.tick + 3 * DAY
-      c.needs.health = 30
-      tribePrayer(s, 'sickness', c.id, { count })
+      tribePrayer(s, 'sickness', c.id, { count: openedWith })
       castOmen(s, 'healing', { citizenId: c.id })
       return s.spirit.prayers.length === 0
     }
     expect(answered(HEAL_ANSWERS_TRIBE_MAX_SICK)).toBe(true)
     expect(answered(HEAL_ANSWERS_TRIBE_MAX_SICK + 1)).toBe(false)
+    expect(answered(HEAL_ANSWERS_TRIBE_MAX_SICK, HEAL_ANSWERS_TRIBE_MAX_SICK + 3)).toBe(true) // others were healed since
   })
 })
 

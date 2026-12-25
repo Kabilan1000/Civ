@@ -2,7 +2,7 @@
 // prayer, what each omen does, and the band's open stories — all read from
 // real state, never invented.
 
-import { HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
+import { affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
   getCampTile,
   GOALS,
   omenBlocked,
@@ -27,6 +27,14 @@ export const OMEN_INFO: Record<OmenKind, { name: string; does: string; target: '
 export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
 
 export type Answer = { omen: OmenKind; target: OmenTarget; blocked: string | null; /** What it will do here, in plain words. */ will: string }
+
+/** Partners whose feeling has fallen too low to have children (the game runs with hard times on). */
+function atOdds(state: WorldState, id: number, otherId?: number): boolean {
+  const c = state.citizens.find((x) => x.id === id)
+  const o = otherId === undefined ? undefined : state.citizens.find((x) => x.id === otherId)
+  if (!c || !o || c.partnerId !== o.id) return false
+  return affinityOf(c, o.id) < PARTNER_AFFINITY || affinityOf(o, c.id) < PARTNER_AFFINITY
+}
 
 /** Every omen that would answer this prayer, best first, each with what it will do here and why it can't be cast now (if so). */
 export function answersFor(state: WorldState, p: Prayer): Answer[] {
@@ -55,7 +63,7 @@ export function answersFor(state: WorldState, p: Prayer): Answer[] {
           'calm',
           p.otherId === undefined ? person : { ...person, otherId: p.otherId },
           (other ? `${name} and ${other} make peace.` : `${name} makes peace with whoever they argued with.`) +
-            (p.otherId !== undefined && state.citizens.find((c) => c.id === p.citizenId)?.partnerId === p.otherId ? ' Partners at odds have no children.' : ''),
+            (atOdds(state, p.citizenId, p.otherId) ? ' Partners at odds have no children.' : ''),
         ),
       ]
     case 'hunger':

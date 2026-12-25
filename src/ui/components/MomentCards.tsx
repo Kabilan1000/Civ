@@ -141,15 +141,21 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
     }
     // Cards past their game time leave first, so they never take a fresh card's place (a review).
     setCards((old) => keepCards([...old.filter((c) => liveInGame(c, state.tick)), ...added]))
-    if (slow && !guided && pausesFor(fresh, paused)) {
+    const answerable = controller.state.spirit.prayers.some((p) => answerFor(controller.state, p).blocked === null)
+    if (slow && !guided && answerable && pausesFor(fresh, paused)) {
       controller.setPaused(true)
       pausedForPrayer.current = true
     } else if (slow && slowsDown(fresh, speed, paused)) controller.setSpeed(3)
   }, [controller, lastEventId, worldId, slow, speed, paused, tipsSeen, guided])
 
   // Paused for a prayer: once every prayer is answered (or gone), play on by itself. A manual resume ends it.
-  const openPrayers = controller.state.spirit.prayers.length
+  // Prayers can't close while paused, so wait only while one can still be answered now (unlocked, affordable).
+  const openPrayers = controller.state.spirit.prayers.filter((p) => answerFor(controller.state, p).blocked === null).length
   const wasPaused = useRef(paused)
+  // A restart or load is a new world: whatever pause it starts with is not ours to lift (a review: it began running).
+  useEffect(() => {
+    pausedForPrayer.current = false
+  }, [worldId])
   useEffect(() => {
     const resumed = wasPaused.current && !paused // (not merely "not paused": the pause may be this very render's)
     wasPaused.current = paused
@@ -215,7 +221,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
           )
         ),
       )}
-      <button type="button" className="chip moments-slow" aria-pressed={slow} onClick={toggleSlow} title="At 10× or 100×, drop to 3× when someone is born, dies or prays">
+      <button type="button" className="chip moments-slow" aria-pressed={slow} onClick={toggleSlow} title="Pause when someone prays (play resumes once no prayer can be answered); at 10× or 100×, drop to 3× when someone is born or dies">
         Pause for prayers
       </button>
     </div>

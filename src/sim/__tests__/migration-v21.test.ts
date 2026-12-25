@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, serialize } from '../serialize.ts'
+import { currentAge } from '../systems/goals.ts'
 import { stepN, stepWithRules } from '../world.ts'
 import { NO_FAITH } from './withoutStories.ts'
 
@@ -41,6 +42,16 @@ describe('v20 → v21: retired goals are dropped; nothing else changes', () => {
     d.spirit.goals.push({ id: 'grow32', tick: d.tick })
     const w = deserialize(JSON.stringify(d))
     expect(w.spirit.goals).toEqual(raw.spirit.goals)
+  })
+
+  it('a save that had seen a child come of age (age 3 then) keeps its age: it is credited with the new age-3 goal', () => {
+    // (Synthetic edit of the genuine save: it is credited with the age-3 goals it would need.)
+    const d = JSON.parse(json)
+    const have = new Set(d.spirit.goals.map((g: { id: string }) => g.id))
+    for (const id of ['healer', 'hardWinter', 'grow24', 'cameOfAge']) if (!have.has(id)) d.spirit.goals.push({ id, tick: d.tick })
+    const w = deserialize(JSON.stringify(d))
+    expect(w.spirit.goals.filter((g) => g.id === 'peacemaker')).toHaveLength(1)
+    expect(currentAge(w)).toBeGreaterThanOrEqual(4)
   })
 
   it('villagers continue for a world year exactly as the previous preview did (faith and hard times off)', () => {

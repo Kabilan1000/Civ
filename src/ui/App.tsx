@@ -198,8 +198,15 @@ export default function App() {
   }, [followId, selectedId])
   // Keyboard shortcuts (see ui/shortcuts.ts). Escape inside a dialog is handled by the dialog.
   const dialogOpen = saves !== null || confirmRequest !== null || intro
+  // Was focus last moved by a pointer (click) or the keyboard (Tab)? Chrome marks a clicked button
+  // :focus-visible as soon as a key is pressed, so that can't tell (a playtest: Space pressed the button).
+  const byPointer = useRef(false)
   useEffect(() => {
+    const onPointer = () => {
+      byPointer.current = true
+    }
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') byPointer.current = false
       const target = e.target as HTMLElement | null
       const action = shortcutFor({
         key: e.key,
@@ -209,6 +216,7 @@ export default function App() {
         targetTag: target?.tagName,
         targetEditable: target?.isContentEditable,
         targetRole: target?.getAttribute?.('role') ?? null,
+        targetFocusVisible: !byPointer.current,
         dialogOpen,
       })
       if (!action) return
@@ -228,7 +236,11 @@ export default function App() {
       }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onPointer, true)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onPointer, true)
+    }
   }, [controller, dialogOpen, follow, learn])
 
   // Dev-only handle for automated browser checks (stripped from production builds).

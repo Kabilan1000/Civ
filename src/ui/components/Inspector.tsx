@@ -28,6 +28,8 @@ const TABS: { id: Tab; label: string }[] = [
 
 const ROLE_LABEL = { forager: 'Forager', builder: 'Builder', explorer: 'Explorer' } as const
 const STAGE_LABEL = { child: 'Child', adult: 'Adult', elder: 'Elder' } as const
+/** Island years are short (48 days; adults from 5): "7 winters" reads better than a bare "7" (a playtest: "Adult, 7"?). */
+const winters = (n: number) => `${n} ${n === 1 ? 'winter' : 'winters'}`
 const CAUSE_LABEL = { starvation: 'starvation', exhaustion: 'exhaustion', oldAge: 'old age', illness: 'illness' } as const
 
 /** A family member: a link while they are still listed (living or recently dead), plain text once archived. */
@@ -84,7 +86,7 @@ export function Inspector({ controller, snapshot, selectedId, onSelect, onTab }:
         <div>
           <h2 className="citizen-name">{detail.name}</h2>
           <div className="muted">
-            {detail.stage === 'child' ? `Child, ${detail.age}` : `${ROLE_LABEL[detail.role]} · ${STAGE_LABEL[detail.stage]}, ${detail.age}`} ·{' '}
+            {detail.stage === 'child' ? `Child, ${winters(detail.age)}` : `${ROLE_LABEL[detail.role]} · ${STAGE_LABEL[detail.stage]}, ${winters(detail.age)}`} ·{' '}
             {detail.alive ? (
               'alive'
             ) : (
@@ -219,7 +221,7 @@ function Overview({ state, detail: d, onSelect }: { state: WorldState; detail: C
       <dl className="facts">
         <dt>Age</dt>
         <dd>
-          {d.age} <span className="muted small">({STAGE_LABEL[d.stage].toLowerCase()}{d.stage === 'child' ? `; likely to work as a ${ROLE_LABEL[d.role].toLowerCase()} from ${d.adultAge}` : ''})</span>
+          {winters(d.age)} <span className="muted small">({STAGE_LABEL[d.stage].toLowerCase()}{d.stage === 'child' ? `; likely to work as a ${ROLE_LABEL[d.role].toLowerCase()} from ${d.adultAge}` : ''})</span>
         </dd>
         <dt>Born</dt>
         <dd>{d.founder ? <span className="muted">a founder of the village</span> : <span title={formatCalendarTick(d.bornTick)}>{formatTick(d.bornTick)}</span>}</dd>

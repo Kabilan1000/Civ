@@ -163,7 +163,6 @@ that day.
 **Moments** — births, deaths, new couples and comings of age — pop up over
 the map as they happen, each with **Follow**. With **Pause for prayers** on,
 a new prayer pauses the game, and a birth or death drops 10× or 100× to 3×.
-**Space** always plays or pauses, even with a button focused.
 
 ## Living land
 
