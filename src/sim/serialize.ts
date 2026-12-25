@@ -206,6 +206,22 @@ const migrations: Record<number, Migration> = {
   // was simulated without that check, so it keeps living without it (0 = no
   // check): its demographics are never changed by loading it. Everything
   // else is untouched.
+  // v17 → v18 (hard times, the faith vessel): nobody is ill; no winter
+  // judged yet (the current one, if any, counts from now); goals that no
+  // longer exist are dropped (reached goals that remain are kept). Faith
+  // above the new vessel is lost at the next dawn.
+  17: (data) => {
+    const seed = (data.config as Record<string, unknown>).seed as string
+    const tick = data.tick as number
+    const spirit = data.spirit as Record<string, unknown>
+    const known = new Set(GOALS.map((g) => g.id as string))
+    return {
+      ...data,
+      citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({ ...c, sickUntil: null })),
+      spirit: { ...spirit, goals: (spirit.goals as { id: string }[]).filter((g) => known.has(g.id)) },
+      hardship: { rng: seedRng(`${seed}#hardship@${tick}`), winterLosses: 0, mildWinters: 0 },
+    }
+  },
   // v16 → v17 (tribe goals, the spirit's nature, blessings): omens a spirit
   // had already unlocked by faith earned stay unlocked; no goal has been
   // reached yet (those already met are reached at the next dawn); no nature
@@ -220,7 +236,8 @@ const migrations: Record<number, Migration> = {
       spirit: {
         ...spirit,
         counters: { ...counters, prophets: spirit.prophetId === null ? 0 : 1, bornBlessed: 0 },
-        unlocked: (['dream', 'calm', 'healing', 'plenty', 'rain'] as const).filter((o) => o === 'calm' || earned >= OMENS[o].unlock),
+        // What a new world starts with, plus what faith had already unlocked.
+        unlocked: (['dream', 'calm', 'healing', 'plenty', 'rain'] as const).filter((o) => o !== 'rain' || earned >= OMENS[o].unlock),
         goals: [],
         domain: null,
         domainTick: null,
@@ -367,8 +384,8 @@ const PLANT_STAGES = ['seedling', 'young', 'mature', 'old', 'dead'] as const
 const ACTION_KINDS = ['eat', 'forage', 'chop', 'deliver', 'share', 'build', 'rest', 'socialize', 'explore', 'wander', 'idle'] as const
 const STRUCTURE_KINDS = ['campfire', 'shelter'] as const
 const STRUCTURE_STAGES = ['planned', 'underConstruction', 'complete'] as const
-const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge'] as const
-const LIFE_KINDS = ['arrived', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died', 'prophet', 'blessed', 'answered'] as const
+const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge', 'illness'] as const
+const LIFE_KINDS = ['arrived', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died', 'prophet', 'blessed', 'answered', 'passedOver'] as const
 const PRAYER_KINDS = ['hunger', 'sickness', 'weariness', 'quarrel'] as const
 const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing'] as const
 const DOMAINS = ['harvest', 'healing', 'harmony'] as const
@@ -379,7 +396,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'domainChosen',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {
@@ -554,6 +571,8 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     // Faith (v15), blessings (v17)
     int(c.belief, `${p}.belief`, 0, 100)
     if (typeof c.blessed !== 'boolean') fail(`${p}.blessed`, 'boolean')
+    nullable(c.sickUntil, `${p}.sickUntil`, (v, q) => int(v, q, 0))
+    if (c.alive === false && c.sickUntil !== null) fail(`${p}.sickUntil`, 'null for the dead')
     nullable(c.lastPrayerTick, `${p}.lastPrayerTick`, (v, lp) => int(v, lp, 0, d.tick as number))
     // Life log (v14)
     const life = arr(c.life, `${p}.life`)
@@ -723,6 +742,7 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     const t = int(pr.tick, `${p}.tick`, 0, d.tick as number)
     int(pr.expiresTick, `${p}.expiresTick`, t)
     if (pr.otherId !== undefined) id(pr.otherId, `${p}.otherId`)
+    if (pr.rivalId !== undefined) int(pr.rivalId, `${p}.rivalId`, 1)
   })
   const acts = arr(spirit.acts, 'spirit.acts')
   if (acts.length > SPIRIT_ACTS_MAX) fail('spirit.acts', `at most ${SPIRIT_ACTS_MAX}`)
@@ -758,6 +778,13 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
   })
   nullable(spirit.domain, 'spirit.domain', (v, p) => oneOf(v, DOMAINS, p))
   nullable(spirit.domainTick, 'spirit.domainTick', (v, p) => int(v, p, 0, d.tick as number))
+  if ((spirit.domain === null) !== (spirit.domainTick === null)) fail('spirit.domainTick', 'set exactly when a nature is chosen')
+  const hardship = obj(d.hardship, 'hardship')
+  const hardshipRng = arr(hardship.rng, 'hardship.rng')
+  if (hardshipRng.length !== 4) fail('hardship.rng', '4 uint32 words')
+  hardshipRng.forEach((w, i) => int(w, `hardship.rng[${i}]`, 0, 0xffff_ffff))
+  int(hardship.winterLosses, 'hardship.winterLosses', 0)
+  int(hardship.mildWinters, 'hardship.mildWinters', 0)
 
   const activity = obj(d.activity, 'activity')
   for (const k of ['forageTrips', 'forageSteps', 'resurveys', 'birthsHeldByLand']) int(activity[k], `activity.${k}`, 0)

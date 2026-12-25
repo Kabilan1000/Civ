@@ -54,10 +54,12 @@ describe('v15 → v16: the tribe first, the prophet later', () => {
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit // what v16 changes
+    delete later.hardship
     for (const c of later.citizens) {
       delete c.belief
       delete c.lastPrayerTick
       delete c.blessed // v17
+      delete c.sickUntil // v18
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v15.continued.sha256').trim())
   })

@@ -211,6 +211,7 @@ describe('SimulationController', () => {
 
   it('casts omens for the player: refusals change nothing; an act changes the world and needs saving', () => {
     const { ctrl } = make()
+    ctrl.state.spirit.faith = 0
     ctrl.markSaved()
     const before = serialize(ctrl.state)
     const refused = ctrl.castOmen('dream', { citizenId: ctrl.state.citizens[0]!.id })

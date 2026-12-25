@@ -9,7 +9,7 @@ import {
   STARVING_HEALTH_LOSS,
   TICKS_PER_DAY,
 } from '../constants.ts'
-import { createWorld, step } from '../world.ts'
+import { createWorld, DEFAULT_SIM_RULES, step, stepWithRules } from '../world.ts'
 import { activityOf, updateNeeds } from './needs.ts'
 import { setPath } from './movement.ts'
 
@@ -97,14 +97,14 @@ describe('needs', () => {
     }
   })
 
-  it('is balanced for a 240-tick day: nobody starves or collapses over a week', () => {
+  it('is balanced for a 240-tick day: nobody starves or collapses over a week (without illness)', () => {
     for (let i = 0; i < 12; i++) {
       const s = createWorld({ seed: `balance-${i}` })
       let minSatiety = 100
       let minEnergy = 100
       let minHealth = 100
       for (let t = 0; t < TICKS_PER_DAY * 7; t++) {
-        step(s)
+        stepWithRules(s, { ...DEFAULT_SIM_RULES, hardship: false })
         for (const c of s.citizens) {
           minSatiety = Math.min(minSatiety, c.needs.satiety)
           minEnergy = Math.min(minEnergy, c.needs.energy)

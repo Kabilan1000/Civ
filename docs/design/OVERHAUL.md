@@ -159,7 +159,12 @@ a plain "why" line for every person (schema v16). Then tribe goals
 (schema v17): twelve milestones in four ages unlock omens and grant faith;
 the spirit chooses a nature (Harvest, Healing, Harmony) that halves its
 omens' cost; blessings strengthen a person and pass to their children.
-*Next:* the guided tutorial, then the chronicle.
+Then, after a cold playtest and a design review by
+separate agents ("every prayer is a quarrel", "faith piles up with nothing
+to buy", "nothing dies"), schema v18: hard times (illness, dormant winters,
+a bumper autumn; children never quarrel), the faith vessel, dilemma prayers,
+petitions that wait 18 hours, goals reworked around them with hints, and a
+guided start. *Next:* the chronicle.
 *Done:* belief, faith, prayers, five omens, the prophet, open stories, the
 opening, prayer halos and prayer cards (schema v15). *Next:* the chronicle.
 - **Opening:** the one-screen frame (§2a.4) when a new world begins.

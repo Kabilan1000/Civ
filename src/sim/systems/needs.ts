@@ -18,6 +18,8 @@ import {
   HEALTH_RECOVERY_MIN_ENERGY,
   HEALTH_RECOVERY_MIN_SATIETY,
   HEALTH_RESILIENCE_FACTOR,
+  ILLNESS_HEALTH_PER_DAY,
+  TICKS_PER_DAY,
   SATIETY_DECAY,
   SOCIAL_DECAY,
   STARVING_HEALTH_LOSS,
@@ -56,10 +58,16 @@ export function updateNeeds(state: WorldState): void {
     let dh = 0
     if (n.satiety <= 0) dh -= STARVING_HEALTH_LOSS * toughness
     if (n.energy <= 0) dh -= EXHAUSTED_HEALTH_LOSS * toughness
+    const ill = c.sickUntil !== null // schema v18 (systems/illness.ts)
+    if (ill) {
+      const activity = activityOf(c, state)
+      const rest = activity === 'resting' || activity === 'restingHome' ? 2 : 1
+      dh -= (ILLNESS_HEALTH_PER_DAY / TICKS_PER_DAY / rest) * toughness
+    }
     if (dh === 0 && n.satiety >= HEALTH_RECOVERY_MIN_SATIETY && n.energy >= HEALTH_RECOVERY_MIN_ENERGY) {
       dh = HEALTH_RECOVERY
     }
     n.health = clampNeed(n.health + dh)
-    if (n.health <= 0) killCitizen(state, c, n.satiety <= 0 ? 'starvation' : 'exhaustion')
+    if (n.health <= 0) killCitizen(state, c, n.satiety <= 0 ? 'starvation' : ill ? 'illness' : 'exhaustion')
   }
 }

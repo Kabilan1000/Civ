@@ -1,5 +1,5 @@
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { BELIEF_PER_FAITH, DOMAIN_OMENS, omenBlocked, omenCost, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
+import { isChild, BELIEF_PER_FAITH, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
 import { answersFor, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
 import { PRAYER_TEXT } from '../format/text.ts'
 import { CitizenLink } from './CitizenLink.tsx'
@@ -51,13 +51,22 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
   void snapshot.tick // re-read the world on every published snapshot
   const s = state.spirit
   const living = state.citizens.filter((c) => c.alive)
-  const nextDawn = Math.floor((s.faithCarry + living.reduce((n, c) => n + c.belief, 0)) / BELIEF_PER_FAITH)
+  const beliefSum = living.reduce((n, c) => n + c.belief, 0)
+  const nextDawn = Math.floor((s.faithCarry + beliefSum) / BELIEF_PER_FAITH)
+  // Below one point a day: when the next point comes (belief builds faith over several dawns).
+  const daysToNext = nextDawn > 0 || beliefSum === 0 ? 0 : Math.ceil((BELIEF_PER_FAITH - s.faithCarry) / beliefSum)
   const average = living.length ? Math.round(living.reduce((n, c) => n + c.belief, 0) / living.length) : 0
   const prophet = s.prophetId === null ? undefined : state.citizens.find((c) => c.id === s.prophetId && c.alive)
-  const devout = living.reduce<(typeof living)[number] | null>((best, c) => (!best || c.belief > best.belief ? c : best), null)
+  // Who is closest to becoming prophet: as at dawn, children can't be chosen.
+  const devout = living.filter((c) => !isChild(state, c)).reduce<(typeof living)[number] | null>((best, c) => (!best || c.belief > best.belief ? c : best), null)
   const selected = selectedId === null ? undefined : state.citizens.find((c) => c.id === selectedId && c.alive)
   const petition = s.prayers.find((p) => p.scope === 'tribe')
-  const request = s.prayers.find((p) => p.scope === 'person')
+  const requests = s.prayers.filter((p) => p.scope === 'person')
+  const dilemma = requests.length === 2 && requests[0]!.rivalId === requests[1]!.id
+  const cap = vesselCap(state)
+  const full = s.faith + nextDawn > cap
+  const season = seasonAt(state.tick)
+  const nameOf = (id: number) => state.citizens.find((c) => c.id === id)?.name ?? 'someone'
   const last = s.acts.at(-1)
   const recent = last && state.tick - last.tick <= 2 * TICKS_PER_DAY ? last : undefined
   const unlock = nextUnlock(state)
@@ -74,13 +83,16 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
       <div className="panel-title-row">
         <h2>The Spirit</h2>
         <span className="faith num" title={`Faith comes each dawn from everyone's belief (one point per ${BELIEF_PER_FAITH}). ${s.faithEarned} earned so far.`}>
-          <span className="faith-value">{s.faith}</span> faith <span className="muted small">· +{nextDawn} at dawn</span>
+          <span className="faith-value">{s.faith}</span>
+          <span className="muted small">/{cap}</span> faith <span className="muted small">· {nextDawn > 0 ? `+${nextDawn} at dawn` : `+1 in ${daysToNext} day${daysToNext === 1 ? '' : 's'}`}</span>
         </span>
       </div>
+      {full && <p className="small vessel-full">Your vessel is full: faith beyond {cap} is lost at dawn. Spend it — or let it go.</p>}
+      {season === 'winter' && <p className="small winter-note">Winter: the bushes lie dormant until spring. Only Rain wakes them.</p>}
 
       <div className="tribe-faith" title="The average belief of your people. Answering their prayers raises it; ignoring them lets it fade.">
         <div className="tribe-faith-row small">
-          <span>Tribe's faith</span>
+          <span>Tribe's belief</span>
           <span className="num">{average}/100</span>
         </div>
         <div className="meter-track">
@@ -112,19 +124,32 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
           <p className="small">{petitionText(state, petition).stakes}</p>
           <Offer state={state} p={petition} cast={cast} />
         </div>
-      ) : (
+      ) : requests.length === 0 ? (
         <p className="empty">The tribe is not praying. They will, when hardship comes: sickness, hunger or quarrels.</p>
-      )}
+      ) : null}
 
-      {request && prophet && (
-        <div className="petition request">
+      {requests.length > 0 && prophet && (
+        <div className={`petition request${dilemma ? ' dilemma' : ''}`}>
           <div className="petition-head">
             <strong>
-              {prophet.name} brings you {state.citizens.find((c) => c.id === request.citizenId)?.name ?? 'someone'}'s prayer {PRAYER_TEXT[request.kind]}
+              {dilemma
+                ? `${prophet.name} brings two prayers — you can answer only one`
+                : `${prophet.name} brings you ${nameOf(requests[0]!.citizenId)}'s prayer ${PRAYER_TEXT[requests[0]!.kind]}`}
             </strong>
-            <span className="muted small">fades in {timeLeft(request.expiresTick - state.tick)}</span>
+            <span className="muted small">fades in {timeLeft(requests[0]!.expiresTick - state.tick)}</span>
           </div>
-          <Offer state={state} p={request} cast={cast} />
+          {dilemma && <p className="small">The one you pass over will feel it: their belief falls, and they resent the one you chose.</p>}
+          {requests.map((r) => (
+            <div key={r.id} className="dilemma-side">
+              {dilemma && (
+                <p className="small">
+                  <CitizenLink id={r.citizenId} name={nameOf(r.citizenId)} onSelect={onSelect} /> prays {PRAYER_TEXT[r.kind]}
+                  {r.otherId !== undefined && <> (with {nameOf(r.otherId)})</>}.
+                </p>
+              )}
+              <Offer state={state} p={r} cast={cast} />
+            </div>
+          ))}
         </div>
       )}
 

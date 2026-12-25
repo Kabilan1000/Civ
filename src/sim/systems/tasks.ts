@@ -198,7 +198,8 @@ function survey(state: WorldState, c: Citizen): void {
   endTask(state, c)
 }
 
-export function advanceTasks(state: WorldState): void {
+/** gentleChildren (schema v18 rules, on in the game): children never quarrel — a would-be argument is a chat. */
+export function advanceTasks(state: WorldState, opts: { gentleChildren: boolean } = { gentleChildren: true }): void {
   for (const c of state.citizens) {
     const task = c.task
     if (!c.alive || task === null) continue
@@ -232,7 +233,7 @@ export function advanceTasks(state: WorldState): void {
         construct(state, c)
         break
       case 'talk':
-        talk(state, c, endTask)
+        talk(state, c, endTask, opts.gentleChildren)
         break
       case 'listen':
         listen(state, c, endTask)

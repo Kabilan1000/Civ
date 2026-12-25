@@ -44,6 +44,9 @@ describe('v16 → v17: goals arrive; nothing already earned is taken away', () =
     const w = deserialize(json)
     stepN(w, TICKS_PER_DAY - (w.tick % TICKS_PER_DAY))
     expect(w.spirit.goals.map((g) => g.id).slice(0, 3)).toEqual(['firstAnswer', 'prophet', 'firstBirth'])
+    // Rain was already unlocked by faith: the prophet goal grants faith instead, and says so.
+    const prophet = w.events.find((e) => e.kind === 'goalReached' && e.data?.goal === 'prophet')!
+    expect(prophet.data).toEqual({ goal: 'prophet', faith: 10 })
   })
 
   it('villagers continue for a world year exactly as the previous preview did (faith rule off)', () => {
@@ -52,10 +55,12 @@ describe('v16 → v17: goals arrive; nothing already earned is taken away', () =
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit
+    delete later.hardship
     for (const c of later.citizens) {
       delete c.belief
       delete c.lastPrayerTick
       delete c.blessed
+      delete c.sickUntil
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v16.continued.sha256').trim())
   })
@@ -78,6 +83,8 @@ describe('v16 → v17: goals arrive; nothing already earned is taken away', () =
     expect(bad((d) => (d.spirit.goals = [{ id: 'conquest', tick: 0 }]))).toThrow(SaveError)
     expect(bad((d) => (d.spirit.goals = [{ id: 'prophet', tick: 0 }, { id: 'prophet', tick: 0 }]))).toThrow(SaveError)
     expect(bad((d) => (d.spirit.domain = 'war'))).toThrow(SaveError)
+    expect(bad((d) => (d.spirit.domain = 'harvest'))).toThrow(SaveError) // without domainTick
+    expect(bad((d) => (d.spirit.domainTick = 0))).toThrow(SaveError) // without a domain
     expect(bad((d) => (d.citizens[0].blessed = 'yes'))).toThrow(SaveError)
   })
 })

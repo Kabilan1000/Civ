@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { behaviourProjection } from '../__tests__/fingerprint.ts'
 import { conservationTotals } from '../__tests__/invariants.ts'
-import { NO_FAITH, withoutStories } from '../__tests__/withoutStories.ts'
+import { FAITH_ONLY, NO_FAITH, withoutStories } from '../__tests__/withoutStories.ts'
 import {
   ANSWERED_BELIEF,
   BELIEF_BASELINE,
   FOUNDER_BELIEF,
   PETITION_COOLDOWN_DAYS,
+  PASSED_OVER_AFFINITY,
+  PASSED_OVER_BELIEF,
+  RELAY_COOLDOWN_DAYS,
+  PETITION_MIN_OPEN_TICKS,
+  BELIEF_PER_FAITH,
   TRIBE_ANSWERED_BELIEF,
   TRIBE_FADED_BELIEF,
   OMENS,
@@ -41,7 +46,7 @@ describe('faith changes nothing villagers do until the player acts', () => {
     const on = createWorld({ seed: 'faith-parity' })
     const off = createWorld({ seed: 'faith-parity' })
     for (let t = 0; t < 60 * DAY; t++) {
-      step(on)
+      stepWithRules(on, FAITH_ONLY) // hard times off on both: they do change lives, by design
       stepWithRules(off, NO_FAITH)
       if (t === 10 * DAY) {
         // Before the event cap fills, the feeds match exactly once faith's own events are set aside.
@@ -67,7 +72,7 @@ describe('belief and faith', () => {
     expect(child).toBeDefined()
   })
 
-  it('faith at dawn is the summed belief of the living, one point per 100, the rest carried', () => {
+  it('faith at dawn is the summed belief of the living, one point per BELIEF_PER_FAITH, the rest carried', () => {
     const s = createWorld({ seed: 'faith-income' })
     stepN(s, DAY - 1) // the tick before dawn
     const before = { ...s.spirit }
@@ -76,9 +81,9 @@ describe('belief and faith', () => {
     s.tick++ // the dawn itself, spirit system only
     updateSpirit(s)
     const total = before.faithCarry + sum
-    expect(s.spirit.faith - before.faith).toBe(Math.floor(total / 100))
-    expect(s.spirit.faithCarry).toBe(total % 100)
-    expect(s.spirit.faithEarned - before.faithEarned).toBe(Math.floor(total / 100))
+    expect(s.spirit.faith - before.faith).toBe(Math.floor(total / BELIEF_PER_FAITH))
+    expect(s.spirit.faithCarry).toBe(total % BELIEF_PER_FAITH)
+    expect(s.spirit.faithEarned - before.faithEarned).toBe(Math.floor(total / BELIEF_PER_FAITH))
   })
 })
 
@@ -94,12 +99,15 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     updateSpirit(s)
     expect(s.spirit.prayers.map((p) => [p.scope, p.kind, p.citizenId, p.count])).toEqual([['tribe', 'sickness', a!.id, 1]])
     expect(s.events.filter((e) => e.kind === 'prayed')).toHaveLength(1) // no personal prayers without a prophet
-    a!.needs.health = 90 // healed by other means: the petition closes quietly…
+    a!.needs.health = 90 // healed by other means: the petition stays a while, so no one misses it…
     s.tick = 48
+    updateSpirit(s)
+    expect(s.spirit.prayers).toHaveLength(1)
+    s.tick = 24 + Math.ceil(PETITION_MIN_OPEN_TICKS / 24) * 24 // …then closes quietly (prayers are tended hourly)
     updateSpirit(s)
     expect(s.spirit.prayers).toEqual([])
     expect(s.spirit.counters.faded).toBe(0)
-    s.tick = 72 // …and the hunger petition waits out the cooldown
+    s.tick = 48 + Math.ceil(PETITION_MIN_OPEN_TICKS / 24) * 24 // …and the hunger petition waits out the cooldown
     updateSpirit(s)
     expect(s.spirit.prayers).toEqual([])
     s.tick = 24 + PETITION_COOLDOWN_DAYS * DAY
@@ -137,7 +145,7 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     expect(s.citizens.map((c) => c.belief)).toEqual(beliefs.map((b) => Math.min(100, b + TRIBE_ANSWERED_BELIEF)))
   })
 
-  it('with a prophet, one personal prayer at a time is relayed — never the tribe’s own need again', () => {
+  it('with a prophet, personal prayers are relayed — two at once make a dilemma — never the tribe’s own need again', () => {
     const s = createWorld({ seed: 'relay' })
     const prophet = s.citizens[0]!
     s.spirit.prophetId = prophet.id
@@ -151,8 +159,36 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     expect(s.spirit.prayers.map((p) => [p.scope, p.kind, p.citizenId])).toEqual([
       ['tribe', 'hunger', c!.id],
       ['person', 'weariness', a!.id],
+      ['person', 'weariness', b!.id],
     ])
-    expect(s.events.find((e) => e.kind === 'prayed' && e.data?.scope === 'person')?.data?.prophet).toBe(prophet.id)
+    const [, pa, pb] = s.spirit.prayers
+    expect([pa!.rivalId, pb!.rivalId]).toEqual([pb!.id, pa!.id])
+    expect(s.events.find((e) => e.kind === 'prayed' && e.data?.scope === 'person')?.data).toMatchObject({ prophet: prophet.id, dilemma: 1 })
+    // No new relay while the pair is open.
+    s.tick = 24 + RELAY_COOLDOWN_DAYS * DAY
+    updateSpirit(s)
+    expect(s.spirit.prayers.filter((p) => p.scope === 'person')).toHaveLength(2)
+  })
+
+  it('answering one prayer of a dilemma passes the other over: less belief, a grudge, a line in their story', () => {
+    const s = blessed('dilemma')
+    s.spirit.prayers = []
+    const prophet = s.citizens[0]!
+    s.spirit.prophetId = prophet.id
+    prophet.belief = 100 // never misreads
+    const [, a, b] = s.citizens as Citizen[]
+    a!.needs.energy = 5
+    b!.needs.energy = 8
+    b!.relationships[String(a!.id)] = { affinity: 20, familiarity: 30 } as never
+    s.tick += 24 - (s.tick % 24)
+    updateSpirit(s)
+    const beliefB = b!.belief
+    expect(castOmen(s, 'dream', { citizenId: a!.id }).ok).toBe(true)
+    expect(s.spirit.prayers.filter((p) => p.scope === 'person')).toEqual([])
+    expect(b!.belief).toBe(Math.max(0, beliefB - PASSED_OVER_BELIEF))
+    expect(b!.relationships[String(a!.id)]!.affinity).toBe(20 - PASSED_OVER_AFFINITY)
+    expect(b!.life.at(-1)).toMatchObject({ kind: 'passedOver', otherIds: [a!.id] })
+    expect(castOmen(s, 'dream', { citizenId: b!.id }).ok && s.spirit.acts.at(-1)!.answered).toBe(0) // no longer a prayer to answer
   })
 })
 
@@ -173,9 +209,10 @@ describe('the prophet', () => {
 })
 
 describe('omens', () => {
-  it('are locked by faith earned and paid in faith; targets are checked', () => {
+  it('are locked until a goal grants them and paid in faith; targets are checked', () => {
     const s = createWorld({ seed: 'omens-locked' })
     expect(omenBlocked(s, 'rain', {})).toMatch(/not unlocked yet/)
+    s.spirit.faith = 1
     expect(omenBlocked(s, 'dream', { citizenId: s.citizens[0]!.id })).toMatch(/needs 2 faith/)
     const b = blessed()
     b.citizens[0]!.memories = [] // nobody to make peace with
@@ -201,7 +238,7 @@ describe('omens', () => {
     const r = castOmen(s, 'dream', { citizenId: c.id })
     expect(r.ok && !r.act.misread).toBe(true)
     expect(c.needs.energy).toBe(35)
-    expect(s.spirit.faith).toBe(100 - OMENS.dream.cost)
+    expect(s.spirit.faith).toBe(100 - OMENS.dream.cost + 5) // + the first-answer goal's reward
     expect(s.spirit.prayers.some((p) => p.scope === 'person')).toBe(false)
     expect(r.ok && r.act.effect).toEqual({ energyFrom: 5, energyTo: 35 })
     expect(c.belief).toBe(Math.min(100, before + 5 + ANSWERED_BELIEF))
@@ -212,6 +249,7 @@ describe('omens', () => {
 
   it('plenty refills nearby bearing bushes as recorded regrowth: conservation holds', () => {
     const s = blessed('plenty')
+    for (const r of s.map.resources) if (r?.kind === 'berries') r.amount = 0 // picked bare (before the totals are taken)
     const start = conservationTotals(s)
     const c = s.citizens[0]!
     const v = s.map.version
@@ -321,5 +359,13 @@ describe('calm reconciles the pair a prayer names', () => {
     expect(a!.relationships[String(b!.id)]!.affinity).toBe(-5)
     expect(a!.relationships[String(c!.id)]!.affinity).toBe(-30) // untouched
     expect(omenBlocked(s, 'calm', { citizenId: b!.id, otherId: c!.id })).toBe('they have not quarrelled')
+  })
+})
+
+describe('plenty on full bushes', () => {
+  it('is refused before it costs anything', () => {
+    const s = blessed('plenty-full')
+    for (const r of s.map.resources) if (r) r.amount = r.max
+    expect(omenBlocked(s, 'plenty', { citizenId: s.citizens[0]!.id })).toMatch(/already full|no fruiting bushes/)
   })
 })

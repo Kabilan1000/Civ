@@ -25,7 +25,7 @@ export const FIRST_STEPS: readonly Step[] = [
 /** Steps the world itself shows are done (the rest are recorded when the player does them). */
 export function stepsShownByWorld(state: WorldState): StepId[] {
   const out: StepId[] = []
-  if (state.spirit.counters.omens > 0) out.push('answer')
+  if (state.spirit.counters.answered > 0) out.push('answer')
   if (state.spirit.prophetId !== null) out.push('prophet')
   return out
 }

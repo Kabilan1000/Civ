@@ -1,6 +1,6 @@
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
 import { AGES, currentAge, GOALS } from '../../sim/index.ts'
-import { OMEN_INFO } from '../format/faith.ts'
+import { GOAL_HINTS, rewardText } from '../format/goals.ts'
 
 // Tribe goals (schema v17): the milestones of the current age, with real
 // progress and what each unlocks. Reaching them is how the spirit grows.
@@ -39,7 +39,8 @@ export function TribeGoals({ controller, snapshot }: { controller: SimulationCon
             <span>
               {g.title}
               {need > 1 && !isDone && <span className="muted small num"> · {Math.min(have, need)}/{need}</span>}
-              <span className="goal-reward"> · {g.reward.unlock ? `unlocks ${OMEN_INFO[g.reward.unlock].name}` : `+${g.reward.faith} faith`}</span>
+              <span className="goal-reward"> · {rewardText(g.reward)}</span>
+              {!isDone && <span className="goal-hint">{GOAL_HINTS[g.id]}</span>}
               {need > 1 && !isDone && (
                 <span className="goal-progress">
                   <span style={{ width: `${pct}%` }} />

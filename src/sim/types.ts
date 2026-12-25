@@ -191,6 +191,8 @@ export interface Citizen {
   lastPrayerTick: number | null
   /** Schema v17: blessed by the spirit — or born to a blessed parent. */
   blessed: boolean
+  /** Schema v18: ill until this tick (health falls meanwhile), or null when well. */
+  sickUntil: number | null
 }
 
 /** What a person prays for: each kind comes from a real, current need (systems/spirit.ts). */
@@ -209,6 +211,8 @@ export interface Prayer {
   expiresTick: number
   /** For a quarrel: the person they argued with. */
   otherId?: number
+  /** Schema v18: a dilemma — the other prayer the prophet brought with this one. Only one of the two can be answered. */
+  rivalId?: number
 }
 
 /** The spirit's acts (O2). Each is a recorded player input. */
@@ -223,14 +227,25 @@ export type GoalId =
   | 'prophet'
   | 'firstBirth'
   | 'homes'
+  | 'healed'
+  | 'winter'
   | 'grow16'
-  | 'devotion'
   | 'cameOfAge'
+  | 'devotion'
   | 'grow24'
-  | 'succession'
   | 'bornBlessed'
-  | 'grow40'
+  | 'thirdGeneration'
+  | 'grow32'
   | 'faithful'
+
+/** Hard times (schema v18): illness and lean winters. Its own random stream. */
+export interface HardshipState {
+  rng: RngState
+  /** Deaths from hunger, exhaustion or illness since the current/last winter began. */
+  winterLosses: number
+  /** Winters the whole tribe came through without such a death. */
+  mildWinters: number
+}
 
 export interface SpiritAct {
   tick: number
@@ -290,6 +305,7 @@ export type LifeEntryKind =
   | 'prophet'
   | 'blessed'
   | 'answered'
+  | 'passedOver'
 
 /** One entry of a life log: copied from a recorded event when it happened. */
 export interface LifeEntry {
@@ -300,7 +316,7 @@ export interface LifeEntry {
   data?: Record<string, number | string>
 }
 
-export type DeathCause = 'starvation' | 'exhaustion' | 'oldAge'
+export type DeathCause = 'starvation' | 'exhaustion' | 'oldAge' | 'illness'
 
 /** A citizen who died long ago, compacted (Population V1). */
 export interface PersonRecord {
@@ -401,6 +417,9 @@ export type SimEventKind =
   | 'prophetChosen'
   | 'goalReached'
   | 'domainChosen'
+  | 'fellIll'
+  | 'recovered'
+  | 'passedOver'
 
 export interface SimEvent {
   id: number
@@ -605,6 +624,8 @@ export interface WorldState {
   activity: ActivityCounters
   /** The island's spirit (schema v15, O2 Faith). */
   spirit: SpiritState
+  /** Schema v18. */
+  hardship: HardshipState
   /** Oldest first; capped at MAX_EVENTS. */
   events: SimEvent[]
   ecology: EcologyState

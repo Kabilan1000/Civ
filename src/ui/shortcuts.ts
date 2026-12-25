@@ -4,7 +4,8 @@
 //   F      follow the selected citizen (or stop following)
 // Shortcuts never fire while typing in a text field, with a modifier key held
 // (browser/OS shortcuts keep working), or — for Space — while a button, link
-// or other control has focus (Space activates that control instead).
+// or other control has keyboard focus (Space activates that control instead;
+// a control only clicked with the mouse doesn't keep Space from pausing).
 
 export type ShortcutAction = 'togglePause' | 'speed1' | 'speed3' | 'speed10' | 'speed100' | 'deselect' | 'follow'
 
@@ -20,6 +21,8 @@ export interface KeyInfo {
   targetRole?: string | null
   /** A modal dialog is open (Escape belongs to it). */
   dialogOpen?: boolean
+  /** The focused control shows keyboard focus (:focus-visible). A button merely clicked with the mouse does not. */
+  targetFocusVisible?: boolean
 }
 
 const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
@@ -33,7 +36,8 @@ export function shortcutFor(k: KeyInfo): ShortcutAction | null {
   if (k.dialogOpen) return null
   if (k.key === ' ' || k.key === 'Spacebar') {
     const onControl = (k.targetTag && CONTROL_TAGS.has(k.targetTag)) || (k.targetRole && CONTROL_ROLES.has(k.targetRole))
-    return onControl ? null : 'togglePause'
+    // Space presses a control reached by keyboard; after a mouse click it still pauses (a playtest: "Space didn't pause").
+    return onControl && k.targetFocusVisible !== false ? null : 'togglePause'
   }
   if (k.key === '1') return 'speed1'
   if (k.key === '2') return 'speed3'

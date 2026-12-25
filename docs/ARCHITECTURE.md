@@ -131,10 +131,21 @@ Each tick runs systems in a fixed order:
 8. **stats** — sample civilization metrics (every 24 ticks) for the dashboard.
 
 Implemented so far (social and exploration run inside decide/act):
-`time → needs (incl. health, death) → ecology → life cycle (dawn) →
-construction → decide → act → history` (`systems/time.ts`, `needs.ts`, `death.ts`,
-`ecology.ts` (M10b, replaced `resources.ts`), `construction.ts`, `decide.ts`, `tasks.ts`). The other systems slot into the
+`time → illness (rules.hardship) → needs (incl. health, death) → ecology →
+life cycle (dawn) → construction → decide → act → observation → spirit (rules.faith)
+→ history` (`systems/time.ts`, `illness.ts`, `needs.ts`, `death.ts`,
+`ecology.ts` (M10b, replaced `resources.ts`), `construction.ts`, `decide.ts`, `tasks.ts`,
+`observation.ts`, `spirit.ts` + `goals.ts`). The other systems slot into the
 positions above as their milestones land.
+
+Hard times (schema v18): `systems/illness.ts` draws only from
+`state.hardship.rng` (illness at dawn, more in winter; contagion between
+housemates); berries lie dormant in winter and bear more in autumn
+(`EcologyRules.seasons`); children never quarrel (`advanceTasks` option). All
+are switched off by `NO_FAITH`-style rules so older saves replay exactly.
+The spirit holds at most `vesselCap(state)` faith (excess lost at dawn);
+the prophet may bring two prayers at once (a dilemma: answering one passes
+the other over).
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

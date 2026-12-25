@@ -10,7 +10,11 @@ import { DEFAULT_SIM_RULES } from '../world.ts'
 
 /** Keys v14 adds to 'died' event data (the village that day, for "Why?"). */
 /** Rules for replaying a world as code from before the faith rule (v15) would. */
-export const NO_FAITH = { ...DEFAULT_SIM_RULES, faith: false }
+/** Faith and hard times off: villagers live exactly as before both existed. */
+export const NO_FAITH = { ...DEFAULT_SIM_RULES, ecology: { ...DEFAULT_SIM_RULES.ecology, seasons: false }, faith: false, hardship: false }
+
+/** Faith on, hard times off: proves faith alone changes nothing villagers do. */
+export const FAITH_ONLY = { ...NO_FAITH, faith: true }
 
 export const DEATH_CONTEXT_KEYS = ['food', 'living', 'bearing', 'satiety', 'energy']
 
@@ -23,8 +27,10 @@ export function withoutStories<T extends Json>(world: T): T {
     delete c.belief
     delete c.lastPrayerTick
     delete c.blessed // v17
+    delete c.sickUntil // v18
   }
   delete w.spirit
+  delete w.hardship // v18
   for (const e of w.events ?? []) if (e.kind === 'died' && e.data) for (const k of DEATH_CONTEXT_KEYS) delete e.data[k]
   return w as T
 }

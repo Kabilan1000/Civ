@@ -24,8 +24,8 @@ import { planShelter } from './construction.ts'
 import { DEFAULT_ECOLOGY_RULES, updateEcology, type EcologyRules } from './ecology.ts'
 import { advanceTasks } from './tasks.ts'
 
-const ON: EcologyRules = { senescence: true, reproduction: false } // lifecycle tests: no seeds unless asked
-const OFF: EcologyRules = { senescence: false, reproduction: false }
+const ON: EcologyRules = { senescence: true, reproduction: false, seasons: false } // lifecycle tests: no seeds unless asked
+const OFF: EcologyRules = { senescence: false, reproduction: false, seasons: false }
 const dawn = (day: number) => (day - 1) * TICKS_PER_DAY // first tick of day `day`
 
 /** A one-plant world: `rows` is a single sandbox row; the plant sits on tile 0. */
@@ -55,7 +55,7 @@ describe('lifecycle tables', () => {
     expect(PLANT_STAGE_MAX.berries.mature).toBe(BERRY_MAX)
     expect(PLANT_STAGE_MAX.wood.mature).toBe(TREE_WOOD_MAX)
     expect(PLANT_SENESCENCE_ENABLED).toBe(true)
-    expect(DEFAULT_ECOLOGY_RULES).toEqual({ senescence: true, reproduction: true })
+    expect(DEFAULT_ECOLOGY_RULES).toEqual({ senescence: true, reproduction: true, seasons: true })
   })
 
   it('stageForAge: bush with a 40-day life (old at day 32)', () => {
@@ -265,7 +265,7 @@ describe('whole simulation with senescence on (the M10c configuration, minus rep
       for (let t = 0; t < 60 * TICKS_PER_DAY; t++) {
         const deadBefore = s.map.resources.reduce((n, r) => n + (r?.stage === 'dead' ? r.amount : 0), 0)
         const rotBefore = s.ledger.woodDecayed
-        stepWithRules(s, { ecology: ON, population: true, resurvey: true, faith: true })
+        stepWithRules(s, { ecology: ON, population: true, resurvey: true, faith: true, hardship: true })
         expect(conservationTotals(s)).toEqual(start)
         const violations = plantViolations(s, true)
         expect(violations, `tick ${s.tick}`).toEqual([])
@@ -289,7 +289,7 @@ describe('whole simulation with senescence on (the M10c configuration, minus rep
 
 // ── M10c: reproduction, habitat, clearing, recovery ──────────────────────────
 
-const FULL: EcologyRules = { senescence: true, reproduction: true }
+const FULL: EcologyRules = { senescence: true, reproduction: true, seasons: false }
 const GRASS = (w: number, h: number) => Array.from({ length: h }, () => '.'.repeat(w))
 
 /** A grass field with the campfire in a far corner (its clearing covers only that corner). */
@@ -413,7 +413,7 @@ describe('seed dispersal and germination', () => {
       const s = field()
       s.ecology.rng = [k + 1, 7, 99, 1234]
       putBush(s, 7, 7, { stage: 'old', max: 4, amount: 4, bornTick: dawn(1) - 39 * TICKS_PER_DAY, lifespanDays: 40 })
-      ecologyAt(s, dawn(2), { senescence: true, reproduction: true })
+      ecologyAt(s, dawn(2), { senescence: true, reproduction: true, seasons: false })
       sprouts += s.ecology.counters.fallenFruitSprouts
       expect(s.map.resources[at(s, 7, 7)] === null || s.map.resources[at(s, 7, 7)]!.stage === 'seedling').toBe(true)
       const t = field()

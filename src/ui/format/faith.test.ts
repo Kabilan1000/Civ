@@ -16,6 +16,7 @@ describe('faith presentation', () => {
     expect(answerFor(s, prayer(s, 'sickness'))).toMatchObject({ omen: 'healing', target: { citizenId: id }, blocked: null })
     expect(answerFor(s, prayer(s, 'weariness'))).toMatchObject({ omen: 'dream', target: { citizenId: id } })
     expect(answerFor(s, prayer(s, 'quarrel')).omen).toBe('calm')
+    for (const r of s.map.resources) if (r?.kind === 'berries') r.amount = 0 // picked bare
     expect(answerFor(s, prayer(s, 'hunger')).omen).toBe('plenty')
   })
 
@@ -40,7 +41,7 @@ describe('faith presentation', () => {
 
   it('shows the next omen a goal will unlock, and which goal', () => {
     const s = createWorld({ seed: 'faith-ui-unlock' })
-    expect(nextUnlock(s)).toEqual({ omen: 'healing', goal: "Answer the tribe's first prayer" })
+    expect(nextUnlock(s)).toEqual({ omen: 'rain', goal: 'Raise a prophet' })
     stepN(s, 2 * TICKS_PER_DAY)
     s.spirit.unlocked = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
     expect(nextUnlock(s)).toBeNull()
@@ -68,6 +69,7 @@ describe('plain words for petitions, offers and results', () => {
     c.needs.health = 20
     const r = castOmen(s, 'healing', { citizenId: c.id })
     expect(r.ok && resultText(s, r.act)).toBe(`${c.name} was healed: health 20 → 60. No one was praying for this, so belief barely changed.`)
+    for (const r of s.map.resources) if (r?.kind === 'berries') r.amount = 0 // picked bare
     const p = castOmen(s, 'plenty', { citizenId: c.id })
     expect(p.ok && resultText(s, p.act)).toMatch(/^(\d+ berries appeared on \d+ bushes around .+\.|The bushes around .+ were already full\.)/)
   })

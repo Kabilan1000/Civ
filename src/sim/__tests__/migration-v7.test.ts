@@ -33,7 +33,7 @@ describe('v6 → v7 migration of a real M10b save', () => {
   })
 
   it('keeps everything else as saved: citizens, map, structures, ledger, events, history', () => {
-    const ADDED = ['bornTick', 'parentIds', 'partnerId', 'childIds', 'lastChildTick', 'life', 'belief', 'lastPrayerTick', 'blessed'] // life: v14 (empty); belief, lastPrayerTick: v15
+    const ADDED = ['bornTick', 'parentIds', 'partnerId', 'childIds', 'lastChildTick', 'life', 'belief', 'lastPrayerTick', 'blessed', 'sickUntil'] // life: v14 (empty); belief, lastPrayerTick: v15
     const strip = (c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).filter(([k]) => !ADDED.includes(k)))
     expect(w.citizens.map((c) => strip(c as never))).toEqual(v6.citizens)
     // The v7 → v8 step re-ages plants (M10c); where they are and what they hold is unchanged.

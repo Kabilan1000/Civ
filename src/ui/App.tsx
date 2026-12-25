@@ -12,6 +12,8 @@ import { Modal } from './components/Modal.tsx'
 import { SpiritPanel } from './components/SpiritPanel.tsx'
 import { TribeGoals } from './components/TribeGoals.tsx'
 import { FirstSteps } from './components/FirstSteps.tsx'
+import { Coach } from './components/Coach.tsx'
+import type { TutorialStepId } from './format/tutorial.ts'
 import { stepsShownByWorld, type StepId } from './format/learning.ts'
 import { Inspector } from './components/Inspector.tsx'
 import { MapView } from './components/MapView.tsx'
@@ -31,6 +33,7 @@ const INTRO_KEY_JSON = INTRO_KEY // stored as '1' when seen
 const LEARNED_KEY = 'little-worlds:learned'
 const SIMPLE_KEY = 'little-worlds:simple-view'
 const GUIDE_HIDDEN_KEY = 'little-worlds:guide-hidden'
+const TUTORIAL_KEY = 'little-worlds:tutorial'
 
 /** Per-browser preferences: read and write JSON, never throwing (storage may be unavailable). */
 function readJson<T>(key: string, fallback: T): T {
@@ -89,7 +92,7 @@ export default function App() {
       return !v
     })
   }, [])
-  const [guide, setGuide] = useState(() => !readJson<boolean>(GUIDE_HIDDEN_KEY, false))
+  const [guide, setGuide] = useState(() => !readJson<boolean>(GUIDE_HIDDEN_KEY, false) && readJson<string | null>(TUTORIAL_KEY, null) === null)
   const hideGuide = useCallback(() => {
     setGuide(false)
     writeJson(GUIDE_HIDDEN_KEY, true)
@@ -133,6 +136,22 @@ export default function App() {
       /* preference only */
     }
   }, [])
+
+  // The guided start: chosen in the intro; its step is kept per browser until finished or skipped.
+  const [tutorial, setTutorial] = useState<TutorialStepId | null>(() => readJson<TutorialStepId | null>(TUTORIAL_KEY, null))
+  const tutorialTo = useCallback((id: TutorialStepId | null) => {
+    setTutorial(id)
+    writeJson(TUTORIAL_KEY, id)
+  }, [])
+  const startGuided = useCallback(() => {
+    closeIntro()
+    tutorialTo('meet')
+    setGuide(false) // the coach replaces the first-steps list meanwhile
+  }, [closeIntro, tutorialTo])
+  const endGuided = useCallback(() => {
+    tutorialTo(null)
+    setGuide(!readJson<boolean>(GUIDE_HIDDEN_KEY, false))
+  }, [tutorialTo])
 
   const [saves, setSaves] = useState<'save' | 'load' | null>(null)
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null)
@@ -185,6 +204,7 @@ export default function App() {
         targetEditable: target?.isContentEditable,
         targetRole: target?.getAttribute?.('role') ?? null,
         dialogOpen,
+        targetFocusVisible: target?.matches?.(':focus-visible') ?? true,
       })
       if (!action) return
       e.preventDefault()
@@ -213,6 +233,8 @@ export default function App() {
     }
   }, [controller, store, autosaver])
 
+  const inspector = <Inspector controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} onTab={(t) => t === 'story' && learn('story')} />
+
   return (
     <div className="app">
       <header className="topbar">
@@ -237,9 +259,11 @@ export default function App() {
         <aside className="sidebar">
           {guide && <FirstSteps learned={learned} simple={simple} onShowDetails={toggleSimple} onDismiss={hideGuide} />}
           <SpiritPanel controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} notify={notify} />
+          {/* The person you picked comes first (a playtest found the inspector below the fold). */}
+          {selectedId !== null && inspector}
           <TribeGoals controller={controller} snapshot={snapshot} />
           <Dashboard snapshot={snapshot} />
-          <Inspector controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} onTab={(t) => t === 'story' && learn('story')} />
+          {selectedId === null && inspector}
         </aside>
       </main>
 
@@ -272,12 +296,19 @@ export default function App() {
               <li>The most devoted will become your <strong>prophet</strong> — and may not always read your signs truly.</li>
             </ul>
             <div className="modal-actions">
-              <button type="button" className="btn primary-btn" onClick={closeIntro}>
-                Watch over them
+              <button type="button" className="btn" onClick={closeIntro}>
+                Just watch
+              </button>
+              <button type="button" className="btn primary-btn" onClick={startGuided} autoFocus>
+                Guided start
               </button>
             </div>
           </div>
         </Modal>
+      )}
+
+      {tutorial && !intro && (
+        <Coach controller={controller} snapshot={snapshot} selected={selectedId !== null} step={tutorial} onStep={tutorialTo} onEnd={endGuided} />
       )}
 
       {saves && (

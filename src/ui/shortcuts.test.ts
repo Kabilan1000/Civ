@@ -40,3 +40,10 @@ describe('keyboard shortcuts', () => {
     expect(shortcutFor({ key: 'f', ctrlKey: true })).toBeNull()
   })
 })
+
+describe('Space after a mouse click', () => {
+  it('pauses even though the clicked button still has focus; a keyboard-focused button keeps Space', () => {
+    expect(shortcutFor({ key: ' ', targetTag: 'BUTTON', targetFocusVisible: false })).toBe('togglePause')
+    expect(shortcutFor({ key: ' ', targetTag: 'BUTTON', targetFocusVisible: true })).toBeNull()
+  })
+})

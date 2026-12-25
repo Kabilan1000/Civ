@@ -173,7 +173,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
         if (d.kind === 'quarrel') return [`The tribe prays for peace: ${n} quarrels split the band, among them `, who(0), ' and ', who(1), '.']
         return [`The tribe prays ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
       }
-      const relay = d.prophet === undefined ? [] : [{ citizenId: Number(d.prophet), name: nameOf(Number(d.prophet)) }, ', your prophet, brings you ']
+      const relay = d.prophet === undefined ? [] : [{ citizenId: Number(d.prophet), name: nameOf(Number(d.prophet)) }, d.dilemma === 1 ? ', your prophet, brings you two prayers — you can answer only one. One is ' : ', your prophet, brings you ']
       if (d.kind === 'quarrel') return [...relay, who(0), relay.length ? "'s prayer for peace with " : ' prayed for peace with ', who(1), '.']
       return [...relay, who(0), relay.length ? `'s prayer ${PRAYER_TEXT[String(d.kind)] ?? ''}.` : ` prayed ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
     }
@@ -200,6 +200,12 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}`]
     case 'domainChosen':
       return [`The spirit chose its nature: ${DOMAIN_TEXT[String(d.domain)] ?? String(d.domain)}.`]
+    case 'passedOver':
+      return ['The spirit answered ', who(1), ' and passed ', who(0), ' over. They feel it.']
+    case 'fellIll':
+      return e.citizenIds.length > 1 ? [who(0), ' caught the illness from ', who(1), '.'] : [who(0), ' fell ill.']
+    case 'recovered':
+      return [who(0), ' recovered from their illness.']
   }
 }
 

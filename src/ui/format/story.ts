@@ -28,7 +28,7 @@ export interface LifeStory {
 }
 
 const ROLE = { forager: 'foraging', builder: 'building', explorer: 'exploring' } as const
-const CAUSE = { starvation: 'starvation', exhaustion: 'exhaustion', oldAge: 'old age' } as const
+const CAUSE = { starvation: 'starvation', exhaustion: 'exhaustion', oldAge: 'old age', illness: 'illness' } as const
 const LOST = { partner: 'their partner', parent: 'a parent', child: 'a child' } as const
 
 function person(state: WorldState, id: number): StoryPart {
@@ -81,6 +81,8 @@ function entryLine(state: WorldState, c: Citizen, e: LifeEntry): StoryLine | nul
       const omen = OMEN_TEXT[String(e.data?.omen)] ?? 'an omen'
       return line(e, [e.data?.misread === 1 ? `The spirit sent ${omen} upon them, but the prophet misread the sign.` : `The spirit sent ${omen} upon them.`], 'joy')
     }
+    case 'passedOver':
+      return line(e, ['Prayed, but the spirit answered ', o(0), ' instead.'], 'sorrow')
     case 'answered': {
       const asked = PRAYER_TEXT[String(e.data?.kind)] ?? ''
       const omen = OMEN_TEXT[String(e.data?.omen)] ?? 'an omen'
@@ -107,6 +109,8 @@ function whyLines(state: WorldState, c: Citizen): string[] {
     out.push('Starvation: their health ran out while they had nothing left to eat (satiety had reached 0).')
   } else if (cause === 'exhaustion') {
     out.push('Exhaustion: their health ran out after going too long without rest.')
+  } else if (cause === 'illness') {
+    out.push('Illness: they fell ill and their health ran out before it passed. Healing would have ended it.')
   }
   if (e?.data && typeof e.data.food === 'number') {
     const living = Number(e.data.living)
@@ -133,7 +137,15 @@ export function lifeStory(state: WorldState, c: Citizen): LifeStory {
       lines.push({ tick: c.bornTick, date: formatDate(Math.max(0, c.bornTick)), parts: ['One of the first band to settle the island.'], tone: 'neutral' })
     }
   }
+  // A bond told once: the same friendship (or rivalry) recorded again after it lapsed and returned — or a
+  // friendship with someone already their partner — adds nothing to the story (a playtest saw it 4 times).
+  const told = new Set<string>()
   for (const e of c.life) {
+    if (e.kind === 'friendship' || e.kind === 'rivalry' || e.kind === 'partnered') {
+      const key = `${e.kind}:${e.otherIds?.[0]}`
+      if (told.has(key) || (e.kind === 'friendship' && told.has(`partnered:${e.otherIds?.[0]}`))) continue
+      told.add(key)
+    }
     const l = entryLine(state, c, e)
     if (l) lines.push(l)
   }

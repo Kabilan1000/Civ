@@ -9,40 +9,52 @@ import { castOmen, chooseDomain, omenCost, updateSpirit } from './spirit.ts'
 const DAY = TICKS_PER_DAY
 
 describe('tribe goals', () => {
-  it('a new spirit has Dream and Calm; answering the first prayer unlocks Healing at once', () => {
+  it('a new spirit can answer every kind of petition; answering the first prayer reaches a goal at once', () => {
     const s = createWorld({ seed: 'goals-first' })
-    expect(s.spirit.unlocked).toEqual(['dream', 'calm'])
+    expect(s.spirit.unlocked).toEqual(['dream', 'calm', 'healing', 'plenty'])
     expect(currentAge(s)).toBe(1)
     s.spirit.faith = 10
-    expect(castOmen(s, 'healing', { citizenId: s.citizens[0]!.id })).toEqual({ ok: false, reason: 'not unlocked yet: reach the tribe goal that grants it' })
+    expect(castOmen(s, 'blessing', { citizenId: s.citizens[0]!.id })).toEqual({ ok: false, reason: 'not unlocked yet: reach the tribe goal that grants it' })
     s.citizens[1]!.needs.energy = 5
     s.spirit.prophetId = s.citizens[2]!.id // a sure prophet relays a weariness prayer
     s.citizens[2]!.belief = 100
     s.tick = 24
     updateSpirit(s)
     expect(s.spirit.prayers.map((p) => [p.scope, p.kind])).toEqual([['person', 'weariness']])
+    const before = s.spirit.faith
     const r = castOmen(s, 'dream', { citizenId: s.citizens[1]!.id })
     expect(r.ok && r.act.answered).toBe(1)
     expect(s.spirit.goals.map((g) => g.id)).toContain('firstAnswer') // reached at once, not at the next dawn
-    expect(s.spirit.unlocked).toContain('healing')
-    expect(s.events.some((e) => e.kind === 'goalReached' && e.data?.goal === 'firstAnswer' && e.data?.unlock === 'healing')).toBe(true)
+    expect(s.spirit.faith).toBe(before - 2 + 5) // dream's cost, then the goal's reward
+    expect(s.events.some((e) => e.kind === 'goalReached' && e.data?.goal === 'firstAnswer' && e.data?.faith === 5)).toBe(true)
   })
 
   it('goals are reached age by age: a later age waits even when its goals are already met', () => {
     const s = createWorld({ seed: 'goals-ages' })
-    for (const c of s.citizens) c.belief = 50 // devotion (age 2) is met...
+    for (const c of s.citizens) c.homeId = 1 // everyone housed: an age-2 goal is met...
     checkGoals(s)
-    expect(s.spirit.goals.map((g) => g.id)).not.toContain('devotion') // ...but age 1 isn't done
+    expect(s.spirit.goals.map((g) => g.id)).not.toContain('homes') // ...but age 1 isn't done
     s.spirit.counters.answered = 1
     s.spirit.counters.prophets = 1
     s.population.counters.births = 1
+    const faith = s.spirit.faith
     checkGoals(s)
     const reached = s.spirit.goals.map((g) => g.id)
-    expect(reached.slice(0, 3)).toEqual(['firstAnswer', 'prophet', 'firstBirth'])
-    expect(reached).toContain('devotion') // age 2 opened at once and its met goal was reached
-    expect(s.spirit.unlocked).toEqual(['dream', 'calm', 'healing', 'plenty'])
-    expect(s.spirit.faith).toBe(5 + 15) // the first birth's reward, and devotion's
+    expect(reached).toEqual(['firstAnswer', 'prophet', 'firstBirth', 'homes']) // age 2 opened at once
+    expect(s.spirit.unlocked).toEqual(['dream', 'calm', 'healing', 'plenty', 'rain'])
+    expect(s.spirit.faith).toBe(faith + 5) // the first answer's reward (the others enlarge the vessel)
     expect(currentAge(s)).toBe(2)
+  })
+
+
+  it('a child of the island who died before coming of age does not count', () => {
+    const s = createWorld({ seed: 'goals-dead-child' })
+    const cameOfAge = GOALS.find((g) => g.id === 'cameOfAge')!
+    const kid = s.citizens[0]!
+    kid.parentIds = [s.citizens[1]!.id, s.citizens[2]!.id] // born here, already grown
+    expect(cameOfAge.progress(s).have).toBe(1)
+    kid.alive = false
+    expect(cameOfAge.progress(s).have).toBe(0)
   })
 
   it('every goal has a reward and a progress that a fresh world can read', () => {
@@ -51,7 +63,7 @@ describe('tribe goals', () => {
       const { have, need } = g.progress(s)
       expect(need).toBeGreaterThan(0)
       expect(have).toBeGreaterThanOrEqual(0)
-      expect(g.reward.unlock ?? g.reward.faith).toBeTruthy()
+      expect(g.reward.unlock ?? g.reward.faith ?? g.reward.vessel).toBeTruthy()
     }
   })
 })
@@ -90,14 +102,20 @@ describe('blessings', () => {
     expect(castOmen(s, 'blessing', { citizenId: c.id }).ok).toBe(false) // once
   })
 
-  it('children of the blessed are born blessed, and it is counted', () => {
+  it('children of the blessed are born blessed — one blessed parent is enough — and it is counted', () => {
     const s = blessedWorld()
-    for (const c of s.citizens) castOmen(s, 'blessing', { citizenId: c.id })
-    stepN(s, 40 * DAY)
-    const born = s.citizens.filter((c) => c.parentIds !== null)
+    s.citizens.forEach((c, i) => i % 2 === 0 && castOmen(s, 'blessing', { citizenId: c.id }))
+    stepN(s, 60 * DAY)
+    const known = (id: number) => s.citizens.some((c) => c.id === id)
+    const born = s.citizens.filter((c) => c.parentIds !== null && c.parentIds.every(known)) // parents not yet archived
     expect(born.length).toBeGreaterThan(0)
-    expect(born.every((c) => c.blessed)).toBe(true)
-    expect(s.spirit.counters.bornBlessed).toBe(born.length)
-    expect(born[0]!.life[0]!.data).toEqual({ blessed: 1 })
+    const byIdBlessed = (id: number) => s.citizens.find((c) => c.id === id)!.blessed
+    for (const c of born) expect(c.blessed).toBe(c.parentIds!.some(byIdBlessed))
+    const blessedBorn = born.filter((c) => c.blessed)
+    expect(blessedBorn.length).toBeGreaterThan(0)
+    expect(born.some((c) => c.parentIds!.filter(byIdBlessed).length === 1 && c.blessed)).toBe(true)
+    expect(s.spirit.counters.bornBlessed).toBe(s.citizens.filter((c) => c.parentIds !== null && c.blessed).length)
+    expect(blessedBorn[0]!.life[0]!.data).toEqual({ blessed: 1 })
   })
+
 })

@@ -8,6 +8,7 @@ import {
   getRelationships,
   type CitizenDetail,
   type WorldState,
+  TICKS_PER_DAY,
 } from '../../sim/index.ts'
 import { formatCalendarTick } from '../format/calendar.ts'
 import { lifeStory } from '../format/story.ts'
@@ -27,7 +28,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 const ROLE_LABEL = { forager: 'Forager', builder: 'Builder', explorer: 'Explorer' } as const
 const STAGE_LABEL = { child: 'Child', adult: 'Adult', elder: 'Elder' } as const
-const CAUSE_LABEL = { starvation: 'starvation', exhaustion: 'exhaustion', oldAge: 'old age' } as const
+const CAUSE_LABEL = { starvation: 'starvation', exhaustion: 'exhaustion', oldAge: 'old age', illness: 'illness' } as const
 
 /** A family member: a link while they are still listed (living or recently dead), plain text once archived. */
 function Person({ p, onSelect }: { p: { id: number; name: string; listed: boolean }; onSelect: (id: number) => void }) {
@@ -156,6 +157,13 @@ function Overview({ state, detail: d, onSelect }: { state: WorldState; detail: C
       {c && (
         <p className="why-now">
           <span className="muted small">Now</span> {whyNow(state, c)}
+          {c.sickUntil !== null && (
+            <span className="sick-badge">
+              {' '}
+              Ill: losing health for {Math.max(1, Math.ceil((c.sickUntil - state.tick) / TICKS_PER_DAY))} more day
+              {Math.ceil((c.sickUntil - state.tick) / TICKS_PER_DAY) > 1 ? 's' : ''}. Healing would end it.
+            </span>
+          )}
         </p>
       )}
       <div className="meters">

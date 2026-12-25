@@ -1,3 +1,4 @@
+import { FAITH_START } from './constants.ts'
 import { assignFounderAges, createCitizens } from './citizens/create.ts'
 import { resolveConfig } from './config.ts'
 import { INITIAL_STOCKPILE, NEW_WORLD_PROFILE, SCHEMA_VERSION, START_DISCOVERY_RADIUS } from './constants.ts'
@@ -10,6 +11,7 @@ import { updateConstruction } from './systems/construction.ts'
 import { decide } from './systems/decide.ts'
 import { recordEcoSample, recordHistory, recordSample } from './systems/history.ts'
 import { founderBelief, newSpirit, updateSpirit } from './systems/spirit.ts'
+import { updateIllness } from './systems/illness.ts'
 import { updateNeeds } from './systems/needs.ts'
 import { assignInitialAges } from './ecology/flora.ts'
 import { DEFAULT_ECOLOGY_RULES, updateEcology, type EcologyRules } from './systems/ecology.ts'
@@ -75,7 +77,8 @@ export function createWorld(overrides: Partial<WorldConfig> = {}): WorldState {
     generations: [],
     ecoHistory: [],
     activity: { forageTrips: 0, forageSteps: 0, resurveys: 0, birthsHeldByLand: 0 },
-    spirit: newSpirit(seedRng(`${config.seed}#spirit`)),
+    spirit: { ...newSpirit(seedRng(`${config.seed}#spirit`)), faith: FAITH_START, faithEarned: FAITH_START },
+    hardship: { rng: seedRng(`${config.seed}#hardship`), winterLosses: 0, mildWinters: 0 },
     events: [],
     ecology: {
       rng: seedRng(`${config.seed}#ecology`),
@@ -126,9 +129,11 @@ export interface SimRules {
   resurvey: boolean
   /** The spirit (O2 Faith, schema v15): belief, faith, prayers, the prophet. Records only, unless omens are cast. */
   faith: boolean
+  /** Schema v18 life: illness, and children who never quarrel. (Lean winters are ecology.seasons.) */
+  hardship: boolean
 }
 
-export const DEFAULT_SIM_RULES: Readonly<SimRules> = { ecology: DEFAULT_ECOLOGY_RULES, population: true, resurvey: true, faith: true }
+export const DEFAULT_SIM_RULES: Readonly<SimRules> = { ecology: DEFAULT_ECOLOGY_RULES, population: true, resurvey: true, faith: true, hardship: true }
 
 /**
  * step() with explicit rules — e.g. plant senescence on, which stays off by
@@ -136,12 +141,13 @@ export const DEFAULT_SIM_RULES: Readonly<SimRules> = { ecology: DEFAULT_ECOLOGY_
  */
 export function stepWithRules(state: WorldState, rules: Readonly<SimRules>): void {
   advanceTime(state)
+  if (rules.hardship) updateIllness(state)
   updateNeeds(state)
   updateEcology(state, rules.ecology)
   if (rules.population) updateLifeCycle(state)
   updateConstruction(state, { headroom: rules.population })
   decide(state, { resurvey: rules.resurvey })
-  advanceTasks(state)
+  advanceTasks(state, { gentleChildren: rules.hardship })
   updateObservation(state)
   if (rules.faith) updateSpirit(state)
   recordHistory(state)

@@ -147,7 +147,7 @@ button { font: inherit; color: inherit; }
 .goal .step-mark { margin-top: 1px; }
 .goal.done { color: var(--text-2); }
 .goal.done .step-mark { background: var(--cat-faith); border-color: var(--cat-faith); }
-.goal-progress { height: 4px; background: #2c3641; border-radius: 2px; margin-top: 3px; overflow: hidden; }
+.goal-progress { display: block; height: 4px; background: #2c3641; border-radius: 2px; margin-top: 3px; overflow: hidden; }
 .goal-progress span { display: block; height: 100%; background: var(--cat-faith); }
 .goal-reward { color: var(--cat-faith); font-size: 0.75rem; }
 .moment-goalReached { border-left-color: var(--cat-faith); background: rgb(42 36 18 / 0.95); }
@@ -494,3 +494,27 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Guided start: the coach */
+.coach { position: fixed; z-index: 60; background: #1d2630; border: 1px solid var(--cat-faith); border-radius: 12px; padding: 12px 14px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.5); color: var(--text); font-size: 0.9rem; animation: coach-in 0.25s ease-out; }
+.coach.coach-floating { left: 50%; bottom: 24px; transform: translateX(-50%); width: min(420px, calc(100vw - 16px)); }
+.coach p { margin: 6px 0 10px; line-height: 1.45; }
+.coach-head { display: flex; gap: 8px; align-items: baseline; }
+.coach-step { color: var(--cat-faith); font-size: 0.75rem; }
+.coach-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.coach-target { outline: 3px solid var(--cat-faith) !important; outline-offset: 3px; border-radius: 8px; animation: coach-pulse 1.6s ease-in-out infinite; position: relative; z-index: 2; }
+@keyframes coach-pulse { 50% { outline-color: #f2c14e55; } }
+@keyframes coach-in { from { opacity: 0; transform: translateY(6px); } }
+.coach.coach-floating { animation: none; }
+@media (prefers-reduced-motion: reduce) { .coach, .coach-target { animation: none; } }
+
+/* v18: the vessel, winter, dilemmas, illness, goal hints */
+.tribe-faith .meter-track { margin-bottom: 6px; }
+.tribe-faith .prophet { margin: 4px 0 0; }
+.vessel-full { color: var(--warning); margin: -4px 0 8px; }
+.winter-note { color: #9cc7ff; margin: -4px 0 8px; }
+.petition.dilemma { border-color: #e88f5a; }
+.dilemma-side + .dilemma-side { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-strong); }
+.dilemma-side p { margin: 0 0 4px; }
+.goal-hint { display: block; color: var(--muted); font-size: 0.75rem; }
+.sick-badge { color: #8fd18f; font-weight: 600; }

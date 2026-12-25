@@ -72,6 +72,7 @@ export function createCitizen(
     belief: 0, // founders: world.ts; newborns: lifecycle.ts
     lastPrayerTick: null,
     blessed: false,
+    sickUntil: null,
   }
 }
 

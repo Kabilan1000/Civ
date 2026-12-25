@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { getPersonName, OMENS, type OmenKind, type SimEvent } from '../../sim/index.ts'
+import { getPersonName, omenCost, OMENS, type OmenKind, type SimEvent } from '../../sim/index.ts'
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
 import { answerFor, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
@@ -27,7 +27,7 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
         if (controller.castOmen(a.omen, a.target).ok) onAnswered()
       }}
     >
-      Answer: {OMEN_INFO[a.omen].name} · {OMENS[a.omen].cost}
+      Answer: {OMEN_INFO[a.omen].name} · {omenCost(state, a.omen)}
     </button>
   )
 }
@@ -53,9 +53,9 @@ const TIPS_KEY = 'little-worlds:tips-seen'
 
 function readSlow(): boolean {
   try {
-    return localStorage.getItem(SLOW_KEY) === '1'
+    return localStorage.getItem(SLOW_KEY) !== '0' // on unless turned off (a playtest: prayers were missed at speed)
   } catch {
-    return false
+    return true
   }
 }
 

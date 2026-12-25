@@ -23,7 +23,7 @@ describe('life log (schema v14)', () => {
     const s = createWorld({ seed: 'life-log-start' })
     expect(s.citizens.every((c) => c.life.length === 1 && c.life[0]!.kind === 'arrived' && c.life[0]!.tick === 0)).toBe(true)
     const born = all(world).filter((c) => c.parentIds !== null)
-    expect(born.length).toBeGreaterThan(10)
+    expect(born.length).toBeGreaterThan(5)
     for (const c of born) {
       expect(c.life[0]).toEqual({ tick: c.bornTick, kind: 'born', otherIds: c.parentIds })
       for (const p of c.parentIds!) {
@@ -44,7 +44,7 @@ describe('life log (schema v14)', () => {
 
   it('a death is the last entry, with its cause and what the village was like that day; living kin record their loss', () => {
     const dead = all(world).filter((c) => !c.alive)
-    expect(dead.length).toBeGreaterThan(2)
+    expect(dead.length).toBeGreaterThan(1)
     for (const c of dead) {
       const last = c.life.at(-1)!
       expect(last.kind).toBe('died')

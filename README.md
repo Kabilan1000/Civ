@@ -79,57 +79,58 @@ rivalries rare.
 
 ## Learning to play
 
-New players start in a **simple view** (map, Spirit panel, citizen inspector
-and event feed) with a short **First steps** guide that ticks off as you go:
-change the pace, follow someone, answer a prayer, read a life story, raise a
-prophet. The first time each kind of moment happens, its card adds one line
-on why it matters, and a card announces each new omen as it unlocks. Turn on
-**Village details** (top right) for the history and land charts at any time.
+The first time you open the game you can pick **Guided start**: a coach
+points at one thing at a time — meet your people, read why someone is doing
+what they do, speed up time, answer the tribe's first prayer, see what it
+did, look at your goals, choose your spirit's nature — pausing whenever
+there is something to read, and moving on only once you've done it. Or
+pick **Just watch** and learn as you go: a short **First steps** list ticks
+off as you play, and the first time each kind of moment happens its card
+adds one line on why it matters. New players start in a **simple view**;
+turn on **Village details** (top right) for the history and land charts.
 
 ## The Spirit
 
 You are the island's spirit. You can't command anyone, but you can answer
-their prayers. The **Spirit** panel (top of the sidebar) is built around
-what your people need right now.
+their prayers — and life on the island is not easy.
 
-- **The tribe first.** When real hardship strikes the whole band — someone
-  sick, a third of them hungry (or the stockpile nearly empty), or quarrels
-  splitting them — the tribe raises **one petition** at a time, with the
-  stakes in plain words. You're offered only the omens that would help,
-  each saying what it will do. Answer it and everyone's belief grows; let it
-  fade and it shrinks a little. Petitions come at most every three days.
-- **Faith** is your only currency. It grows each dawn from everyone's belief.
-  The **tribe's faith** bar shows the band's average belief.
-- **The prophet.** After two or three answered petitions, the most devoted
-  person (belief 40) becomes your prophet. From then on they bring you one
-  **personal prayer** at a time (at most every two days). The surer their
-  faith, the less often they misread your signs; before there is a prophet
-  the tribe sees your omens directly, so nothing is misread.
-- **Omens:** **Dream** (rest) and **Calm** (mends a named quarrel) from the
-  start; **Healing**, **Plenty** (bushes around a person bear fully), **Rain**
-  (berries regrow twice as fast for a day) and **Blessing** are unlocked by
-  tribe goals. The full list waits under **All omens**.
-- **Tribe goals** (sidebar) come in four ages — *The first days*, *Putting
-  down roots*, *A people*, *Legacy* — such as "Raise a prophet", "Give
-  everyone a home" or "See a child born on the island come of age". Each
-  shows its progress and its reward: a new omen or bonus faith. Goals are
-  checked at dawn; finishing an age opens the next.
-- **Your nature.** After your first answered prayer, choose what kind of
-  spirit you are: **the Harvest** (Plenty, Rain), **Healing** (Healing,
-  Dream) or **Harmony** (Calm, Blessing). Omens of your nature cost half.
-- **Blessings pass down.** A blessed person (gold star on the map) becomes
-  more diligent and resilient for life, and their children are born
-  blessed.
-- **You see what you did.** A golden ring spreads where an omen lands, rain
-  falls on the map while it lasts, and the panel shows the result in plain
-  numbers ("Joss was healed: health 20 → 60. A prayer was answered, and
-  belief grew.").
-- **Why are they doing that?** Select anyone: the top line of the inspector
-  says it plainly ("Going to eat: hungry (satiety 12).").
+- **Hard times.** People fall ill (more often in winter, and it spreads
+  between people who share a home): an illness lasts five days and eats
+  their health unless you heal it. In winter the berry bushes lie dormant
+  until spring — only Rain wakes them — and autumn bears a bumper crop. A
+  tribe left alone loses people; one you watch over grows.
+- **The tribe first.** When hardship strikes — someone sick, a third of the
+  band hungry (or the stockpile nearly empty), quarrels splitting them — the
+  tribe raises **one petition** at a time, with the stakes in plain words
+  and only the omens that would help, each saying what it will do. Answer it
+  and everyone's belief grows; let it fade and it shrinks. A petition stays
+  open at least 18 hours, and at 10× or 100× the game drops to 3× when
+  someone prays, so you don't miss it.
+- **Faith** grows each dawn from your people's belief, and you can only
+  hold so much: your **vessel** grows with each age, while you have a
+  prophet, and with some goals. Faith beyond it is lost at dawn — spend it.
+  Belief above 50 slips away each day unless you keep answering.
+- **The prophet.** After two or three answered petitions the most devoted
+  adult (belief 40) becomes your prophet and brings you personal prayers.
+  Sometimes two at once — and they can carry only one sign back: **answer one
+  and the other is passed over**, loses belief and resents the one you chose.
+- **Omens:** Dream (rest), Calm (mends a named quarrel), Healing (and ends an
+  illness), Plenty (bushes around a person bear fully) from the start; Rain
+  and Blessing are unlocked by tribe goals.
+- **Tribe goals** in four ages, each with a hint on how to reach it and its
+  reward: a new omen, a bigger vessel, or faith. Bring everyone through a
+  winter, heal someone the tribe prayed for, see the island's children grow
+  up and have children of their own.
+- **Your nature.** After your first answered prayer choose the Harvest,
+  Healing or Harmony: omens of your nature cost half.
+- **Blessings pass down.** A blessed person (gold star) is more diligent and
+  resilient for life, and their children are born blessed.
+- **You see what you did** (a golden ring where an omen lands, rain on the
+  map, results in plain numbers) and **why people do what they do** (the
+  inspector's "Now" line; a green cross marks the ill).
 
 Every omen is recorded with the moment it was cast, so a world and its omens
-always replay the same way. Without omens, the villagers live exactly as
-they would without a spirit.
+always replay the same way.
 
 ## Following people
 

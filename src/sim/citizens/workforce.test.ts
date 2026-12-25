@@ -30,6 +30,7 @@ describe('the reported 60-citizen village with no adult explorer', () => {
     // Land awaiting resurvey: everything known was last seen 30 days ago.
     s.map.lastSeen = s.map.lastSeen.map((v) => (v >= 0 ? s.tick - 30 * DAY : -1))
     const start = conservationTotals(s)
+    const startTick = s.tick
     const stale0 = staleShare(s)
     expect(stale0).toBeGreaterThan(0.9)
     const before = new Map(s.citizens.map((c) => [c.id, c.role]))
@@ -55,7 +56,8 @@ describe('the reported 60-citizen village with no adult explorer', () => {
     // Only that one switch happened; nobody else changed profession.
     const switched = s.citizens.filter((c) => before.has(c.id) && before.get(c.id) !== c.role && c.id !== explorer.id && lifeStage(s, c) !== 'adult')
     expect(switched.filter((c) => s.events.some((e) => e.kind === 'roleChanged' && e.citizenIds[0] === c.id))).toHaveLength(0)
-    expect(s.events.filter((e) => e.kind === 'roleChanged')).toHaveLength(1)
+    // Counted from life stories (the event feed is capped and busy): exactly one change of profession since the start.
+    expect(s.citizens.flatMap((c) => c.life.filter((e) => e.kind === 'roleChanged' && e.tick > startTick))).toHaveLength(1)
   })
 })
 

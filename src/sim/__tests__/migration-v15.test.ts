@@ -5,7 +5,7 @@ import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { founderBelief } from '../systems/spirit.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH, withoutStories } from './withoutStories.ts'
+import { FAITH_ONLY, NO_FAITH, withoutStories } from './withoutStories.ts'
 
 // v14 → v15 (overhaul O2, Faith). fast-save-v14.json is a GENUINE save written
 // by commit fb346cb (O1, the published People preview), day 360. Its
@@ -37,7 +37,7 @@ describe('v14 → v15: the spirit arrives; the world is untouched', () => {
       expect(c.belief).toBe(founderBelief(c.personality))
       expect(c.lastPrayerTick).toBeNull()
     }
-    expect(w.spirit).toMatchObject({ faith: 0, faithEarned: 0, faithCarry: 0, prophetId: null, prayers: [], acts: [], rainUntil: 0, unlocked: ['dream', 'calm'], goals: [] })
+    expect(w.spirit).toMatchObject({ faith: 0, faithEarned: 0, faithCarry: 0, prophetId: null, prayers: [], acts: [], rainUntil: 0, unlocked: ['dream', 'calm', 'healing', 'plenty'], goals: [] })
     const { schemaVersion: _a, ...rest } = raw
     const { schemaVersion: _b, ...now } = JSON.parse(serialize(w))
     expect(withoutStories(now)).toEqual(withoutStories(rest))
@@ -53,11 +53,13 @@ describe('v14 → v15: the spirit arrives; the world is untouched', () => {
       delete c.belief
       delete c.lastPrayerTick
       delete c.blessed // v17
+      delete c.sickUntil // v18
     }
     delete later.spirit
+    delete later.hardship
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v14.continued.sha256').trim())
     const on = deserialize(json)
-    stepN(on, 48 * TICKS_PER_DAY)
+    for (let t = 0; t < 48 * TICKS_PER_DAY; t++) stepWithRules(on, FAITH_ONLY) // faith on (hard times off)
     const people = (w: typeof on) => w.citizens.map((c) => [c.id, c.alive, c.pos, c.needs, c.task?.kind ?? null, c.partnerId, c.childIds])
     expect(people(on)).toEqual(people(off))
     expect(on.spirit.faithEarned).toBeGreaterThan(0)
@@ -84,7 +86,7 @@ describe('v14 → v15: the spirit arrives; the world is untouched', () => {
     expect(bad((d) => delete d.spirit)).toThrow(SaveError)
     expect(bad((d) => (d.citizens[0].belief = 101))).toThrow(SaveError)
     expect(bad((d) => (d.spirit.faith = d.spirit.faithEarned + 1))).toThrow(SaveError)
-    expect(bad((d) => (d.spirit.faithCarry = 100))).toThrow(SaveError)
+    expect(bad((d) => (d.spirit.faithCarry = 500))).toThrow(SaveError)
     expect(bad((d) => d.spirit.prayers.push({ id: 1, citizenId: 2, kind: 'boredom', tick: 0, expiresTick: 10 }))).toThrow(SaveError)
     expect(bad((d) => d.spirit.acts.push({ tick: 0, omen: 'lightning', answered: 0, misread: false }))).toThrow(SaveError)
   })

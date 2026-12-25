@@ -24,6 +24,8 @@
 
 import {
   BERRY_REGROW_INTERVAL,
+  BERRY_SEASON_INTERVAL,
+  RAIN_WINTER_INTERVAL,
   DEADWOOD_ROT_DAYS,
   DISPERSAL_RADIUS,
   FALLEN_FRUIT_MAX_ROLLS,
@@ -42,17 +44,21 @@ import { clearingMask, crowded, safetyCap, suitability } from '../ecology/habita
 import { nextInt } from '../rng.ts'
 import type { ResourceKind, ResourceNode, TileIndex, WorldState } from '../types.ts'
 import { tickOfDayAt } from './time.ts'
+import { seasonAt } from '../calendar.ts'
 
 export interface EcologyRules {
   /** Plants age into 'old' and die. */
   senescence: boolean
   /** Seeds and fallen fruit germinate. */
   reproduction: boolean
+  /** Schema v18: berries regrow by season — lean winters, a bumper autumn. */
+  seasons: boolean
 }
 
 export const DEFAULT_ECOLOGY_RULES: Readonly<EcologyRules> = {
   senescence: PLANT_SENESCENCE_ENABLED,
   reproduction: PLANT_REPRODUCTION_ENABLED,
+  seasons: true,
 }
 
 const REGROW_INTERVAL: Record<ResourceKind, number> = { berries: BERRY_REGROW_INTERVAL, wood: TREE_REGROW_INTERVAL }
@@ -193,10 +199,16 @@ function seedPass(state: WorldState, dawn: Dawn): boolean {
 }
 
 /** Stage-aware regrowth, v0.1 timing. Returns units grown. */
-function regrow(state: WorldState, kind: ResourceKind): number {
-  const interval = REGROW_INTERVAL[kind]
+function regrow(state: WorldState, kind: ResourceKind, seasons: boolean): number {
+  const raining = kind === 'berries' && state.spirit.rainUntil > state.tick
+  let interval = seasons && kind === 'berries' ? BERRY_SEASON_INTERVAL[seasonAt(state.tick)] : REGROW_INTERVAL[kind]
+  if (interval === 0) {
+    // Dormant (winter): only rain wakes the bushes, at a slow pace.
+    if (!raining) return 0
+    interval = RAIN_WINTER_INTERVAL
+  }
   // Rain (O2 omen): berries also regrow halfway between their usual steps — twice as fast.
-  const rainStep = kind === 'berries' && state.spirit.rainUntil > state.tick && state.tick % interval === interval / 2
+  const rainStep = raining && state.tick % interval === interval / 2
   if (state.tick % interval !== 0 && !rainStep) return 0
   const half = rainStep || state.tick % (2 * interval) === 0
   let grown = 0
@@ -218,8 +230,8 @@ export function updateEcology(state: WorldState, rules: Readonly<EcologyRules> =
     changed = stagePass(state, rules, dawn)
     if (rules.reproduction && seedPass(state, dawn)) changed = true
   }
-  const food = regrow(state, 'berries')
-  const wood = regrow(state, 'wood')
+  const food = regrow(state, 'berries', rules.seasons)
+  const wood = regrow(state, 'wood', rules.seasons)
   state.ledger.foodRegrown += food
   state.ledger.woodRegrown += wood
   if (food + wood > 0) changed = true

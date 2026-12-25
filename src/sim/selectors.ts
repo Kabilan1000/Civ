@@ -435,6 +435,9 @@ export const EVENT_CATEGORIES: Readonly<Record<SimEventKind, EventCategory>> = {
   prophetChosen: 'faith',
   goalReached: 'faith',
   domainChosen: 'faith',
+  fellIll: 'survival',
+  recovered: 'survival',
+  passedOver: 'faith',
 }
 
 /**

@@ -88,6 +88,9 @@ interface CitizenView {
   /** A small gold star for the blessed (v17). */
   blessMark: Graphics
   blessed: boolean
+  /** A small green cross while ill (v18). */
+  sickMark: Graphics
+  sick: boolean
   stage: LifeStage | null
   cargoKind: 'berries' | 'wood' | null
   asleep: boolean
@@ -621,9 +624,15 @@ export class WorldRenderer implements FrameRenderer {
       .fill(COLORS.prayer)
       .stroke({ width: 0.6, color: COLORS.outline, alpha: 0.7 })
     blessMark.visible = false
-    root.addChild(halo, shadow, body, elderMark, blessMark, cargo, bubble, thought)
+    const sickMark = new Graphics()
+      .rect(4.2, -8.5, 1.6, 5)
+      .rect(2.5, -6.8, 5, 1.6)
+      .fill(0x6fcf6f)
+      .stroke({ width: 0.5, color: COLORS.outline, alpha: 0.8 })
+    sickMark.visible = false
+    root.addChild(halo, shadow, body, elderMark, blessMark, sickMark, cargo, bubble, thought)
     root.label = `citizen-${c.id}`
-    return { root, body, cargo, bubble, elderMark, thought, thoughtKind: null, halo, praying: false, blessMark, blessed: false, stage: null, cargoKind: null, asleep: false, bubbleTint: null }
+    return { root, body, cargo, bubble, elderMark, thought, thoughtKind: null, halo, praying: false, blessMark, blessed: false, sickMark, sick: false, stage: null, cargoKind: null, asleep: false, bubbleTint: null }
   }
 
   /** Positions every citizen; returns where the followed citizen is drawn (null if not following or gone). */
@@ -677,6 +686,11 @@ export class WorldRenderer implements FrameRenderer {
       // Pickable at the position actually drawn (a resident asleep inside is picked at the house).
       this.renderedCitizens.push({ id: c.id, x: px, y: py })
       if (c.id === this.selectedId) ring = { x: px, y: py }
+      const sick = c.sickUntil !== null
+      if (sick !== view.sick) {
+        view.sick = sick
+        view.sickMark.visible = sick
+      }
       if (c.blessed !== view.blessed) {
         view.blessed = c.blessed
         view.blessMark.visible = c.blessed

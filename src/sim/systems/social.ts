@@ -16,6 +16,7 @@
 // SHARE_MAX_UNITS carried berries to a hungry neighbour, who eats them on
 // the spot: carried − n, satiety + n·FOOD_SATIETY, ledger.foodEaten + n.
 
+import { isChild } from '../citizens/life.ts'
 import {
   ARGUE_AFFINITY_BASE,
   ARGUE_AFFINITY_TOUCHY,
@@ -74,7 +75,7 @@ function endBoth(state: WorldState, a: Citizen, b: Citizen | undefined, end: (s:
 }
 
 /** Initiator's 'talk' tick. `end` is tasks.endTask (passed in to avoid an import cycle). */
-export function talk(state: WorldState, c: Citizen, end: (s: WorldState, c: Citizen) => void): void {
+export function talk(state: WorldState, c: Citizen, end: (s: WorldState, c: Citizen) => void, gentleChildren = true): void {
   const task = c.task!
   const partner = findCitizen(state, task.targetId)
   if (!partner || partner === c || !partner.alive || !inReach(c, partner)) {
@@ -104,7 +105,7 @@ export function talk(state: WorldState, c: Citizen, end: (s: WorldState, c: Citi
     return
   }
   if (--task.ticksLeft > 0) return
-  resolveConversation(state, c, partner)
+  resolveConversation(state, c, partner, gentleChildren)
   endBoth(state, c, partner, end)
 }
 
@@ -125,8 +126,10 @@ export function argueChance(a: Citizen, b: Citizen): number {
   return Math.min(ARGUE_MAX, ARGUE_BASE + 0.2 * (1 - sociability) + 0.3 * stress + 0.25 * badBlood)
 }
 
-export function resolveConversation(state: WorldState, a: Citizen, b: Citizen): 'chat' | 'argument' {
-  const argued = nextFloat(state.rng) < argueChance(a, b)
+export function resolveConversation(state: WorldState, a: Citizen, b: Citizen, gentleChildren = true): 'chat' | 'argument' {
+  // The draw is always made, so switching gentleChildren off replays older worlds exactly.
+  const roll = nextFloat(state.rng) < argueChance(a, b)
+  const argued = roll && !(gentleChildren && (isChild(state, a) || isChild(state, b)))
   if (argued) {
     interact(
       state, a, b, ARGUE_FAMILIARITY,

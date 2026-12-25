@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 17
+export const SCHEMA_VERSION = 18
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -525,11 +525,11 @@ export const CHILD_BELIEF_PERMILLE = 600
 /** Each dawn, belief drifts one point toward this. */
 export const BELIEF_BASELINE = 10
 /** Faith earned at dawn: one point per this much belief summed over the living (the rest carries over). */
-export const BELIEF_PER_FAITH = 100
+export const BELIEF_PER_FAITH = 500
 /** Prayers: checked every PRAYER_INTERVAL ticks; at most MAX_OPEN_PRAYERS open; one per person per PRAYER_COOLDOWN_DAYS. */
 export const PRAYER_INTERVAL = 24
 /** Open at once: one tribe petition and one personal prayer relayed by the prophet (schema v16). */
-export const MAX_OPEN_PRAYERS = 2
+export const MAX_OPEN_PRAYERS = 3
 export const PRAYER_COOLDOWN_DAYS = 3
 export const PRAYER_EXPIRE_DAYS = 2
 /** Needs that make someone pray. */
@@ -590,3 +590,32 @@ export const DOMAIN_OMENS = {
 } as const
 /** A blessing raises diligence and resilience by this much (traits are 0–1). */
 export const BLESSING_TRAIT = 0.2
+/** Faith a goal grants instead of an omen the spirit already holds (older saves). */
+export const GOAL_HELD_UNLOCK_FAITH = 10
+
+// ── The faith vessel and hard times (schema v18) ─────────────────────────────
+/** A new spirit's faith: enough to answer the tribe's first petition. */
+export const FAITH_START = 6
+/** Faith the spirit can hold: base + per age reached + while a prophet lives + goal rewards. Excess is lost at dawn. */
+export const VESSEL_BASE = 6
+export const VESSEL_PER_AGE = 3
+export const VESSEL_PROPHET = 5
+/** Belief above this drifts down faster: devotion needs tending. */
+export const BELIEF_HIGH = 50
+export const BELIEF_HIGH_DRIFT = 2
+/** Berries regrow on this interval per season (ticks per unit; BERRY_REGROW_INTERVAL in spring and summer). Winter: bushes lie dormant (0) — unless it rains, when they grow at RAIN_WINTER_INTERVAL. */
+export const BERRY_SEASON_INTERVAL = { spring: 48, summer: 48, autumn: 32, winter: 0 } as const
+export const RAIN_WINTER_INTERVAL = 96
+/** Chance (‰) per person per dawn of falling ill: in winter, otherwise. */
+export const ILLNESS_WINTER_PERMILLE = 8
+export const ILLNESS_PERMILLE = 2
+/** Chance (‰) per dawn that an ill person passes it to each housemate. */
+export const CONTAGION_PERMILLE = 150
+export const ILLNESS_DAYS = 5
+/** Health lost per day while ill (scaled by resilience like other losses); halved while resting. */
+export const ILLNESS_HEALTH_PER_DAY = 15
+/** A tribe petition stays open at least this long, even if the need passes (so no one misses it). */
+export const PETITION_MIN_OPEN_TICKS = 180
+/** Dilemmas: the one passed over loses belief and resents the one the spirit chose. */
+export const PASSED_OVER_BELIEF = 8
+export const PASSED_OVER_AFFINITY = 10

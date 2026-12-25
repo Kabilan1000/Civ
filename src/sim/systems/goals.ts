@@ -4,6 +4,7 @@
 // hoarding. Deterministic; no randomness; never read by any villager decision.
 
 import { lifeStage } from '../citizens/life.ts'
+import { GOAL_HELD_UNLOCK_FAITH } from '../constants.ts'
 import { pushEvent } from '../events.ts'
 import type { GoalId, OmenKind, WorldState } from '../types.ts'
 
@@ -13,7 +14,8 @@ export interface Goal {
   title: string
   /** Progress toward the goal right now: have/need (need 1 for yes/no goals). */
   progress: (state: WorldState) => { have: number; need: number }
-  reward: { unlock?: OmenKind; faith?: number }
+  /** A new omen, faith now, and/or a bigger vessel (more faith held) for good. */
+  reward: { unlock?: OmenKind; faith?: number; vessel?: number }
 }
 
 const living = (s: WorldState) => s.citizens.filter((c) => c.alive)
@@ -25,30 +27,59 @@ const yes = (v: boolean) => ({ have: v ? 1 : 0, need: 1 })
 
 export const AGES: Record<1 | 2 | 3 | 4, string> = { 1: 'The first days', 2: 'Putting down roots', 3: 'A people', 4: 'Legacy' }
 
+const bornHere = (s: WorldState) => s.citizens.filter((c) => c.parentIds !== null)
+
 export const GOALS: readonly Goal[] = [
-  { id: 'firstAnswer', age: 1, title: "Answer the tribe's first prayer", progress: (s) => yes(s.spirit.counters.answered > 0), reward: { unlock: 'healing' } },
-  { id: 'prophet', age: 1, title: 'Raise a prophet', progress: (s) => yes(s.spirit.counters.prophets > 0), reward: { unlock: 'plenty' } },
-  { id: 'firstBirth', age: 1, title: 'Welcome the first child born on the island', progress: (s) => yes(s.population.counters.births > 0), reward: { faith: 5 } },
+  // Age 1 — The first days
+  { id: 'firstAnswer', age: 1, title: "Answer the tribe's first prayer", progress: (s) => yes(s.spirit.counters.answered > 0), reward: { faith: 5 } },
+  { id: 'prophet', age: 1, title: 'Raise a prophet', progress: (s) => yes(s.spirit.counters.prophets > 0), reward: { unlock: 'rain' } },
+  { id: 'firstBirth', age: 1, title: 'Welcome the first child born on the island', progress: (s) => yes(s.population.counters.births > 0), reward: { vessel: 5 } },
+  // Age 2 — Putting down roots
   {
     id: 'homes',
     age: 2,
     title: 'Give everyone a home',
     progress: (s) => ({ have: living(s).filter((c) => c.homeId !== null).length, need: Math.max(1, living(s).length) }),
+    reward: { vessel: 5 },
+  },
+  {
+    id: 'healed',
+    age: 2,
+    title: 'Heal someone the tribe prayed for',
+    progress: (s) => yes(s.spirit.acts.some((a) => a.omen === 'healing' && a.answered > 0)),
     reward: { faith: 10 },
   },
-  { id: 'grow16', age: 2, title: 'Grow to 16 people', progress: (s) => ({ have: living(s).length, need: 16 }), reward: { unlock: 'rain' } },
-  { id: 'devotion', age: 2, title: "Raise the tribe's faith to 40", progress: (s) => ({ have: averageBelief(s), need: 40 }), reward: { faith: 15 } },
+  {
+    id: 'winter',
+    age: 2,
+    title: 'Bring everyone through a winter: no one dies of hunger or illness',
+    progress: (s) => yes(s.hardship.mildWinters > 0),
+    reward: { unlock: 'blessing' },
+  },
+  { id: 'grow16', age: 2, title: 'Grow to 16 people', progress: (s) => ({ have: living(s).length, need: 16 }), reward: { faith: 10 } },
+  // Age 3 — A people
   {
     id: 'cameOfAge',
     age: 3,
     title: 'See a child born on the island come of age',
-    progress: (s) => yes(s.citizens.some((c) => c.parentIds !== null && lifeStage(s, c) !== 'child')),
-    reward: { unlock: 'blessing' },
+    progress: (s) => yes(s.citizens.some((c) => c.alive && c.parentIds !== null && lifeStage(s, c) !== 'child')),
+    reward: { vessel: 5 },
   },
+  { id: 'devotion', age: 3, title: "Raise the tribe's faith to 40", progress: (s) => ({ have: averageBelief(s), need: 40 }), reward: { faith: 15 } },
   { id: 'grow24', age: 3, title: 'Grow to 24 people', progress: (s) => ({ have: living(s).length, need: 24 }), reward: { faith: 15 } },
-  { id: 'succession', age: 3, title: 'See a second prophet rise', progress: (s) => ({ have: s.spirit.counters.prophets, need: 2 }), reward: { faith: 20 } },
-  { id: 'bornBlessed', age: 4, title: 'A child is born blessed', progress: (s) => yes(s.spirit.counters.bornBlessed > 0), reward: { faith: 20 } },
-  { id: 'grow40', age: 4, title: 'Grow to 40 people', progress: (s) => ({ have: living(s).length, need: 40 }), reward: { faith: 25 } },
+  { id: 'bornBlessed', age: 3, title: 'A child is born blessed', progress: (s) => yes(s.spirit.counters.bornBlessed > 0), reward: { vessel: 5 } },
+  // Age 4 — Legacy
+  {
+    id: 'thirdGeneration',
+    age: 4,
+    title: 'A child of the island has a child of their own',
+    progress: (s) => {
+      const here = new Set(bornHere(s).map((c) => c.id))
+      return yes(bornHere(s).some((c) => c.parentIds!.some((id) => here.has(id))))
+    },
+    reward: { faith: 20 },
+  },
+  { id: 'grow32', age: 4, title: 'Grow to 32 people', progress: (s) => ({ have: living(s).length, need: 32 }), reward: { faith: 25 } },
   { id: 'faithful', age: 4, title: "Raise the tribe's faith to 60", progress: (s) => ({ have: averageBelief(s), need: 60 }), reward: { faith: 25 } },
 ]
 
@@ -70,12 +101,15 @@ export function checkGoals(state: WorldState): void {
     if (ready.length === 0) return
     for (const g of ready) {
       s.goals.push({ id: g.id, tick: state.tick })
-      if (g.reward.unlock && !s.unlocked.includes(g.reward.unlock)) s.unlocked.push(g.reward.unlock)
-      if (g.reward.faith) {
-        s.faith += g.reward.faith
-        s.faithEarned += g.reward.faith
+      // An omen already held (an older save unlocked it by faith) is worth faith instead.
+      const unlock = g.reward.unlock && !s.unlocked.includes(g.reward.unlock) ? g.reward.unlock : undefined
+      if (unlock) s.unlocked.push(unlock)
+      const faith = (g.reward.faith ?? 0) + (g.reward.unlock && !unlock ? GOAL_HELD_UNLOCK_FAITH : 0)
+      if (faith) {
+        s.faith += faith
+        s.faithEarned += faith
       }
-      pushEvent(state, 'goalReached', [], { goal: g.id, ...(g.reward.unlock ? { unlock: g.reward.unlock } : {}), ...(g.reward.faith ? { faith: g.reward.faith } : {}) })
+      pushEvent(state, 'goalReached', [], { goal: g.id, ...(unlock ? { unlock } : {}), ...(faith ? { faith } : {}), ...(g.reward.vessel ? { vessel: g.reward.vessel } : {}) })
     }
     // A completed age opens the next one at once (its goals may already be met).
   }
