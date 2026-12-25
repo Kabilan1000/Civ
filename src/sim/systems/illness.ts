@@ -46,7 +46,7 @@ export function updateIllness(state: WorldState, hardship = true): void {
       const r = res[i]
       if (r && r.kind === 'berries' && state.map.discovered[i] === 1) food += r.amount
     }
-    pushEvent(state, 'winterForecast', [], { food, need: WINTER_FOOD_PER_PERSON * people.length })
+    pushEvent(state, 'winterForecast', [], { food, need: WINTER_FOOD_PER_PERSON * people.length, rain: state.spirit.unlocked.includes('rain') ? 1 : 0 })
   }
   const winter = seasonAt(state.tick) === 'winter'
   const fall = (c: Citizen, from?: Citizen) => {

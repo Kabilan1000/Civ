@@ -272,6 +272,8 @@ export interface SpiritState {
   nextPrayerId: number
   /** When the last tribe petition was raised (−1: never); petitions have a cooldown (schema v16). */
   lastPetitionTick: number
+  /** The last tribe petition to close (answered, faded or passed) and when (schema v20): the same need rests a while before it is raised again. */
+  lastPetitionClosed: { kind: PrayerKind; tick: number } | null
   /** When the prophet last relayed a personal prayer (−1: never); one a day at most. */
   lastRelayTick: number
   /** Rain falls (bushes regrow twice as fast) until this tick. */

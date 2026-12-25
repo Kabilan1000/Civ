@@ -50,6 +50,8 @@ function keepCards<T extends { tip?: string; unlock?: OmenKind; moment?: Moment 
 const MAX_CARDS = 3
 /** …and after this much game time, whatever the speed (a playtest at 10×: cards outlived what they told). */
 const CARD_GAME_TICKS = TICKS_PER_DAY / 2
+const liveInGame = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }, tick: number) =>
+  !c.moment || tick - c.moment.event.tick < (sticky(c) ? 2 : 1) * CARD_GAME_TICKS
 const SLOW_KEY = 'little-worlds:slow-for-moments'
 const TIPS_KEY = 'little-worlds:tips-seen'
 
@@ -134,7 +136,8 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
     } catch {
       /* preference only */
     }
-    setCards((old) => keepCards([...old, ...added]))
+    // Cards past their game time leave first, so they never take a fresh card's place (a review).
+    setCards((old) => keepCards([...old.filter((c) => liveInGame(c, state.tick)), ...added]))
     if (slow && slowsDown(fresh, speed, paused)) controller.setSpeed(3)
   }, [controller, lastEventId, worldId, slow, speed, paused, tipsSeen])
 
@@ -161,7 +164,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
   const nameOf = (id: number) => getPersonName(state, id)
   return (
     <div className="moments" aria-live="polite" aria-label="Moments">
-      {cards.filter((c) => !c.moment || state.tick - c.moment.event.tick < (sticky(c) ? 2 : 1) * CARD_GAME_TICKS).map((c) =>
+      {cards.filter((c) => liveInGame(c, state.tick)).map((c) =>
         c.unlock ? (
           <div key={c.key} className="moment moment-unlock">
             <div className="moment-head">

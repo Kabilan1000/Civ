@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 19
+export const SCHEMA_VERSION = 20
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -574,6 +574,8 @@ export const SPIRIT_ACTS_MAX = 200
 // ── O2 redesign (schema v16): the tribe first, the prophet later ─────────────
 /** One tribe petition at a time; a quarrel petition at most one per this many days (sickness and hunger cannot wait). */
 export const PETITION_COOLDOWN_DAYS = 3
+/** A petition about the same need waits this long after the last one closed (a review: winter hunger re-opened forever). */
+export const PETITION_SAME_KIND_REST_DAYS = 1
 /** Hunger petition: a third of the band hungry, or the stockpile below this much food per person with anyone hungry. */
 export const PETITION_FOOD_PER_PERSON = 2
 /** Discord petition: at least this many separate quarrels in the last day. */

@@ -213,6 +213,8 @@ const migrations: Record<number, Migration> = {
   // judged yet (the current one, if any, counts from now); goals that no
   // longer exist are dropped (reached goals that remain are kept). Faith
   // above the new vessel is lost at the next dawn.
+  // v19 → v20: the last petition to close is not known; none rests.
+  19: (data) => ({ ...data, spirit: { ...(data.spirit as Record<string, unknown>), lastPetitionClosed: null } }),
   // v18 → v19 (goals that can be pursued): goals that no longer exist are dropped ('winter', 'devotion');
   // people healed are counted from the acts the save still holds (healing someone ill or below 50 health
   // is not recorded there, so every healing act counts — at most the last SPIRIT_ACTS_MAX).
@@ -226,6 +228,12 @@ const migrations: Record<number, Migration> = {
         ...spirit,
         goals: (spirit.goals as { id: string }[]).filter((g) => known.has(g.id)),
         counters: { ...(spirit.counters as Record<string, number>), healed },
+        // Blessing came from 'winter' in v18 and comes from 'healed' now (a review: a save with 'healed'
+        // but not 'winter' would never get it).
+        unlocked:
+          (spirit.goals as { id: string }[]).some((g) => g.id === 'healed') && !(spirit.unlocked as string[]).includes('blessing')
+            ? [...(spirit.unlocked as string[]), 'blessing']
+            : spirit.unlocked,
       },
     }
   },
@@ -747,6 +755,11 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
   const spirit = obj(d.spirit, 'spirit')
   for (const k of ['faith', 'faithEarned', 'nextPrayerId', 'rainUntil']) int(spirit[k], `spirit.${k}`, 0)
   int(spirit.lastPetitionTick, 'spirit.lastPetitionTick', -1, d.tick as number)
+  if (spirit.lastPetitionClosed !== null) {
+    const lc = obj(spirit.lastPetitionClosed, 'spirit.lastPetitionClosed')
+    if (!(PRAYER_KINDS as readonly unknown[]).includes(lc.kind)) fail('spirit.lastPetitionClosed.kind', 'a prayer kind')
+    int(lc.tick, 'spirit.lastPetitionClosed.tick', 0, d.tick as number)
+  }
   int(spirit.lastRelayTick, 'spirit.lastRelayTick', -1, d.tick as number)
   int(spirit.faithCarry, 'spirit.faithCarry', 0, BELIEF_PER_FAITH - 1)
   if ((spirit.faith as number) > (spirit.faithEarned as number)) fail('spirit.faith', 'at most the faith ever earned')

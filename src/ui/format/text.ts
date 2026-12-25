@@ -211,7 +211,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       const need = Number(d.need ?? 0)
       return food >= need
         ? [`Winter is a few days off. With ${food} food stored and on the bushes, the tribe has enough to see the winter through (about ${need} needed).`]
-        : [`Winter is a few days off, and the tribe is short: ${food} food stored and on the bushes, about ${need} needed. Bushes sleep in winter — store food now, or send Rain when it comes.`]
+        : [`Winter is a few days off, and the tribe is short: ${food} food stored and on the bushes, about ${need} needed. Bushes sleep in winter — store food now${d.rain === 1 ? ', or send Rain when it comes' : ' while the bushes still bear'}.`]
     }
     case 'passedOver':
       return ['The spirit answered ', who(1), ' and passed ', who(0), ' over. They feel it.']

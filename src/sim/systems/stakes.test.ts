@@ -185,3 +185,58 @@ describe('goals that can be pursued', () => {
     expect(s.spirit.counters.healed).toBe(1)
   })
 })
+
+describe('petitions rest (review fix, schema v20)', () => {
+  // A whole winter with empty stores but nobody hungry: the winter-stores petition must not re-open on the
+  // tick it closes, nor be farmed by answering it again and again.
+  const winterOf = (answer: boolean) => {
+    const s = createWorld({ seed: 'loop' })
+    stepN(s, WINTER - s.tick)
+    const start = s.tick
+    const raised: number[] = []
+    const answeredAt: number[] = []
+    let seen = s.nextEventId - 1
+    while (s.tick < start + 12 * DAY) {
+      s.stockpile.food = 0
+      for (const c of living(s)) {
+        c.needs.satiety = 90
+        c.needs.health = 100
+      }
+      stepN(s, 1)
+      for (const e of s.events) {
+        if (e.id <= seen) continue
+        if (e.kind === 'prayed' && e.data?.scope === 'tribe') raised.push(e.tick)
+      }
+      seen = s.nextEventId - 1
+      const p = s.spirit.prayers.find((x) => x.scope === 'tribe')
+      if (answer && p && s.tick - p.tick === 30) {
+        s.spirit.faith = 50
+        const tile = s.map.resources.findIndex((r, i) => r?.kind === 'berries' && s.map.discovered[i] === 1 && r.amount < r.max)
+        if (castOmen(s, 'plenty', { tile }).ok) answeredAt.push(s.tick)
+      }
+    }
+    return { raised, answeredAt }
+  }
+
+  it('an answered petition about the same need waits a day before it is raised again', () => {
+    const { raised, answeredAt } = winterOf(true)
+    expect(answeredAt.length).toBeGreaterThan(0)
+    for (const a of answeredAt) for (const r of raised) if (r > a) expect(r - a).toBeGreaterThanOrEqual(DAY)
+    expect(answeredAt.length).toBeLessThanOrEqual(12) // at most one a day (it was one every ~50 ticks)
+  })
+
+  it('a faded petition does not re-open on the same tick', () => {
+    const { raised } = winterOf(false)
+    expect(raised.length).toBeGreaterThan(1) // it does come back (the need is real), just not at once
+    for (let i = 1; i < raised.length; i++) expect(raised[i]! - raised[i - 1]!).toBeGreaterThanOrEqual(2 * DAY + DAY) // open 2 days, rest 1
+  })
+
+  it('a different, more serious need is not held back by the rest', () => {
+    const s = createWorld({ seed: 'rest-other' })
+    s.spirit.lastPetitionClosed = { kind: 'hunger', tick: 0 }
+    s.citizens[0]!.needs.health = 20
+    s.tick = 24
+    updateSpirit(s)
+    expect(s.spirit.prayers.map((p) => p.kind)).toEqual(['sickness'])
+  })
+})

@@ -41,6 +41,14 @@ describe('v18 → v19: goals reworked; nothing else changes', () => {
     expect(w.hardship).toEqual(raw.hardship)
   })
 
+  it('a v18 spirit that healed someone but never reached the old winter goal still gets Blessing', () => {
+    const d = JSON.parse(json)
+    d.spirit.goals = d.spirit.goals.filter((g: { id: string }) => g.id !== 'winter')
+    d.spirit.unlocked = d.spirit.unlocked.filter((o: string) => o !== 'blessing')
+    expect(d.spirit.goals.some((g: { id: string }) => g.id === 'healed')).toBe(true)
+    expect(deserialize(JSON.stringify(d)).spirit.unlocked).toContain('blessing')
+  })
+
   it('villagers continue for a world year exactly as the previous preview did (faith and hard times off)', () => {
     const w = deserialize(json)
     for (let t = 0; t < 48 * TICKS_PER_DAY; t++) stepWithRules(w, NO_FAITH)

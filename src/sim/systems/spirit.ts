@@ -25,6 +25,7 @@ import {
   ANSWERED_BELIEF,
   WITNESS_BELIEF,
   PETITION_COOLDOWN_DAYS,
+  PETITION_SAME_KIND_REST_DAYS,
   PETITION_FOOD_PER_PERSON,
   PETITION_QUARRELS,
   PASSED_OVER_ILL_DAYS,
@@ -94,6 +95,7 @@ export function newSpirit(rng: RngState): SpiritState {
     prayers: [],
     nextPrayerId: 1,
     lastPetitionTick: -1,
+    lastPetitionClosed: null,
     lastRelayTick: -1,
     rainUntil: 0,
     acts: [],
@@ -224,9 +226,11 @@ function prayers(state: WorldState): void {
       // A need that passed closes quietly — but not before the player has had time to see it.
       if (!need || need.kind !== p.kind) {
         if (state.tick - p.tick < PETITION_MIN_OPEN_TICKS) keep.push(p)
+        else s.lastPetitionClosed = { kind: p.kind, tick: state.tick }
         continue
       }
       if (state.tick >= p.expiresTick) {
+        s.lastPetitionClosed = { kind: p.kind, tick: state.tick }
         for (const c of people) c.belief = clampBelief(c.belief - TRIBE_FADED_BELIEF)
         s.counters.faded++
         pushEvent(state, 'prayerFaded', [], { kind: p.kind, scope: 'tribe' })
@@ -251,7 +255,9 @@ function prayers(state: WorldState): void {
   // A tribe petition: one at a time, with a cooldown.
   const petitionOpen = s.prayers.some((p) => p.scope === 'tribe')
   const rested = s.lastPetitionTick < 0 || state.tick - s.lastPetitionTick >= PETITION_COOLDOWN_DAYS * TICKS_PER_DAY
-  if (!petitionOpen && need && (rested || need.kind !== 'quarrel')) {
+  const last = s.lastPetitionClosed
+  const sameRests = last !== null && last.kind === need?.kind && state.tick - last.tick < PETITION_SAME_KIND_REST_DAYS * TICKS_PER_DAY
+  if (!petitionOpen && need && (rested || need.kind !== 'quarrel') && !sameRests) {
     const p: Prayer = { id: s.nextPrayerId++, scope: 'tribe', citizenId: need.citizenId, kind: need.kind, count: need.count, tick: state.tick, expiresTick: expires }
     if (need.otherId !== undefined) p.otherId = need.otherId
     s.prayers.push(p)
@@ -511,6 +517,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     const who = byId(state, p.citizenId)
     if (p.scope === 'tribe') {
       if (!misread) for (const w of living(state)) w.belief = clampBelief(w.belief + TRIBE_ANSWERED_BELIEF)
+      s.lastPetitionClosed = { kind: p.kind, tick: state.tick }
       pushEvent(state, 'prayerAnswered', [], { kind: p.kind, omen, scope: 'tribe', misread: misread ? 1 : 0 })
       continue
     }
