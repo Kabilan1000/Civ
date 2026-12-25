@@ -34,18 +34,23 @@ const living = (s: WorldState) => s.citizens.filter((c) => c.alive)
 describe('urgent petitions and the winter forecast', () => {
   it('in winter thin stores raise a hunger petition before anyone is hungry; not in autumn', () => {
     const s = createWorld({ seed: 'stakes-famine' })
+    s.spirit.unlocked.push('rain') // (only once Rain can answer it)
     for (const c of s.citizens) c.needs.satiety = 80
     s.stockpile.food = WINTER_PETITION_FOOD_PER_PERSON * living(s).length - 1
     s.tick = WINTER - DAY
     expect(tribeNeed(s)).toBeNull()
     s.tick = WINTER + 24
     expect(tribeNeed(s)).toMatchObject({ kind: 'hunger', count: 0 })
+    s.spirit.unlocked = s.spirit.unlocked.filter((o) => o !== 'rain')
+    expect(tribeNeed(s)).toBeNull() // no petition the spirit has no way to answer
+    s.spirit.unlocked.push('rain')
     s.stockpile.food += 1
     expect(tribeNeed(s)).toBeNull()
   })
 
   it('an open winter-stores petition (no one hungry yet, count 0) survives save and load', () => {
     const s = createWorld({ seed: 'stakes-famine-save' })
+    s.spirit.unlocked.push('rain')
     for (const c of s.citizens) c.needs.satiety = 80
     s.stockpile.food = WINTER_PETITION_FOOD_PER_PERSON * living(s).length - 1
     s.tick = WINTER + 24
@@ -168,9 +173,10 @@ describe('goals that can be pursued', () => {
     reach(s, 'firstAnswer', 'firstBirth')
     expect(currentAge(s)).toBe(2) // the prophet goal left open
     s.spirit.counters.prophets = 1
+    const faith = s.spirit.faith
     checkGoals(s)
     expect(s.spirit.goals.map((g) => g.id)).toContain('prophet')
-    expect(s.spirit.unlocked).toContain('rain')
+    expect(s.spirit.faith).toBe(faith + 5)
   })
 
   it('"stores" is judged only on the first dawn of a winter, from the second winter on', () => {
@@ -209,6 +215,7 @@ describe('petitions rest (review fix, schema v20)', () => {
   const winterOf = (answer: boolean) => {
     const s = createWorld({ seed: 'loop' })
     stepN(s, WINTER - s.tick)
+    if (!s.spirit.unlocked.includes('rain')) s.spirit.unlocked.push('rain')
     const start = s.tick
     const raised: number[] = []
     const answeredAt: number[] = []
@@ -218,11 +225,13 @@ describe('petitions rest (review fix, schema v20)', () => {
       for (const c of living(s)) {
         c.needs.satiety = 90
         c.needs.health = 100
+        c.sickUntil = null // (an illness is a sickness petition of its own, schema v22)…
+        c.immuneUntil = s.tick + DAY // …so keep everyone well: this is about the hunger loop
       }
       stepN(s, 1)
       for (const e of s.events) {
         if (e.id <= seen) continue
-        if (e.kind === 'prayed' && e.data?.scope === 'tribe') raised.push(e.tick)
+        if (e.kind === 'prayed' && e.data?.scope === 'tribe' && e.data?.kind === 'hunger') raised.push(e.tick) // (an illness at dawn is a different need)
       }
       seen = s.nextEventId - 1
       const p = s.spirit.prayers.find((x) => x.scope === 'tribe')

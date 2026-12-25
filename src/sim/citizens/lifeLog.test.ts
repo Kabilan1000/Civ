@@ -11,8 +11,10 @@ const DAY = TICKS_PER_DAY
 
 // One shared long run (fast profile): births, partnerships, comings of age and deaths all happen.
 const world = (() => {
-  const s = createWorld({ seed: 'life-log-f' }) // a world with recent deaths still in the log (the archive takes older ones)
+  const s = createWorld({ seed: 'life-log-f' })
   stepN(s, 330 * DAY)
+  // Run on until two recent deaths are still in the log (the archive takes older ones), whatever the tuning.
+  for (let d = 0; d < 300 && s.citizens.filter((c) => !c.alive).length < 2; d += 10) stepN(s, 10 * DAY)
   return s
 })()
 const all = (s: WorldState): Citizen[] => s.citizens

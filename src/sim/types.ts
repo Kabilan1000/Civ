@@ -193,6 +193,8 @@ export interface Citizen {
   blessed: boolean
   /** Schema v18: ill until this tick (health falls meanwhile), or null when well. */
   sickUntil: number | null
+  /** Schema v22: can't fall ill again before this tick (0: no immunity). */
+  immuneUntil: number
 }
 
 /** What a person prays for: each kind comes from a real, current need (systems/spirit.ts). */

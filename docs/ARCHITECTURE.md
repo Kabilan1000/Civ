@@ -151,8 +151,8 @@ Natures, discord and winter decisions (schema v21, after the round-3 design
 review): each nature halves its own omens (`DOMAIN_OMENS`: Harvest — Plenty,
 Rain; Healing — Healing; Harmony — Calm, Blessing, Dream) and adds a gift:
 Harvest bushes regrow in winter every `HARVEST_WINTER_INTERVAL` ticks without
-rain (`ecology.regrow`); Harmony's answered quarrels add
-`HARMONY_QUARREL_BELIEF` to everyone. One Healing answers the tribe's
+rain (`ecology.regrow`); Harmony adds `HARMONY_QUARREL_BELIEF` to everyone once per act that mends a
+quarrel or answers a tribe petition (v22). One Healing answers the tribe's
 sickness petition only while it names ≤ `HEAL_ANSWERS_TRIBE_MAX_SICK`. Each
 Rain already cast this winter (`rainsThisWinter`, from `spirit.acts`) adds
 `RAIN_WINTER_COST_STEP` to its cost. With `rules.hardship`, `births` skips a
@@ -163,6 +163,15 @@ prayers and petitions need a grudge (affinity below
 `QUARREL_PRAYER_AFFINITY` either way) or partners. Migration 20 drops the
 retired `grow32` goal. None of this runs under `NO_FAITH` rules, so older
 saves replay exactly.
+
+Schema v22 (after the round-4 playtest): `Citizen.immuneUntil` — an illness
+that ends, or is healed, gives `IMMUNE_DAYS` of immunity (contagion skips
+them; the random draw is still made). Being ill (`sickUntil` set) counts as
+sick for prayers and petitions, not only health below `PRAY_HEALTH_BELOW`.
+The first-answer goal unlocks Rain (the prophet goal gives faith), and the
+winter-stores petition waits until Rain is unlocked. Partners raise quarrel
+prayers only while their affinity is below `PARTNER_AFFINITY`. Migration 21
+sets `immuneUntil` 0 and gives Rain to a spirit that had answered a prayer.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

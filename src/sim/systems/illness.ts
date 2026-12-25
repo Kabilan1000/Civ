@@ -9,6 +9,7 @@ import {
   CONTAGION_PERMILLE,
   ILLNESS_DAYS,
   FIRST_FEVER_DAY,
+  IMMUNE_DAYS,
   ILLNESS_PERMILLE,
   ILLNESS_WINTER_PERMILLE,
   TICKS_PER_DAY,
@@ -28,6 +29,7 @@ export function updateIllness(state: WorldState, hardship = true): void {
   for (const c of people) {
     if (c.sickUntil !== null && state.tick >= c.sickUntil) {
       c.sickUntil = null
+      c.immuneUntil = state.tick + IMMUNE_DAYS * TICKS_PER_DAY
       pushEvent(state, 'recovered', [c.id], {})
     }
   }
@@ -59,18 +61,18 @@ export function updateIllness(state: WorldState, hardship = true): void {
   for (const c of ill) {
     if (c.homeId === null) continue
     for (const mate of people) {
-      if (mate === c || mate.sickUntil !== null || mate.homeId !== c.homeId) continue
+      if (mate === c || mate.sickUntil !== null || mate.homeId !== c.homeId || mate.immuneUntil > state.tick) continue
       if (nextInt(h.rng, 0, 999) < CONTAGION_PERMILLE) fall(mate, c)
     }
   }
   // The first fever: a quiet start would leave the spirit nothing to answer (one draw, only if no one has prayed yet).
-  if (state.tick === (FIRST_FEVER_DAY - 1) * TICKS_PER_DAY && state.spirit.counters.prayers === 0 && !people.some((c) => c.sickUntil !== null)) {
-    const adults = people.filter((c) => c.parentIds === null)
+  if (state.tick === (FIRST_FEVER_DAY - 1) * TICKS_PER_DAY && state.spirit.counters.prayers === 0) {
+    const adults = people.filter((c) => c.parentIds === null && c.sickUntil === null && c.immuneUntil <= state.tick)
     if (adults.length > 0) fall(adults[nextInt(h.rng, 0, adults.length - 1)]!)
   }
   const odds = winter ? ILLNESS_WINTER_PERMILLE : ILLNESS_PERMILLE
   for (const c of people) {
     if (c.sickUntil !== null) continue
-    if (nextInt(h.rng, 0, 999) < odds) fall(c)
+    if (nextInt(h.rng, 0, 999) < odds && c.immuneUntil <= state.tick) fall(c) // (the draw is made either way)
   }
 }

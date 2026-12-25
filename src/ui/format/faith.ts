@@ -20,7 +20,7 @@ export const OMEN_INFO: Record<OmenKind, { name: string; does: string; target: '
   calm: { name: 'Calm', does: 'Eases the latest quarrel between a person and the one they argued with.', target: 'person' },
   healing: { name: 'Healing', does: '+40 health for one person.', target: 'person' },
   plenty: { name: 'Plenty', does: 'Every fruiting bush near a person (3 tiles) bears fully at once.', target: 'place' },
-  rain: { name: 'Rain', does: 'Berries everywhere regrow twice as fast for a day.', target: 'island' },
+  rain: { name: 'Rain', does: 'Berries everywhere regrow twice as fast for a day; in winter it wakes the sleeping bushes for two days (each Rain that winter costs more).', target: 'island' },
   blessing: { name: 'Blessing', does: 'Blesses one person for life: more diligent and more resilient. Their children are born blessed.', target: 'person' },
 }
 
@@ -140,10 +140,13 @@ export function resultText(state: WorldState, act: SpiritAct): string {
       break
     case 'plenty':
       what = e.berries
-        ? `${e.berries} ${e.berries === 1 ? 'berry' : 'berries'} appeared on ${e.bushes} ${e.bushes === 1 ? 'bush' : 'bushes'} around ${name(act.targetId)}.` : `The bushes around ${name(act.targetId)} were already full.`
+        ? `The bushes around ${name(act.targetId)} filled up: +${e.berries} food on the land.` : `The bushes around ${name(act.targetId)} were already full.`
       break
     case 'rain':
-      what = 'Rain fell over the island: berries regrow twice as fast for a day.'
+      what =
+        seasonAt(act.tick) === 'winter'
+          ? 'Rain fell over the island: the sleeping bushes wake and bear for two days.'
+          : 'Rain fell over the island: berries regrow twice as fast for a day.'
       break
     case 'blessing':
       what = `${name(act.targetId)} is blessed: diligence ${e.diligenceFrom} → ${e.diligenceTo}, resilience ${e.resilienceFrom} → ${e.resilienceTo}. Their children will be born blessed.`

@@ -41,7 +41,7 @@ describe('faith presentation', () => {
 
   it('shows the next omen a goal will unlock, and which goal', () => {
     const s = createWorld({ seed: 'faith-ui-unlock' })
-    expect(nextUnlock(s)).toEqual({ omen: 'rain', goal: 'Raise a prophet' })
+    expect(nextUnlock(s)).toEqual({ omen: 'rain', goal: "Answer the tribe's first prayer" })
     stepN(s, 2 * TICKS_PER_DAY)
     s.spirit.unlocked = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
     expect(nextUnlock(s)).toBeNull()
@@ -71,7 +71,7 @@ describe('plain words for petitions, offers and results', () => {
     expect(r.ok && resultText(s, r.act)).toBe(`${c.name} was healed: health 20 → 60. No one was praying for this, so belief barely changed.`)
     for (const r of s.map.resources) if (r?.kind === 'berries') r.amount = 0 // picked bare
     const p = castOmen(s, 'plenty', { citizenId: c.id })
-    expect(p.ok && resultText(s, p.act)).toMatch(/^(\d+ berr(y|ies) appeared on \d+ bush(es)? around .+\.|The bushes around .+ were already full\.)/)
+    expect(p.ok && resultText(s, p.act)).toMatch(/^(The bushes around .+ filled up: \+\d+ food on the land\.|The bushes around .+ were already full\.)/)
   })
 
   it('"why" is one plain sentence from the real task and needs', () => {

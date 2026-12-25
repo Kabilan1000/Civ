@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
+import { GOAL_HELD_UNLOCK_FAITH, SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
 import { NO_FAITH } from './withoutStories.ts'
@@ -44,9 +44,11 @@ describe('v16 → v17: goals arrive; nothing already earned is taken away', () =
     const w = deserialize(json)
     stepN(w, TICKS_PER_DAY - (w.tick % TICKS_PER_DAY))
     expect(w.spirit.goals.map((g) => g.id).slice(0, 3)).toEqual(['firstAnswer', 'prophet', 'firstBirth'])
-    // Rain was already unlocked by faith: the prophet goal grants faith instead, and says so.
+    // Rain was already unlocked by faith: the first-answer goal (which now unlocks it) grants faith instead, and says so.
+    const first = w.events.find((e) => e.kind === 'goalReached' && e.data?.goal === 'firstAnswer')!
+    expect(first.data).toEqual({ goal: 'firstAnswer', faith: GOAL_HELD_UNLOCK_FAITH })
     const prophet = w.events.find((e) => e.kind === 'goalReached' && e.data?.goal === 'prophet')!
-    expect(prophet.data).toEqual({ goal: 'prophet', faith: 10 })
+    expect(prophet.data).toEqual({ goal: 'prophet', faith: 5 })
   })
 
   it('villagers continue for a world year exactly as the previous preview did (faith rule off)', () => {
@@ -61,6 +63,7 @@ describe('v16 → v17: goals arrive; nothing already earned is taken away', () =
       delete c.lastPrayerTick
       delete c.blessed
       delete c.sickUntil
+      delete c.immuneUntil
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v16.continued.sha256').trim())
   })

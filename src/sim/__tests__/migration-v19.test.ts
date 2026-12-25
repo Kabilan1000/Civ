@@ -61,6 +61,7 @@ describe('v18 → v19: goals reworked; nothing else changes', () => {
       delete c.lastPrayerTick
       delete c.blessed
       delete c.sickUntil
+      delete c.immuneUntil
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v18.continued.sha256').trim())
   })

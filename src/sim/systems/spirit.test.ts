@@ -20,6 +20,7 @@ import {
   TICKS_PER_DAY,
   WITNESS_BELIEF,
   QUARREL_PRAYER_AFFINITY,
+  GOAL_HELD_UNLOCK_FAITH,
 } from '../constants.ts'
 import { remember } from '../citizens/memory.ts'
 import { seedRng } from '../rng.ts'
@@ -157,6 +158,7 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     s.spirit.prophetId = null
     s.spirit.rng = seedRng('no-misread')
     const sick = s.citizens[2]!
+    for (const c of s.citizens) c.sickUntil = null // (the only one sick: one Healing answers the tribe while few are)
     sick.needs.health = 20
     s.tick += 24 - (s.tick % 24)
     updateSpirit(s)
@@ -250,6 +252,7 @@ describe('omens', () => {
     const s = blessed('dream')
     const c = s.citizens[1]!
     c.needs.energy = 5
+    for (const w of s.citizens) w.sickUntil = null // (no illness to pray about first)
     s.spirit.prayers = []
     s.spirit.prophetId = s.citizens[0]!.id // personal prayers are relayed by the prophet
     s.citizens[0]!.belief = 100 // a sure prophet never misreads
@@ -262,7 +265,7 @@ describe('omens', () => {
     const r = castOmen(s, 'dream', { citizenId: c.id })
     expect(r.ok && !r.act.misread).toBe(true)
     expect(c.needs.energy).toBe(35)
-    expect(s.spirit.faith).toBe(100 - OMENS.dream.cost + 5) // + the first-answer goal's reward
+    expect(s.spirit.faith).toBe(100 - OMENS.dream.cost + GOAL_HELD_UNLOCK_FAITH) // the first-answer goal's Rain, already held here, comes as faith
     expect(s.spirit.prayers.some((p) => p.scope === 'person')).toBe(false)
     expect(r.ok && r.act.effect).toEqual({ energyFrom: 5, energyTo: 35 })
     expect(c.belief).toBe(Math.min(100, before + 5 + ANSWERED_BELIEF))

@@ -96,13 +96,14 @@ their prayers — and life on the island is not easy.
 
 - **Hard times.** People fall ill (more often in winter, and it spreads
   between people who share a home): an illness lasts five days and eats
-  their health unless you heal it. In winter the berry bushes lie dormant
+  their health unless you heal it. Anyone who recovers, or is healed, can't
+  catch it again for five days, so one Healing can break a chain. In winter the berry bushes lie dormant
   until spring — only Rain wakes them, for two days, and each Rain in the
   same winter costs more than the last — and autumn bears a bumper crop. A
   few days before winter the tribe hears what it has stored against what it
   will need (enough, lean, or famine), and the map turns cold. A tribe left
   alone loses people; one you watch over grows.
-- **The tribe first.** When hardship strikes — someone sick, a third of the
+- **The tribe first.** When hardship strikes — someone ill, a third of the
   band hungry (or winter stores running out), bitter quarrels splitting them —
   the tribe raises **one petition** at a time (sickness and hunger can't wait;
   quarrels can), with the stakes in plain words
@@ -121,14 +122,15 @@ their prayers — and life on the island is not easy.
 - **The prophet.** After three answered prayers (or as soon as someone's
   belief reaches 35) the most devoted adult becomes your prophet and brings
   you personal prayers — a quarrel only when it's a real grudge or partners
-  at odds. Sometimes two at once, and they can carry only one sign back: **answer
+  whose feeling for each other has fallen low. Sometimes two at once, and they can carry only one sign back: **answer
   one and the other is passed over** — their illness drags on, or they go
   hungry, and they resent the one you chose.
 - **Partners at odds have no children** (while their feeling for each other
   is low): Calm mends the rift, or time does.
 - **Omens:** Dream (rest, for the weary only), Calm (mends a named quarrel), Healing (and ends an
   illness), Plenty (bushes around a person bear fully) from the start; Rain
-  and Blessing are unlocked by tribe goals.
+  comes with your first answered prayer and Blessing with a later goal. The
+  winter-stores petition only comes once Rain can answer it.
 - **Tribe goals** in four ages, each with a hint on how to reach it and its
   reward: a new omen, a bigger faith limit, or faith. Reach all but one of an
   age's goals to move on (the one left stays open). Heal five people, make
@@ -138,7 +140,7 @@ their prayers — and life on the island is not easy.
 - **Your nature.** After your first answered prayer choose the Harvest
   (Plenty and Rain cost half, and your bushes stir even in winter), Healing
   (Healing costs half) or Harmony (Calm, Blessing and Dream cost half, and
-  every quarrel you mend lifts the whole tribe's belief).
+  every quarrel you mend or tribe prayer you answer lifts everyone's belief).
 - **Blessings pass down.** A blessed person (gold star) is more diligent and
   resilient for life, and their children are born blessed.
 - **You see what you did** (a golden ring where an omen lands, rain on the

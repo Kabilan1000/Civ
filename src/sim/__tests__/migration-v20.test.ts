@@ -50,6 +50,7 @@ describe('v19 → v20: the last petition to close is unknown; nothing else chang
       delete c.lastPrayerTick
       delete c.blessed
       delete c.sickUntil
+      delete c.immuneUntil
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v19.continued.sha256').trim())
   })

@@ -3,6 +3,8 @@ import {
   DOMAIN_OMENS,
   FIRST_FEVER_DAY,
   GOAL_PEACE,
+  IMMUNE_DAYS,
+  PARTNER_AFFINITY,
   HARMONY_QUARREL_BELIEF,
   HEAL_ANSWERS_TRIBE_MAX_SICK,
   OMENS,
@@ -14,7 +16,7 @@ import { remember } from '../citizens/memory.ts'
 import type { Citizen, Prayer, WorldState } from '../types.ts'
 import { createWorld, stepN } from '../world.ts'
 import { updateIllness } from './illness.ts'
-import { castOmen, chooseDomain, omenCost, rainsThisWinter } from './spirit.ts'
+import { castOmen, chooseDomain, omenCost, prayerNeed, rainsThisWinter, tribeNeed } from './spirit.ts'
 
 // Natures balanced, Calm that matters, winter as a decision (schema v21, after the round-3 design review:
 // Healing nature ended with twice Harmony's people; triage that never cast Calm did as well as everyone).
@@ -115,7 +117,7 @@ describe('winter as a decision', () => {
 })
 
 describe('the first fever', () => {
-  it('if no one has prayed by the dawn of day 4, a founder falls ill (one draw); otherwise nothing extra', () => {
+  it('if no one has prayed by the dawn of day 4, a well founder falls ill (one draw); otherwise nothing extra', () => {
     const s = createWorld({ seed: 'natures-fever' })
     for (const c of s.citizens) c.sickUntil = null
     s.tick = (FIRST_FEVER_DAY - 1) * DAY
@@ -142,5 +144,68 @@ describe('the peacemaker goal (age 3)', () => {
     expect(g.progress(s)).toEqual({ have: GOAL_PEACE - 1, need: GOAL_PEACE })
     s.spirit.acts.push({ tick: 0, omen: 'calm', answered: 0, misread: false })
     expect(g.progress(s)).toEqual({ have: GOAL_PEACE, need: GOAL_PEACE })
+  })
+})
+
+describe('illness and immunity (schema v22, after a playtest)', () => {
+  it('someone who recovers, or is healed, cannot catch it back from a housemate for a while', () => {
+    const s = createWorld({ seed: 'natures-immune' })
+    const [a, b] = s.citizens as Citizen[]
+    a!.homeId = b!.homeId = 1
+    a!.sickUntil = s.tick + 1 // a recovers at the next tick
+    b!.sickUntil = s.tick + 5 * DAY
+    s.tick += 1
+    updateIllness(s)
+    expect(a!.sickUntil).toBeNull()
+    expect(a!.immuneUntil).toBe(s.tick + IMMUNE_DAYS * DAY)
+    // Many dawns beside an ill housemate: no reinfection while immune.
+    for (let d = 1; d < IMMUNE_DAYS; d++) {
+      s.tick = (Math.floor(s.tick / DAY) + 1) * DAY
+      b!.sickUntil = s.tick + 5 * DAY
+      updateIllness(s)
+      expect(a!.sickUntil).toBeNull()
+    }
+    // Control: without immunity the same dawns do pass it back.
+    const t = structuredClone(s)
+    let caught = 0
+    for (let d = 0; d < 30; d++) {
+      t.tick = (Math.floor(t.tick / DAY) + 1) * DAY
+      t.citizens[0]!.immuneUntil = 0
+      t.citizens[0]!.sickUntil = null
+      t.citizens[1]!.sickUntil = t.tick + 5 * DAY
+      updateIllness(t)
+      if (t.citizens[0]!.sickUntil !== null) caught++
+    }
+    expect(caught).toBeGreaterThan(0)
+    // Healing grants the same.
+    s.spirit.faith = 20
+    b!.needs.health = 30
+    castOmen(s, 'healing', { citizenId: b!.id })
+    expect(b!.sickUntil).toBeNull()
+    expect(b!.immuneUntil).toBe(s.tick + IMMUNE_DAYS * DAY)
+  })
+
+  it('being ill is enough to pray about, even before health falls low', () => {
+    const s = createWorld({ seed: 'natures-ill-prays' })
+    for (const c of s.citizens) c.sickUntil = null
+    const c = s.citizens[0]!
+    c.needs.health = 95
+    expect(tribeNeed(s)?.kind).not.toBe('sickness')
+    c.sickUntil = s.tick + 3 * DAY
+    expect(tribeNeed(s)).toMatchObject({ kind: 'sickness', citizenId: c.id })
+  })
+
+  it('partners pray over a quarrel only when at odds, not after a spat between people who adore each other', () => {
+    const s = createWorld({ seed: 'natures-partners' })
+    const [a, b] = s.citizens as Citizen[]
+    for (const w of s.citizens) w.sickUntil = null
+    a!.partnerId = b!.id
+    b!.partnerId = a!.id
+    remember(s, a!, 'argument', -0.5, { subjectId: b!.id })
+    a!.relationships[String(b!.id)] = { familiarity: 80, affinity: 80, lastTick: 0 }
+    b!.relationships[String(a!.id)] = { familiarity: 80, affinity: 78, lastTick: 0 }
+    expect(prayerNeed(s, a!)).toBeNull()
+    b!.relationships[String(a!.id)]!.affinity = PARTNER_AFFINITY - 1
+    expect(prayerNeed(s, a!)).toMatchObject({ kind: 'quarrel', otherId: b!.id })
   })
 })

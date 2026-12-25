@@ -26,6 +26,8 @@ import {
   WITNESS_BELIEF,
   PETITION_COOLDOWN_DAYS,
   PETITION_SAME_KIND_REST_DAYS,
+  IMMUNE_DAYS,
+  PARTNER_AFFINITY,
   HARMONY_QUARREL_BELIEF,
   HEAL_ANSWERS_TRIBE_MAX_SICK,
   RAIN_WINTER_COST_STEP,
@@ -174,16 +176,22 @@ function dawn(state: WorldState): void {
   checkGoals(state)
 }
 
+/** Ill (schema v22: a playtest's illnesses rarely took health below the line, so most never raised a prayer), or weak. */
+function ailing(c: Citizen): boolean {
+  return c.sickUntil !== null || c.needs.health < PRAY_HEALTH_BELOW
+}
+
 /** A quarrel worth praying over: a real grudge, or partners at odds (it keeps them from having children). Two
  *  design reviews found quarrels between friends and housemates crowding out every other prayer. */
 function grudge(c: Citizen, other: Citizen): boolean {
-  return c.partnerId === other.id || affinityOf(c, other.id) < QUARREL_PRAYER_AFFINITY || affinityOf(other, c.id) < QUARREL_PRAYER_AFFINITY
+  const low = Math.min(affinityOf(c, other.id), affinityOf(other, c.id))
+  return low < QUARREL_PRAYER_AFFINITY || (c.partnerId === other.id && low < PARTNER_AFFINITY) // partners: only at odds, not a spat
 }
 
 /** The need a person would pray about now, with its urgency (lower = more urgent), or null. */
 export function prayerNeed(state: WorldState, c: Citizen): { kind: PrayerKind; urgency: number; otherId?: number } | null {
   if (!c.alive) return null
-  if (c.needs.health < PRAY_HEALTH_BELOW) return { kind: 'sickness', urgency: c.needs.health }
+  if (ailing(c)) return { kind: 'sickness', urgency: c.needs.health }
   if (c.needs.satiety < PRAY_SATIETY_BELOW) return { kind: 'hunger', urgency: 100 + c.needs.satiety }
   if (c.needs.energy < PRAY_ENERGY_BELOW) return { kind: 'weariness', urgency: 200 + c.needs.energy }
   const fight = c.memories.findLast((m) => m.kind === 'argument' && state.tick - m.tick <= TICKS_PER_DAY)
@@ -199,7 +207,7 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
   const people = living(state)
   if (people.length === 0) return null
   const lowest = (xs: Citizen[], key: (c: Citizen) => number) => xs.reduce((a, b) => (key(b) < key(a) ? b : a)) // ties: lower id (first)
-  const sick = people.filter((c) => c.needs.health < PRAY_HEALTH_BELOW)
+  const sick = people.filter(ailing)
   if (sick.length > 0) return { kind: 'sickness', citizenId: lowest(sick, (c) => c.needs.health).id, count: sick.length }
   const hungry = people.filter((c) => c.needs.satiety < PRAY_SATIETY_BELOW)
   const lowStock = state.stockpile.food < PETITION_FOOD_PER_PERSON * people.length
@@ -207,7 +215,8 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
     return { kind: 'hunger', citizenId: lowest(hungry, (c) => c.needs.satiety).id, count: hungry.length }
   }
   // Famine ahead: in winter the bushes sleep, so thin stores are a warning before anyone starves.
-  if (seasonAt(state.tick) === 'winter' && state.stockpile.food < WINTER_PETITION_FOOD_PER_PERSON * people.length) {
+  // (Only once Rain can answer it: a playtest saw four such petitions it had no way to answer, each costing belief.)
+  if (seasonAt(state.tick) === 'winter' && state.spirit.unlocked.includes('rain') && state.stockpile.food < WINTER_PETITION_FOOD_PER_PERSON * people.length) {
     return { kind: 'hunger', citizenId: lowest(people, (c) => c.needs.satiety).id, count: hungry.length }
   }
   const pairs: [number, number][] = []
@@ -440,13 +449,14 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       answers = (p) => p.kind === 'weariness' && (p.scope === 'tribe' || p.citizenId === c!.id)
       break
     case 'healing': {
-      const wasSick = c!.needs.health < PRAY_HEALTH_BELOW
-      const sickNow = living(state).filter((w) => w.needs.health < PRAY_HEALTH_BELOW).length // live, not the count it opened with
+      const wasSick = ailing(c!)
+      const sickNow = living(state).filter(ailing).length // live, not the count it opened with
       act.effect = { healthFrom: Math.round(c!.needs.health) }
       c!.needs.health = Math.min(100, c!.needs.health + HEALING_HEALTH)
       act.effect.healthTo = Math.round(c!.needs.health)
       if (c!.sickUntil !== null) {
-        c!.sickUntil = null // healing also ends an illness (schema v18)
+        c!.sickUntil = null // healing also ends an illness (schema v18)…
+        c!.immuneUntil = state.tick + IMMUNE_DAYS * TICKS_PER_DAY // …and they won't catch it straight back (v22)
         act.effect.cured = 1
       }
       if (wasSick || act.effect.cured) s.counters.healed++ // someone who needed it (schema v19)
@@ -533,8 +543,9 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   s.counters.answered += answered.length
   if (misread) s.counters.misread++
   const tribeAnswered = answered.some((p) => p.scope === 'tribe')
-  // Harmony's gift: once per mended quarrel (one Calm may answer a personal prayer and the tribe's petition at once).
-  if (!misread && s.domain === 'harmony' && answered.some((p) => p.kind === 'quarrel')) for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)
+  // Harmony's gift: once per act that mends a quarrel or answers the tribe (one Calm may answer a personal prayer
+  // and the tribe's petition at once). Widened in v22: with most prayers about illness, Harmony starved.
+  if (!misread && s.domain === 'harmony' && answered.some((p) => p.kind === 'quarrel' || p.scope === 'tribe')) for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)
   for (const p of answered) {
     const who = byId(state, p.citizenId)
     if (p.scope === 'tribe') {

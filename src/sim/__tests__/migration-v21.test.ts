@@ -66,6 +66,7 @@ describe('v20 → v21: retired goals are dropped; nothing else changes', () => {
       delete c.lastPrayerTick
       delete c.blessed
       delete c.sickUntil
+      delete c.immuneUntil
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v20.continued.sha256').trim())
   })

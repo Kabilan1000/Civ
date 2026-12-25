@@ -54,6 +54,7 @@ describe('v14 → v15: the spirit arrives; the world is untouched', () => {
       delete c.lastPrayerTick
       delete c.blessed // v17
       delete c.sickUntil // v18
+      delete c.immuneUntil // v22
     }
     delete later.spirit
     delete later.hardship

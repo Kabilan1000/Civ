@@ -213,6 +213,18 @@ const migrations: Record<number, Migration> = {
   // judged yet (the current one, if any, counts from now); goals that no
   // longer exist are dropped (reached goals that remain are kept). Faith
   // above the new vessel is lost at the next dawn.
+  // v21 → v22 (immunity; Rain with the first answer): nobody is immune yet; a spirit that has answered a
+  // prayer holds Rain (the first answer now unlocks it).
+  21: (data) => {
+    const spirit = data.spirit as Record<string, unknown>
+    const unlocked = spirit.unlocked as string[]
+    const answered = (spirit.goals as { id: string }[]).some((g) => g.id === 'firstAnswer')
+    return {
+      ...data,
+      citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({ ...c, immuneUntil: 0 })),
+      spirit: answered && !unlocked.includes('rain') ? { ...spirit, unlocked: [...unlocked, 'rain'] } : spirit,
+    }
+  },
   // v20 → v21 (natures balanced, goals re-paced): goals that no longer exist are dropped ('grow32').
   // 'cameOfAge' moved from age 3 to age 4 and 'peacemaker' took its place, so a save that had it is credited
   // with the new age-3 goal too — it stays in the age it was in (a review: it could fall back an age and lose faith).
@@ -617,6 +629,7 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     if (typeof c.blessed !== 'boolean') fail(`${p}.blessed`, 'boolean')
     nullable(c.sickUntil, `${p}.sickUntil`, (v, q) => int(v, q, 0))
     if (c.alive === false && c.sickUntil !== null) fail(`${p}.sickUntil`, 'null for the dead')
+    int(c.immuneUntil, `${p}.immuneUntil`, 0)
     nullable(c.lastPrayerTick, `${p}.lastPrayerTick`, (v, lp) => int(v, lp, 0, d.tick as number))
     // Life log (v14)
     const life = arr(c.life, `${p}.life`)

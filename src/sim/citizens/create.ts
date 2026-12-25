@@ -73,6 +73,7 @@ export function createCitizen(
     lastPrayerTick: null,
     blessed: false,
     sickUntil: null,
+    immuneUntil: 0,
   }
 }
 

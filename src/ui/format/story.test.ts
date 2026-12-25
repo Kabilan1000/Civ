@@ -8,6 +8,8 @@ const text = (parts: StoryPart[]) => parts.map((p) => (typeof p === 'string' ? p
 const world = (() => {
   const s = createWorld({ seed: 'stories' })
   stepN(s, 330 * TICKS_PER_DAY)
+  // Run on until someone has died recently enough to still be in the log (the archive takes older ones).
+  for (let d = 0; d < 300 && !s.citizens.some((c) => !c.alive); d += 10) stepN(s, 10 * TICKS_PER_DAY)
   return s
 })()
 

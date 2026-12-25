@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 21
+export const SCHEMA_VERSION = 22
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -605,7 +605,7 @@ export const GOAL_STORES_PER_PERSON = 8
 export const GOAL_WINTER_PEOPLE = 20
 export const GOAL_HEALER = 5
 /** Calms the spirit has cast (from its recorded acts): the peacemaker goal. */
-export const GOAL_PEACE = 5
+export const GOAL_PEACE = 3
 
 // ── The faith vessel and hard times (schema v18) ─────────────────────────────
 /** A new spirit's faith: enough to answer the tribe's first petition. */
@@ -621,13 +621,15 @@ export const BELIEF_HIGH_DRIFT = 4
 export const BERRY_SEASON_INTERVAL = { spring: 48, summer: 48, autumn: 32, winter: 0 } as const
 export const RAIN_WINTER_INTERVAL = 96
 /** Chance (‰) per person per dawn of falling ill: in winter, otherwise. */
-export const ILLNESS_WINTER_PERMILLE = 8
-export const ILLNESS_PERMILLE = 2
+export const ILLNESS_WINTER_PERMILLE = 12
+export const ILLNESS_PERMILLE = 4
 /** If the tribe has not yet prayed by this day's dawn, a fever comes (a playtest's first ten days were silent). */
 export const FIRST_FEVER_DAY = 4
 /** Chance (‰) per dawn that an ill person passes it to each housemate. */
 export const CONTAGION_PERMILLE = 150
 export const ILLNESS_DAYS = 5
+/** After an illness ends (or is healed) a person can't catch it again for this long (a playtest: one shelter passed it round forever). */
+export const IMMUNE_DAYS = 5
 /** Health lost per day while ill (scaled by resilience like other losses); halved while resting. */
 export const ILLNESS_HEALTH_PER_DAY = 15
 /** A tribe petition stays open at least this long, even if the need passes (so no one misses it). */

@@ -34,8 +34,8 @@ const bornHere = (s: WorldState) => s.citizens.filter((c) => c.parentIds !== nul
 
 export const GOALS: readonly Goal[] = [
   // Age 1 — The first days
-  { id: 'firstAnswer', age: 1, title: "Answer the tribe's first prayer", progress: (s) => yes(s.spirit.counters.answered > 0), reward: { faith: 5 } },
-  { id: 'prophet', age: 1, title: 'Raise a prophet', progress: (s) => yes(s.spirit.counters.prophets > 0), reward: { unlock: 'rain' } },
+  { id: 'firstAnswer', age: 1, title: "Answer the tribe's first prayer", progress: (s) => yes(s.spirit.counters.answered > 0), reward: { unlock: 'rain' } },
+  { id: 'prophet', age: 1, title: 'Raise a prophet', progress: (s) => yes(s.spirit.counters.prophets > 0), reward: { faith: 5 } },
   { id: 'firstBirth', age: 1, title: 'Welcome the first child born on the island', progress: (s) => yes(s.population.counters.births > 0), reward: { vessel: 5 } },
   // Age 2 — Putting down roots
   {

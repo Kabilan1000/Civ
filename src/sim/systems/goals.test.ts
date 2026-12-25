@@ -25,8 +25,9 @@ describe('tribe goals', () => {
     const r = castOmen(s, 'dream', { citizenId: s.citizens[1]!.id })
     expect(r.ok && r.act.answered).toBe(1)
     expect(s.spirit.goals.map((g) => g.id)).toContain('firstAnswer') // reached at once, not at the next dawn
-    expect(s.spirit.faith).toBe(before - 2 + 5) // dream's cost, then the goal's reward
-    expect(s.events.some((e) => e.kind === 'goalReached' && e.data?.goal === 'firstAnswer' && e.data?.faith === 5)).toBe(true)
+    expect(s.spirit.faith).toBe(before - 2) // dream's cost; the goal's reward is Rain (in time for the first winter)
+    expect(s.spirit.unlocked).toContain('rain')
+    expect(s.events.some((e) => e.kind === 'goalReached' && e.data?.goal === 'firstAnswer' && e.data?.unlock === 'rain')).toBe(true)
   })
 
   it('goals are reached age by age: a later age waits even when its goals are already met', () => {
