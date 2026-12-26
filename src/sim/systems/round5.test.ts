@@ -12,7 +12,7 @@ import type { WorldState } from '../types.ts'
 import { createWorld } from '../world.ts'
 import { announceMissedGoals } from './goals.ts'
 import { updateIllness } from './illness.ts'
-import { castOmen, knownFood, omenBlocked, omenCost, tribeNeed } from './spirit.ts'
+import { castOmen, knownFood, omenBlocked, omenCost, tribeNeed, updateSpirit, vesselCap } from './spirit.ts'
 
 // The round-5 playtest (schema v23): "too little to do — broke or idle, and hardship never threatens anyone".
 const DAY = TICKS_PER_DAY
@@ -21,7 +21,7 @@ const living = (s: WorldState) => s.citizens.filter((c) => c.alive)
 describe('round 5: thanks, real illness, honest winters', () => {
   it('an answered prayer brings a thanks offering; an unprompted omen or a misread one does not', () => {
     const s = createWorld({ seed: 'thanks' })
-    s.spirit.faith = 50
+    s.spirit.faith = 6 // (well below the vessel)
     s.spirit.rng = [1, 2, 3, 4] // (a misread is drawn; the test only compares cases, so any stream works)
     const c = s.citizens[0]!
     c.needs.health = 20
@@ -31,7 +31,8 @@ describe('round 5: thanks, real illness, honest winters', () => {
     const r = castOmen(s, 'healing', { citizenId: c.id })
     expect(r.ok).toBe(true)
     if (!r.ok) return
-    expect(s.spirit.faith).toBe(before - cost + (r.act.answered > 0 && !r.act.misread ? THANKS_FAITH : 0))
+    expect(s.spirit.faith).toBe(before - cost + (r.act.answered > 0 && !r.act.misread ? Math.min(THANKS_FAITH, cost - 1) : 0))
+    expect(s.spirit.faith).toBeLessThanOrEqual(vesselCap(s))
     const d = s.citizens[1]!
     d.needs.health = 20
     const b2 = s.spirit.faith
@@ -99,5 +100,40 @@ describe('round 5: thanks, real illness, honest winters', () => {
     s.hardship.winterLosses = 1
     announceMissedGoals(s)
     expect(s.events.some((x) => x.kind === 'goalMissed' && x.data?.goal === 'hardWinter' && x.data?.lost === 1)).toBe(true)
+  })
+
+  it('thanks never makes an omen free and never fills the spirit past its vessel', () => {
+    const s = createWorld({ seed: 'thanks-cap' })
+    const c = s.citizens[0]!
+    c.needs.health = 20
+    s.spirit.prayers = [{ scope: 'person', kind: 'sickness', citizenId: c.id, tick: s.tick, count: 1 }] as WorldState['spirit']['prayers']
+    s.spirit.faith = vesselCap(s)
+    s.spirit.rng = [9, 9, 9, 9]
+    castOmen(s, 'healing', { citizenId: c.id })
+    expect(s.spirit.faith).toBeLessThanOrEqual(vesselCap(s))
+    expect(s.spirit.faith).toBeLessThan(vesselCap(s)) // cost paid, thanks can't refill it all
+  })
+
+  it("the tribe's sickness petition always names someone still ill (its Healing button stays usable)", () => {
+    const s = createWorld({ seed: 'petition-retarget' })
+    s.spirit.prayers = []
+    s.spirit.lastPetitionTick = -1
+    s.spirit.prophetId = null
+    s.spirit.faith = 10
+    const sick = s.citizens.slice(0, 3)
+    sick.forEach((c, i) => {
+      c.sickUntil = s.tick + 5 * DAY
+      c.needs.health = 30 + i
+    })
+    s.tick += 24 - (s.tick % 24)
+    updateSpirit(s)
+    const p = s.spirit.prayers.find((x) => x.scope === 'tribe')!
+    expect(p.citizenId).toBe(sick[0]!.id)
+    castOmen(s, 'healing', { citizenId: sick[0]!.id }) // 3 sick: doesn't answer the tribe
+    expect(s.spirit.prayers.includes(p)).toBe(true)
+    s.tick += 24
+    updateSpirit(s)
+    expect(p.citizenId).toBe(sick[1]!.id)
+    expect(omenBlocked(s, 'healing', { citizenId: p.citizenId })).toBeNull()
   })
 })

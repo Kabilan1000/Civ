@@ -177,7 +177,7 @@ Schema v23 (after the round-5 playtest: "broke or idle, and hardship never
 threatens"), no shape change: under the hardship rule `updateIllness` takes
 `ILLNESS_EXTRA_HEALTH_PER_DAY` more health from the ill (the needs-side drain
 is unchanged so `NO_FAITH` replays stay exact), so an ignored illness can
-kill. An answered (not misread) act adds `THANKS_FAITH`. The winter-stores
+kill. An answered (not misread) act adds `THANKS_FAITH`, at most the omen cost − 1 and never past the vessel. A tribe sickness petition re-names its worst-off person each update. The winter-stores
 petition and the forecast both count `knownFood` (stockpile plus berries on
 known bushes). Healing is refused for someone well (not ill, health ≥
 `HEALING_WELL_HEALTH`); Plenty where it would add under `PLENTY_MIN_GAIN`.

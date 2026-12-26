@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { behaviourProjection } from '../__tests__/fingerprint.ts'
 import { conservationTotals } from '../__tests__/invariants.ts'
 import { FAITH_ONLY, NO_FAITH, withoutStories } from '../__tests__/withoutStories.ts'
-import { THANKS_FAITH,
+import {
   ANSWERED_BELIEF,
   BELIEF_BASELINE,
   FOUNDER_BELIEF,
@@ -265,7 +265,7 @@ describe('omens', () => {
     const r = castOmen(s, 'dream', { citizenId: c.id })
     expect(r.ok && !r.act.misread).toBe(true)
     expect(c.needs.energy).toBe(35)
-    expect(s.spirit.faith).toBe(100 - OMENS.dream.cost + GOAL_HELD_UNLOCK_FAITH + THANKS_FAITH) // the first-answer goal's Rain, already held here, comes as faith
+    expect(s.spirit.faith).toBe(100 - OMENS.dream.cost + GOAL_HELD_UNLOCK_FAITH) // (no thanks above the vessel) // the first-answer goal's Rain, already held here, comes as faith
     expect(s.spirit.prayers.some((p) => p.scope === 'person')).toBe(false)
     expect(r.ok && r.act.effect).toEqual({ energyFrom: 5, energyTo: 35 })
     expect(c.belief).toBe(Math.min(100, before + 5 + ANSWERED_BELIEF))

@@ -25,7 +25,7 @@ describe('tribe goals', () => {
     const r = castOmen(s, 'dream', { citizenId: s.citizens[1]!.id })
     expect(r.ok && r.act.answered).toBe(1)
     expect(s.spirit.goals.map((g) => g.id)).toContain('firstAnswer') // reached at once, not at the next dawn
-    expect(s.spirit.faith).toBe(before - 2 + THANKS_FAITH) // dream's cost, the thanks; the goal's reward is Rain (in time for the first winter)
+    expect(s.spirit.faith).toBe(before - 2 + Math.min(THANKS_FAITH, 2 - 1)) // dream's cost, the thanks (never more than cost − 1); the goal's reward is Rain (in time for the first winter)
     expect(s.spirit.unlocked).toContain('rain')
     expect(s.events.some((e) => e.kind === 'goalReached' && e.data?.goal === 'firstAnswer' && e.data?.unlock === 'rain')).toBe(true)
   })

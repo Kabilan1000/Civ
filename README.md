@@ -120,7 +120,8 @@ their prayers — and life on the island is not easy.
   prophet, and with some goals. Faith beyond it is lost at dawn — spend it.
   Belief above 35 slips away each day unless you keep answering, so faith is
   never free: some prayers will have to wait. Every answered prayer brings
-  a small **thanks offering** (+2 faith), so tending your people pays.
+  a small **thanks offering** (up to +2 faith, never more than the omen cost
+  less one, nor past your faith limit), so tending your people pays.
 - **The prophet.** After three answered prayers (or as soon as someone's
   belief reaches 35) the most devoted adult becomes your prophet and brings
   you personal prayers — a quarrel only when it's a real grudge or partners

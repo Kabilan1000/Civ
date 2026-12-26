@@ -170,7 +170,7 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
         title: n === 0 ? 'Winter stores are running out' : 'The tribe is hungry',
         stakes:
           n === 0
-            ? `Only ${knownFood(state)} food is left in the stores and on the bushes for ${living.length} people, and the bushes grow nothing in winter unless it rains. Soon people will go hungry; starving people die.`
+            ? `Only ${knownFood(state)} food is left in the stores and on the bushes for ${living.length} people, and ${state.spirit.domain === 'harvest' ? 'in winter your bushes only stir slowly' : 'the bushes grow nothing in winter unless it rains'}. Soon people will go hungry; starving people die.`
             : `${n} of ${living.length} are hungry and the stockpile holds ${state.stockpile.food} food. Hungry people work slowly; starving people die.`,
       }
     case 'sickness': {

@@ -176,8 +176,10 @@ function dawn(state: WorldState): void {
   // goal rewards, so a reward is never lost the moment it is earned.
   const cap = vesselCap(state)
   if (s.faith > cap) s.faith = cap
+  const ageBefore = currentAge(state) // judge misses only for goals open before today's (a review)
   checkGoals(state)
-  announceMissedGoals(state)
+  const ageAfter = currentAge(state)
+  announceMissedGoals(state, ageAfter < ageBefore ? ageAfter : ageBefore)
 }
 
 /** Food the tribe can count on: the stockpile and berries on bushes on known land (also the winter forecast's sum). */
@@ -271,6 +273,9 @@ function prayers(state: WorldState): void {
         continue
       }
       p.count = need.count // the stakes as they stand now (a review: a petition that opened with 3 sick could never be answered)
+      // The sickness petition names whoever is worst now (a review: healing the named one while 3 were sick left its
+      // only button on someone well).
+      if (p.kind === 'sickness') p.citizenId = need.citizenId
       keep.push(p)
       continue
     }
@@ -446,7 +451,8 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   const blocked = omenBlocked(state, omen, target)
   if (blocked) return { ok: false, reason: blocked }
   const s = state.spirit
-  s.faith -= omenCost(state, omen)
+  const cost = omenCost(state, omen)
+  s.faith -= cost
   s.counters.omens++
   const prophet = s.prophetId === null ? undefined : byId(state, s.prophetId)
   const doubt = prophet?.alive ? (100 - prophet.belief) * MISREAD_PER_DOUBT : NO_PROPHET_MISREAD_PERMILLE
@@ -562,10 +568,10 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   if (misread) s.counters.misread++
   const tribeAnswered = answered.some((p) => p.scope === 'tribe')
   // Thanks (v23, a playtest: "broke most of the time"): an answered prayer brings an offering back.
-  if (!misread && answered.length > 0) {
-    s.faith += THANKS_FAITH
-    s.faithEarned += THANKS_FAITH
-  }
+  // Never more than the omen cost less one (a review: half-price omens became free or profitable), nor above the vessel.
+  const thanks = !misread && answered.length > 0 ? Math.max(0, Math.min(THANKS_FAITH, cost - 1, vesselCap(state) - s.faith)) : 0
+  s.faith += thanks
+  s.faithEarned += thanks
   // Harmony's gift: once per act that mends a quarrel or answers the tribe (one Calm may answer a personal prayer
   // and the tribe's petition at once). Widened in v22: with most prayers about illness, Harmony starved.
   if (!misread && s.domain === 'harmony' && answered.some((p) => p.kind === 'quarrel' || p.scope === 'tribe')) for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)

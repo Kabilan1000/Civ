@@ -119,8 +119,7 @@ export function currentAge(state: WorldState): 1 | 2 | 3 | 4 | 5 {
 /** At dawn: reach every goal of the current and earlier ages that is met (in order), granting rewards. */
 /** Goals judged on a set day that were not met on it (once per dawn, after checkGoals): a playtest saw them
  *  "fail silently". Structured; the UI says how close it came. */
-export function announceMissedGoals(state: WorldState): void {
-  const age = currentAge(state)
+export function announceMissedGoals(state: WorldState, age = currentAge(state)): void {
   const done = new Set(state.spirit.goals.map((g) => g.id))
   for (const g of GOALS) {
     if (!g.when || g.age > age || done.has(g.id) || !(g.judged ?? g.when)(state)) continue
