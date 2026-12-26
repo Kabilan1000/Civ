@@ -44,6 +44,11 @@ export function whyNow(state: WorldState, c: Citizen): string {
       return 'Exploring: mapping the island and checking land not seen for a while.'
     case 'wander':
       return isChild(state, c) ? 'Playing near the campfire.' : 'Wandering: nothing pressing to do.'
+    case 'visit': {
+      const fire = t.targetId === null ? undefined : state.structures.find((s) => s.id === t.targetId)
+      const host = fire === undefined ? undefined : fire.tribe === 0 ? 'your people' : `the ${state.tribes.find((x) => x.id === fire.tribe)?.name ?? 'other'} tribe`
+      return `Visiting ${host ?? 'another tribe'}: curious about strangers, and glad of new company.`
+    }
     case 'idle':
       return 'Waiting.'
   }

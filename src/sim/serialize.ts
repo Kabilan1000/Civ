@@ -463,7 +463,7 @@ function nullable<T>(v: unknown, path: string, check: (v: unknown, path: string)
 
 const RESOURCE_KINDS = ['berries', 'wood'] as const
 const PLANT_STAGES = ['seedling', 'young', 'mature', 'old', 'dead'] as const
-const ACTION_KINDS = ['eat', 'forage', 'chop', 'deliver', 'share', 'build', 'rest', 'socialize', 'explore', 'wander', 'idle'] as const
+const ACTION_KINDS = ['eat', 'forage', 'chop', 'deliver', 'share', 'build', 'rest', 'socialize', 'explore', 'wander', 'visit', 'idle'] as const
 const STRUCTURE_KINDS = ['campfire', 'shelter'] as const
 const STRUCTURE_STAGES = ['planned', 'underConstruction', 'complete'] as const
 const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge', 'illness'] as const
@@ -473,12 +473,12 @@ const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'g
 const DOMAINS = ['harvest', 'healing', 'harmony'] as const
 const MEMORY_KINDS = [
   'foundResource', 'resourceDepleted', 'chat', 'argument',
-  'receivedFood', 'gaveFood', 'builtShelter', 'sawDeath', 'discovered', 'childBorn', 'partnered',
+  'receivedFood', 'gaveFood', 'builtShelter', 'sawDeath', 'discovered', 'childBorn', 'partnered', 'visited',
 ] as const
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet', 'joinedTribe', 'visited',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {

@@ -453,6 +453,8 @@ export type EventCategory = 'social' | 'family' | 'construction' | 'exploration'
 export const EVENT_CATEGORIES: Readonly<Record<SimEventKind, EventCategory>> = {
   worldCreated: 'time',
   tribeMet: 'exploration',
+  joinedTribe: 'family',
+  visited: 'social',
   dayStarted: 'time',
   shelterStarted: 'construction',
   shelterCompleted: 'construction',

@@ -615,6 +615,17 @@ export const TERRITORY_PER_PEOPLE = 2
 export const TERRITORY_MAX = 16
 /** Foraging or chopping on another tribe's land feels this many steps farther (people prefer their own). */
 export const FOREIGN_FORAGE_STEPS = 12
+/** Visits (V2 stage 2b): to a known tribe's camp at most this many steps away, with needs above VISIT_MIN_NEED,
+ *  at most once per VISIT_COOLDOWN_DAYS per person; they linger VISIT_LINGER_TICKS on arrival. */
+export const VISIT_MAX_STEPS = 60
+export const VISIT_MIN_NEED = 60
+/** Visits set out only in the morning (tick of day; 0 = 06:00, 10 ticks an hour), so they arrive while it is light. */
+export const VISIT_LATEST_START = 70
+/** On arrival a visitor goes up to the nearest free host within this many tiles (Manhattan) to talk. */
+export const VISIT_GREET_RADIUS = 10
+export const VISIT_COOLDOWN_DAYS = 6
+export const VISIT_SCORE = 0.5
+export const VISIT_LINGER_TICKS = 16
 /** An answered petition lifts every person's belief by this; a petition left to fade lowers it by TRIBE_FADED_BELIEF. */
 export const TRIBE_ANSWERED_BELIEF = 7
 export const TRIBE_FADED_BELIEF = 3

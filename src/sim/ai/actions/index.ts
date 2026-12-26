@@ -9,6 +9,7 @@ import { scoreSocialize, startSocialize } from './socialize.ts'
 import { scoreChop, scoreForage, startChop, startForage } from './gather.ts'
 import { scoreRest, startRest } from './rest.ts'
 import { scoreWander, startWander } from './wander.ts'
+import { scoreVisit, startVisit } from './visit.ts'
 
 export interface ActionDef {
   kind: ActionKind
@@ -29,4 +30,6 @@ export const ACTIONS: readonly ActionDef[] = [
   { kind: 'socialize', score: scoreSocialize, start: startSocialize },
   { kind: 'explore', score: scoreExplore, start: startExplore },
   { kind: 'wander', score: scoreWander, start: startWander },
+  // Last, and only in worlds with rivals (utility.ts): older worlds keep their exact list and RNG draws.
+  { kind: 'visit', score: scoreVisit, start: startVisit },
 ]

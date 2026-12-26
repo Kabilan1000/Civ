@@ -102,7 +102,7 @@ function formPartnerships(state: WorldState): void {
       const b = single[j]!
       const ab = a.relationships[b.id]
       const ba = b.relationships[a.id]
-      if (!ab || !ba || areKin(a, b) || a.tribe !== b.tribe) continue // across tribes: a later stage
+      if (!ab || !ba || areKin(a, b)) continue // across tribes too (V2 stage 2b): one partner moves to the other's tribe
       if (ab.affinity < PARTNER_AFFINITY || ba.affinity < PARTNER_AFFINITY) continue
       if (ab.familiarity < PARTNER_FAMILIARITY || ba.familiarity < PARTNER_FAMILIARITY) continue
       pairs.push({ a, b, affinity: ab.affinity + ba.affinity })
@@ -114,12 +114,35 @@ function formPartnerships(state: WorldState): void {
     if (a.partnerId !== null || b.partnerId !== null) continue
     a.partnerId = b.id
     b.partnerId = a.id
+    if (a.tribe !== b.tribe) {
+      // Love across a border: the newcomer moves in. With your people, always to yours; between two rival
+      // tribes, to the lower id's (a stable rule).
+      const [mover, stayer] = a.tribe < b.tribe ? [b, a] : [a, b]
+      joinTribe(state, mover, stayer)
+    }
     if (a.tribe === 0) state.population.counters.partnerships++ // the counters are the player's tribe's (schema v27)
     pushEvent(state, 'partnered', [a.id, b.id])
     remember(state, a, 'partnered', 0.7, { subjectId: b.id })
     remember(state, b, 'partnered', 0.7, { subjectId: a.id })
   }
 }
+
+/** `mover` leaves their tribe to live with `partner`'s: no home yet (one is found as for anyone), a fresh decision,
+ *  and whatever they carry goes to their new camp (still held: conservation holds). */
+function joinTribe(state: WorldState, mover: Citizen, partner: Citizen): void {
+  const from = mover.tribe
+  const to = partner.tribe
+  if (mover.homeId !== null) {
+    const home = state.structures.find((s) => s.id === mover.homeId)
+    if (home) home.residentIds = home.residentIds.filter((id) => id !== mover.id)
+    mover.homeId = null
+  }
+  mover.tribe = to
+  mover.task = null
+  pushEvent(state, 'joinedTribe', [mover.id, partner.id], { from, to, name: tribeName(state, from) })
+}
+
+const tribeName = (state: WorldState, tribe: number) => (tribe === 0 ? '' : (state.tribes.find((t) => t.id === tribe)?.name ?? ''))
 
 // ── 3. Births ────────────────────────────────────────────────────────────────
 

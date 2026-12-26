@@ -184,7 +184,11 @@ their own gods and never pray to you. They stay hidden in the fog until your
 explorers find them ("Your people have found another tribe: the Reed tribe");
 then their camp and people appear in their own colour, and **Other tribes**
 (beside the Spirit) lists them with **Show** to look at their camp. Winning
-them over with miracles they see is coming next.
+Lines on the map mark each tribe's land, which grows with its people; your
+people forage on their own land. Curious folk visit the camps of tribes they
+know, make friends there (or enemies), and sometimes fall in love: the
+newcomer then joins your tribe. Winning whole tribes over with miracles they
+see is coming next.
 
 ## Following people
 

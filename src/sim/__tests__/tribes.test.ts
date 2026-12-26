@@ -187,3 +187,55 @@ describe('rival tribes: fear of strangers (a tribe petition)', () => {
     expect(omenBlocked(s, 'calm', { citizenId: s.citizens[0]!.id })).toBe('they have no quarrel to ease')
   })
 })
+
+describe('rival tribes: meetings at the edges (stage 2b)', () => {
+  it('people visit the camps of tribes they know: they arrive there, and tell their hosts the way home', () => {
+    const s = big('visit-a')
+    let seen = 0
+    let taught = false
+    for (let t = 0; t < 120 * DAY && seen < 3; t++) {
+      const last = s.events.at(-1)?.id ?? 0
+      stepN(s, 1)
+      for (const e of s.events) {
+        if (e.id <= last || e.kind !== 'visited') continue
+        seen++
+        const c = s.citizens.find((x) => x.id === e.citizenIds[0])!
+        const fire = getCampfire(s, Number(e.data!.tribe))!
+        expect(fire.tribe).not.toBe(c.tribe)
+        expect(Math.abs(fire.tile % 72 - c.pos.x) + Math.abs(Math.floor(fire.tile / 72) - c.pos.y)).toBeLessThanOrEqual(1)
+        expect(c.memories.some((m) => m.kind === 'visited' && m.tick === s.tick)).toBe(true)
+        // The hosts now know the visitor's own camp.
+        if (knownOf(s, fire.tribe)[getCampfire(s, c.tribe)!.tile] === 1) taught = true
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+    expect(taught).toBe(true)
+  })
+
+  it('a world without rivals never scores a visit (its decisions are exactly as before)', () => {
+    const s = createWorld({ seed: 'visit-none' })
+    stepN(s, 3 * DAY)
+    expect(s.citizens.every((c) => c.lastScores.every((x) => x.kind !== 'visit'))).toBe(true)
+  })
+
+  it('love across a border: the newcomer joins your tribe, leaves their home, and it is told', () => {
+    const s = big('love-a')
+    stepN(s, 2 * DAY)
+    const adult = (c: (typeof s.citizens)[number]) => c.alive && c.partnerId === null && c.parentIds === null
+    const a = s.citizens.find((c) => c.tribe === 0 && adult(c))!
+    const b = s.citizens.find((c) => c.tribe === 1 && adult(c))!
+    expect(a && b).toBeTruthy()
+    const bond = { affinity: 90, familiarity: 90, lastTick: s.tick }
+    a.relationships[String(b.id)] = { ...bond }
+    b.relationships[String(a.id)] = { ...bond }
+    const before = livingOf(s, 1).length
+    stepN(s, DAY + 1) // partnerships form at dawn
+    expect(a.partnerId).toBe(b.id)
+    expect(b.tribe).toBe(0)
+    expect(livingOf(s, 1).length).toBe(before - 1)
+    expect(s.structures.some((x) => x.tribe === 1 && x.residentIds.includes(b.id))).toBe(false)
+    const e = s.events.find((x) => x.kind === 'joinedTribe')!
+    expect(e.citizenIds).toEqual([b.id, a.id])
+    expect(e.data).toMatchObject({ from: 1, to: 0 })
+  })
+})

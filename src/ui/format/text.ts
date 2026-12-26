@@ -43,6 +43,7 @@ export const ACTION_LABELS: Record<ActionKind, string> = {
   socialize: 'Socialize',
   explore: 'Explore',
   wander: 'Wander',
+  visit: 'Visit another tribe',
   idle: 'Idle',
 }
 
@@ -74,6 +75,7 @@ export const MEMORY_LABELS: Record<MemoryKind, string> = {
   discovered: 'Discovered land',
   childBorn: 'Had a child',
   partnered: 'Found a partner',
+  visited: 'Visited another tribe',
 }
 
 export const CATEGORY_LABELS: Record<EventCategory, string> = {
@@ -162,6 +164,14 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [who(0), ' now resents ', who(1), '.']
     case 'discovered':
       return [who(0), ` explored ${String(d.tiles ?? '')} new tiles.`]
+    case 'visited':
+      return Number(d.tribe) === 0
+        ? [who(0), ' of the ', String(d.name ?? ''), ' tribe comes to visit your camp.']
+        : [who(0), ' visits the camp of the ', String(d.name ?? ''), ' tribe.']
+    case 'joinedTribe':
+      return Number(d.to) === 0
+        ? [who(0), ' of the ', String(d.name ?? ''), ' tribe leaves their people for love of ', who(1), ', and joins yours.']
+        : [who(0), ' leaves for love of ', who(1), ' and joins another tribe.']
     case 'tribeMet':
       return e.citizenIds.length > 0
         ? ['Your people have found another tribe: the ', String(d.name ?? ''), ' tribe. ', who(0), ' is one of them. They follow their own gods.']

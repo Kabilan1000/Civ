@@ -80,6 +80,7 @@ export type ActionKind =
   | 'socialize'
   | 'explore'
   | 'wander'
+  | 'visit' // V2: to another tribe's camp (only in worlds with rivals)
   | 'idle'
 
 export interface Task {
@@ -109,6 +110,7 @@ export interface Relationship {
 }
 
 export type MemoryKind =
+  | 'visited' // another tribe's camp (V2)
   | 'foundResource'
   | 'resourceDepleted'
   | 'chat'
@@ -405,7 +407,9 @@ export interface Structure {
 
 export type SimEventKind =
   | 'worldCreated'
-  | 'tribeMet' // schema v27: the player's people first see a rival tribe
+  | 'tribeMet'
+  | 'joinedTribe'
+  | 'visited' // schema v27: the player's people first see a rival tribe
   | 'dayStarted'
   | 'shelterStarted'
   | 'shelterCompleted'

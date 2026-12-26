@@ -8,10 +8,18 @@
 //   share         → 'give'     SHARE_TICKS, then hand over food
 //   explore       → 'survey'   SURVEY_TICKS, then reveal EXPLORE_REVEAL_RADIUS
 //   wander        → 'linger'   WANDER_PAUSE_MIN..MAX ticks
+//   visit         → 'linger'   VISIT_LINGER_TICKS at another tribe's camp (recorded as a memory and an event)
 
-import { EAT_TICKS, GATHER_TICKS, SURVEY_TICKS, WANDER_PAUSE_MAX, WANDER_PAUSE_MIN } from '../constants.ts'
+import { EAT_TICKS, GATHER_TICKS, SURVEY_TICKS, VISIT_GREET_RADIUS, VISIT_LINGER_TICKS, WANDER_PAUSE_MAX, WANDER_PAUSE_MIN } from '../constants.ts'
+import { isPassable, manhattan } from '../grid.ts'
+import { revealAround } from '../map/discovery.ts'
+import { findPath } from '../path/astar.ts'
+import { getCampfire, knownOf } from '../structures.ts'
+import { isAvailableForChat } from '../systems/social.ts'
+import { beginTask } from './travel.ts'
+import { remember } from '../citizens/memory.ts'
+import { pushEvent } from '../events.ts'
 import { nextInt } from '../rng.ts'
-import { getCampfire } from '../structures.ts'
 import type { Citizen, WorldState } from '../types.ts'
 
 export function enterArrivalPhase(state: WorldState, c: Citizen): void {
@@ -56,6 +64,30 @@ export function enterArrivalPhase(state: WorldState, c: Citizen): void {
       else if (c.carrying?.kind === 'wood') task.phase = 'supply'
       else task.phase = 'construct'
       break
+    case 'visit': {
+      const fire = state.structures.find((s) => s.id === task.targetId)
+      if (fire && fire.tribe !== c.tribe) {
+        remember(state, c, 'visited', 0.4, { tile: fire.tile })
+        const host = fire.tribe === 0 ? c.tribe : fire.tribe
+        pushEvent(state, 'visited', [c.id], { tribe: fire.tribe, name: state.tribes.find((t) => t.id === host)?.name ?? '' })
+        // The visitor tells their hosts the way back to their own camp: the route (by land the visitor knows) joins
+        // the hosts' map, so they can return the visit.
+        const home = getCampfire(state, c.tribe)
+        const theirs = knownOf(state, c.tribe)
+        const route = home ? findPath(state.map, fire.tile, home.tile, { canEnter: (t) => isPassable(state.map, t) && theirs[t] === 1 }) : null
+        if (route) for (const t of route) revealAround(state.map, t, 1, knownOf(state, fire.tribe))
+        // Go up to the nearest free host and talk (ties: lower id); the conversation itself is the usual one.
+        let greet: Citizen | null = null
+        for (const o of state.citizens) {
+          if (o.tribe !== fire.tribe || !isAvailableForChat(o) || manhattan(o.pos, c.pos) > VISIT_GREET_RADIUS) continue
+          if (!greet || manhattan(o.pos, c.pos) < manhattan(greet.pos, c.pos)) greet = o
+        }
+        if (greet && beginTask(state, c, 'socialize', greet.pos.y * state.map.width + greet.pos.x, greet.id)) break
+      }
+      task.phase = 'linger'
+      task.ticksLeft = VISIT_LINGER_TICKS
+      break
+    }
     default:
       task.phase = 'linger'
       task.ticksLeft = nextInt(state.rng, WANDER_PAUSE_MIN, WANDER_PAUSE_MAX)

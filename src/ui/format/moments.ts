@@ -4,9 +4,9 @@
 
 import type { SimEvent, SimEventKind } from '../../sim/index.ts'
 
-export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed' | 'ageReached' | 'tribeMet'
+export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed' | 'ageReached' | 'tribeMet' | 'joinedTribe'
 
-const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'tribeMet'])
+const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'tribeMet', 'joinedTribe'])
 
 export interface Moment {
   event: SimEvent
@@ -27,6 +27,7 @@ const TITLES: Record<MomentKind, string> = {
   goalMissed: 'A goal missed',
   ageReached: 'A new age',
   tribeMet: 'Another tribe',
+  joinedTribe: 'A newcomer',
 }
 
 /** Moments among `events` newer than `afterId`, oldest first, at most `limit` (the newest are kept). */

@@ -264,6 +264,19 @@ when a tribe's land meets yours. A tribe petition `fear` (strangers met within
 `FEAR_DAYS`, never before the day after the first fever) is answered by Calm on
 anyone.
 
+Meetings at the edges (V2 stage 2b): a `visit` action (`ai/actions/visit.ts`,
+last in `ACTIONS` and left out of `scoreActions` in worlds without rivals, so
+older worlds keep their exact action list and RNG draws). A rested adult sets
+out in the morning (`VISIT_LATEST_START`) for the nearest camp of a tribe
+their people know (yours and a rival you have met), over their own known land
+within `VISIT_MAX_STEPS`, at most once per `VISIT_COOLDOWN_DAYS`. On arrival
+(`ai/phases.ts`): a `visited` memory and event, the route home (over the
+visitor's known land) is revealed into the hosts' map, and the visitor goes up
+to the nearest free host to talk; ordinary social rules do the rest.
+Partnerships may cross tribes: the newcomer moves to the other's tribe (with
+your people, always to yours; between rivals, to the lower id's), leaves their
+home and task, and a `joinedTribe` event and moment tell it.
+
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
 - Ages in world years (48 days) from `Citizen.bornTick` (a dawn tick).
