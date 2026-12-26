@@ -42,3 +42,39 @@ export function approach(cur: Camera, target: Camera, dtMs: number, ratePerSecon
   const close = Math.abs(next.zoom - target.zoom) < 0.002 && Math.abs(next.cx - target.cx) < 0.25 && Math.abs(next.cy - target.cy) < 0.25
   return close ? { ...target } : next
 }
+
+// ── Free camera (V2: big worlds, drag/wheel/pinch) ─────────────────────────
+
+/** Keep the camera's centre where the view stays on the world (a dimension smaller than the view stays centred). */
+export function clampCamera(viewW: number, viewH: number, worldW: number, worldH: number, cam: Camera, maxZoom: number): Camera {
+  const zoom = Math.max(1, Math.min(maxZoom, cam.zoom))
+  const scale = Math.min(viewW / worldW, viewH / worldH) * zoom
+  const axis = (view: number, size: number, c: number) => {
+    const half = view / 2 / scale
+    return size <= 2 * half ? size / 2 : Math.max(half, Math.min(size - half, c))
+  }
+  return { zoom, cx: axis(viewW, worldW, cam.cx), cy: axis(viewH, worldH, cam.cy) }
+}
+
+/** Zoom by `factor`, keeping the world point under screen point (sx, sy) where it is. */
+export function zoomAround(viewW: number, viewH: number, worldW: number, worldH: number, cam: Camera, factor: number, sx: number, sy: number, maxZoom: number): Camera {
+  const v = viewFor(viewW, viewH, worldW, worldH, cam)
+  const px = (sx - v.x) / v.scale
+  const py = (sy - v.y) / v.scale
+  const zoom = Math.max(1, Math.min(maxZoom, cam.zoom * factor))
+  const scale = Math.min(viewW / worldW, viewH / worldH) * zoom
+  return clampCamera(viewW, viewH, worldW, worldH, { zoom, cx: px + (viewW / 2 - sx) / scale, cy: py + (viewH / 2 - sy) / scale }, maxZoom)
+}
+
+/** Move the view by a screen-space drag of (dx, dy) pixels: the ground follows the finger. */
+export function panBy(viewW: number, viewH: number, worldW: number, worldH: number, cam: Camera, dx: number, dy: number, maxZoom: number): Camera {
+  const scale = Math.min(viewW / worldW, viewH / worldH) * cam.zoom
+  return clampCamera(viewW, viewH, worldW, worldH, { zoom: cam.zoom, cx: cam.cx - dx / scale, cy: cam.cy - dy / scale }, maxZoom)
+}
+
+/** The zoom (relative to fit-the-world) that shows about `tilesAcross` tiles across the wider side; at least 1. */
+export function zoomForTiles(viewW: number, viewH: number, worldW: number, worldH: number, tilesAcross: number, tileSize: number): number {
+  const fit = Math.min(viewW / worldW, viewH / worldH)
+  const want = Math.max(viewW, viewH) / (tilesAcross * tileSize)
+  return Math.max(1, want / fit)
+}

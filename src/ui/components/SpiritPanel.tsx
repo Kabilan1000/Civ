@@ -170,7 +170,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
       )}
       {s.domain !== null && (
         <p className="small muted domain-line">
-          Spirit of {DOMAINS[s.domain].name}: {DOMAIN_OMENS[s.domain].map((o) => OMEN_INFO[o].name).join(' and ')} cost half.
+          Spirit of {DOMAINS[s.domain].name}: {listAnd(DOMAIN_OMENS[s.domain].map((o) => OMEN_INFO[o].name))} {DOMAIN_OMENS[s.domain].length === 1 ? 'costs' : 'cost'} half.
         </p>
       )}
 
@@ -236,4 +236,9 @@ function requestHeading(prophet: { id: number; name: string }, p: { citizenId: n
   if (p.kind === 'child') return own ? `${prophet.name}, your prophet, wishes for a child with ${nameOf(p.citizenId === prophet.id ? p.otherId! : p.citizenId)}` : `${prophet.name} brings you ${who}'s wish for a child`
   if (p.citizenId === prophet.id) return `${prophet.name}, your prophet, prays ${PRAYER_TEXT[p.kind] ?? ''}`
   return `${prophet.name} brings you ${who}'s prayer ${PRAYER_TEXT[p.kind] ?? ''}`
+}
+
+/** "A", "A and B", "A, B and C". */
+function listAnd(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
 }

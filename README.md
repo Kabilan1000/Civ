@@ -143,6 +143,11 @@ their prayers — and life on the island is not easy.
   not where they are nearly full) from the start; Rain
   comes with your first answered prayer and Blessing with a later goal. The
   winter-stores petition only comes once Rain can answer it.
+- **Shaping magic (V2).** Growing to 16 people brings **Grove** (up to six
+  berry bushes sprout on open ground near a person or place: more land to
+  feed more people), and growing to 24 brings **Wildwood** (up to six trees
+  take root: timber for homes in about 20 days). New life for the years
+  ahead, when the village is held back by its land or short of wood.
 - **Tribe goals** in four ages, each with a hint on how to reach it and its
   reward: a new omen, a bigger faith limit, or faith. Reach all but one of an
   age's goals to move on (the one left stays open). Heal five people, make
@@ -151,7 +156,7 @@ their prayers — and life on the island is not easy.
   close the tribe came), see the island's children grow up and have children of their
   own.
 - **Your nature.** After your first answered prayer choose the Harvest
-  (Plenty and Rain cost half, and your bushes stir even in winter), Healing
+  (Plenty, Rain, Grove and Wildwood cost half, and your bushes stir even in winter), Healing
   (Healing costs half) or Harmony (Calm, Blessing and Dream cost half, and
   every quarrel you mend or tribe prayer you answer lifts everyone's belief).
 - **Blessings pass down.** A blessed person (gold star) is more diligent and
@@ -163,9 +168,17 @@ their prayers — and life on the island is not easy.
 Every omen is recorded with the moment it was cast, so a world and its omens
 always replay the same way.
 
+## Moving around the world
+
+New games start on a **large world** (72×48 tiles; pick Small, Large or
+Huge next to the seed when restarting). Drag the map to pan, use the mouse
+wheel or pinch to zoom, and press **Camp** or **World** to jump back. On a
+phone the map fills most of the screen and stays put while the panels scroll
+under it; the game can be added to the home screen as an app.
+
 ## Following people
 
-Click anyone on the map, then **Follow** (or press **F**): the camera zooms
+Tap or click anyone on the map, then **Follow** (or press **F**): the camera zooms
 in and stays with them, with their name over their head and small thought
 bubbles over everyone nearby — hungry, tired, picking berries, eating,
 working, sleeping or exploring. **Esc** stops following; a second **Esc**
@@ -295,7 +308,7 @@ or blocked site data disable saving. A world is about 50–160 KB.
 ## World seeds
 
 Type any text into the seed field (or press 🎲 for a random one) and press
-**Restart** (or Enter). The same seed always creates the same island and the
+**Restart** (or Enter). The same seed and size always create the same island and the
 same starting village; different seeds give different islands. Restarting
 asks first if there is unsaved progress, and never touches saved slots.
 

@@ -203,6 +203,27 @@ last prayer. Blessing either partner answers it and `bearWished` bears the child
 at once (no RNG drawn). A wish is kept while the couple stays ready; it passes
 at expiry with no belief lost and is never part of a dilemma.
 
+Schema v26 (V2 shaping magic; playtests: births "held back by the land", a
+village stalled for wood): omens `grove` and `wildwood`, the rewards of
+`grow16` and `grow24` (which gave faith before). `ecology.sowSeedlings` plants
+up to `GROVE_SEEDLINGS` berry / `WILDWOOD_SEEDLINGS` tree seedlings within
+`*_RADIUS` (Manhattan) of the target, nearest first then lowest tile, by the
+germination rules (known, empty, outside the clearing, suitable, not crowded);
+no RNG is drawn and seedlings hold no units, so the ledger is untouched; it
+bumps `map.version`. Both belong to the Harvest nature. Migration 25 adds the
+omens to spirits that reached those goals (genuine `fast-save-v25` fixture).
+
+V2 big worlds (UI and renderer only): the app starts new games at 72×48
+(`ui/format/worldSize.ts`: Small 36×24, Large 72×48, Huge 96×64; the sim's
+default config is unchanged). `step()` measures ~0.25 ms at 72×48 and ~0.4 ms
+at 96×64 with 12–19 people. The renderer has a free camera
+(`render/camera.ts`: `clampCamera`, `zoomAround`, `panBy`, `zoomForTiles`):
+drag pans, wheel and pinch zoom about the pointer, a tap still picks; the
+map is re-baked only when the zoom crosses a power of two. Following zooms to
+about 16 tiles; moving the camera by hand stops following. Phones (≤ 720 px)
+get a sticky map, a single scrolling control row and the Spirit panel first;
+`public/manifest.webmanifest` makes it installable.
+
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
 - Ages in world years (48 days) from `Citizen.bornTick` (a dawn tick).

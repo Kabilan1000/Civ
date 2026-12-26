@@ -518,3 +518,31 @@ kbd {
 .dilemma-side p { margin: 0 0 4px; }
 .goal-hint { display: block; color: var(--muted); font-size: 0.75rem; }
 .sick-badge { color: #8fd18f; font-weight: 600; }
+
+/* V2 free camera: view buttons, top-right of the map. */
+.map-view-buttons { position: absolute; top: 8px; right: 8px; z-index: 3; display: flex; gap: 6px; }
+.map-view-buttons .chip { background: rgb(14 18 23 / 0.82); color: var(--text); border-color: var(--border-strong); font-size: 0.8rem; padding: 4px 10px; }
+.map-canvas { touch-action: none; }
+.controls select { font-size: 0.875rem; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+
+/* V2 phones: one scrolling row of controls, a sticky map that fills most of the screen, the Spirit first. */
+@media (max-width: 720px) {
+  .topbar { flex-wrap: nowrap; gap: 8px; padding: 6px 10px; overflow-x: auto; scrollbar-width: none; }
+  .topbar::-webkit-scrollbar { display: none; }
+  .topbar h1 { display: none; }
+  .controls { flex-wrap: nowrap; }
+  .controls > * { flex: none; }
+  .clock { min-width: 0; }
+  .controls button, .segmented button, .controls select { padding: 8px 12px; min-height: 40px; }
+  .controls input { width: 7rem; min-height: 40px; }
+  .layout { padding: 0 0 20px; gap: 10px; }
+  .map {
+    position: sticky; top: 0; z-index: 5; aspect-ratio: auto !important;
+    height: 58svh; border-radius: 0; border-left: 0; border-right: 0;
+  }
+  .sidebar, .below-map { padding: 0 10px; }
+  .sidebar > .spirit { order: -2; }
+  .sidebar > .first-steps { order: -1; }
+  .map-view-buttons .chip, .follow-chip { padding: 8px 12px; font-size: 0.85rem; }
+}
+@media (hover: none) { .footer { display: none; } }

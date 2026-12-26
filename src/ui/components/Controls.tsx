@@ -3,10 +3,16 @@ import type { SimulationController, SimulationSnapshot } from '../../app/Simulat
 import { SPEEDS } from '../../sim/index.ts'
 import { calendarHint, formatDate } from '../format/calendar.ts'
 import type { ConfirmRequest } from './Modal.tsx'
+import { DEFAULT_WORLD_SIZE, WORLD_SIZES, type WorldSize } from '../format/worldSize.ts'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const PHASE_LABEL = { dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' } as const
 const MAX_SEED = 40
+
+function sizeOf(width: number, height: number): WorldSize {
+  const hit = (Object.keys(WORLD_SIZES) as WorldSize[]).find((k) => WORLD_SIZES[k].width === width && WORLD_SIZES[k].height === height)
+  return hit ?? DEFAULT_WORLD_SIZE
+}
 
 interface Props {
   controller: SimulationController
@@ -26,11 +32,13 @@ function randomSeed(): string {
 
 function SeedRestart({ controller, unsaved, initialSeed, confirm, notify }: { controller: SimulationController; unsaved: boolean; initialSeed: string } & Pick<Props, 'confirm' | 'notify'>) {
   const [seed, setSeed] = useState(initialSeed)
+  const [size, setSize] = useState<WorldSize>(() => sizeOf(controller.state.map.width, controller.state.map.height))
   const trimmed = seed.trim()
   const restart = () => {
     const go = () => {
-      controller.restart({ seed: trimmed })
-      notify('ok', `New world from seed “${trimmed}”. Paused: press Play to start.`)
+      const { width, height, label } = WORLD_SIZES[size]
+      controller.restart({ seed: trimmed, width, height })
+      notify('ok', `New ${label.toLowerCase()} from seed “${trimmed}”. Paused: press Play to start.`)
     }
     if (unsaved) {
       confirm({
@@ -61,6 +69,13 @@ function SeedRestart({ controller, unsaved, initialSeed, confirm, notify }: { co
       <button type="button" onClick={() => setSeed(randomSeed())} title="Pick a random seed" aria-label="Random seed">
         🎲
       </button>
+      <select aria-label="World size" title="Size of the next world" value={size} onChange={(e) => setSize(e.target.value as WorldSize)}>
+        {(Object.keys(WORLD_SIZES) as WorldSize[]).map((k) => (
+          <option key={k} value={k}>
+            {WORLD_SIZES[k].label}
+          </option>
+        ))}
+      </select>
       <button type="submit" disabled={!trimmed} title="Create a fresh world from this seed">
         Restart
       </button>

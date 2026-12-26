@@ -29,6 +29,11 @@ export function MapView({ controller, aspect, selectedId, onSelect, followId, on
     rendererRef.current?.setSelected(selectedId)
   }, [selectedId])
 
+  const onFollowRef = useRef(onFollow)
+  useEffect(() => {
+    onFollowRef.current = onFollow
+  }, [onFollow])
+
   const followRef = useRef(followId)
   useEffect(() => {
     followRef.current = followId
@@ -51,6 +56,7 @@ export function MapView({ controller, aspect, selectedId, onSelect, followId, on
         r.setSelected(selectedRef.current)
         r.setFollow(followRef.current)
         r.onPick((id) => onSelectRef.current(id))
+        r.onUserCamera(() => onFollowRef.current(null)) // dragging or zooming by hand stops following
         rendererRef.current = r
         controller.setRenderer(r)
       })
@@ -83,6 +89,14 @@ export function MapView({ controller, aspect, selectedId, onSelect, followId, on
             </button>
           )
         )}
+      </div>
+      <div className="map-view-buttons">
+        <button type="button" className="chip" onClick={() => rendererRef.current?.resetView('camp')} title="Back to the camp">
+          Camp
+        </button>
+        <button type="button" className="chip" onClick={() => rendererRef.current?.resetView('world')} title="Show the whole world">
+          World
+        </button>
       </div>
       {children}
     </section>

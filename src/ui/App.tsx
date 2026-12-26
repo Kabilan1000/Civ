@@ -3,6 +3,7 @@ import { Autosaver } from '../app/Autosaver.ts'
 import { useSimulation } from '../app/useSimulation.ts'
 import { SaveStore } from '../persistence/storage.ts'
 import { Controls } from './components/Controls.tsx'
+import { DEFAULT_WORLD_SIZE, WORLD_SIZES } from './format/worldSize.ts'
 import { Dashboard } from './components/Dashboard.tsx'
 import { EventFeed } from './components/EventFeed.tsx'
 import { HistoryCharts } from './components/HistoryCharts.tsx'
@@ -54,8 +55,12 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
+
+/** The world a fresh visit starts in (V2: a large world). */
+const FIRST_WORLD = { width: WORLD_SIZES[DEFAULT_WORLD_SIZE].width, height: WORLD_SIZES[DEFAULT_WORLD_SIZE].height }
+
 export default function App() {
-  const { controller, snapshot } = useSimulation()
+  const { controller, snapshot } = useSimulation(FIRST_WORLD)
   const { width, height } = controller.state.config
   const [store] = useState(() => new SaveStore())
   const [autosaver] = useState(() => new Autosaver(controller, store))

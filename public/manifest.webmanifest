@@ -1,0 +1,11 @@
+{
+  "name": "Little Worlds",
+  "short_name": "Little Worlds",
+  "description": "Be the spirit of a small island tribe.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1217",
+  "theme_color": "#0e1217",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

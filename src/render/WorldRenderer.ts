@@ -55,7 +55,7 @@ import { BakedLayer } from './BakedLayer.ts'
 import { ResourceSprites } from './ResourceSprites.ts'
 import { lightingAt, type SeasonName } from './daylight.ts'
 import { fitWorld, type WorldFit } from './layout.ts'
-import { approach, FOLLOW_ZOOM, viewFor, type Camera } from './camera.ts'
+import { approach, clampCamera, FOLLOW_ZOOM, panBy, viewFor, zoomAround, zoomForTiles, type Camera } from './camera.ts'
 import { thoughtOf, type Thought } from './thoughts.ts'
 import { AdaptiveQuality, qualityLevels } from './quality.ts'
 import { pickCitizen, screenToWorld, type RenderedCitizen } from './selection.ts'
@@ -100,6 +100,8 @@ interface CitizenView {
 
 /** Click tolerance around a citizen's centre, in world pixels. */
 const PICK_RADIUS = 11
+/** Screen pixels a pointer must travel before a press becomes a drag (not a tap). */
+const DRAG_THRESHOLD = 6
 
 /** Ticks a post-interaction bubble lingers. */
 const BUBBLE_AFTERGLOW_TICKS = 12
@@ -178,6 +180,13 @@ export class WorldRenderer implements FrameRenderer {
   private cam: Camera = { zoom: 1, cx: 0, cy: 0 }
   private camAt = 0
   private followId: number | null = null
+  /** Where the camera rests when nobody is followed: set by drag, wheel and pinch (V2 free camera). Null until the first resize. */
+  private free: Camera | null = null
+  /** Pointers down on the canvas (mouse, pen or fingers), for drag and pinch. */
+  private readonly pointers = new Map<number, { x: number; y: number }>()
+  private dragDistance = 0
+  private pinchDistance = 0
+  private cameraListener: (() => void) | null = null
   /** Zoom the map texture is baked at: 1, or the follow zoom (capped to a safe texture size). */
   private bakeZoom = 1
   private readonly nameTag = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontSize: 9, fill: 0xffffff, fontWeight: '600', stroke: { color: 0x0e1217, width: 3 } } })
@@ -225,6 +234,66 @@ export class WorldRenderer implements FrameRenderer {
     this.followId = id
   }
 
+  /** Called when the player moves the camera by hand (the UI stops following). */
+  onUserCamera(listener: (() => void) | null): void {
+    this.cameraListener = listener
+  }
+
+  /** Centre on the camp at the starting zoom ('camp') or show the whole world ('world'). */
+  resetView(kind: 'camp' | 'world'): void {
+    if (!this.mapRef) return
+    this.free = kind === 'world' ? { zoom: 1, cx: this.worldW / 2, cy: this.worldH / 2 } : this.campView()
+    if (this.followId !== null) {
+      this.followId = null
+      this.cameraListener?.()
+    }
+  }
+
+  private get worldW(): number {
+    return (this.mapRef?.width ?? 1) * TILE_SIZE
+  }
+
+  private get worldH(): number {
+    return (this.mapRef?.height ?? 1) * TILE_SIZE
+  }
+
+  /** Closest zoom: about 10 tiles across (and at least the old follow zoom). */
+  private get maxZoom(): number {
+    return Math.max(FOLLOW_ZOOM * 1.5, zoomForTiles(this.viewW, this.viewH, this.worldW, this.worldH, 10, TILE_SIZE))
+  }
+
+  /** Follow zoom: about 16 tiles across on any world size. */
+  private get followZoom(): number {
+    return Math.max(FOLLOW_ZOOM, zoomForTiles(this.viewW, this.viewH, this.worldW, this.worldH, 16, TILE_SIZE))
+  }
+
+  /** The starting view: the camp, about 36 tiles across (18 on a phone; a small island shows whole). */
+  private campView(): Camera {
+    const fire = this.campTile
+    const cx = fire === null ? this.worldW / 2 : ((fire % this.mapRef!.width) + 0.5) * TILE_SIZE
+    const cy = fire === null ? this.worldH / 2 : (Math.floor(fire / this.mapRef!.width) + 0.5) * TILE_SIZE
+    const zoom = zoomForTiles(this.viewW, this.viewH, this.worldW, this.worldH, this.viewW < 720 ? 18 : 36, TILE_SIZE) // phones start closer
+    return clampCamera(this.viewW, this.viewH, this.worldW, this.worldH, { zoom, cx, cy }, this.maxZoom)
+  }
+
+  private campTile: number | null = null
+
+  /** The player moved the camera: it rests there, and following stops. */
+  private moveFree(next: Camera): void {
+    if (this.followId !== null) {
+      this.followId = null
+      this.cameraListener?.()
+    }
+    this.free = next
+    this.cam = next // direct manipulation: no easing
+    this.applyCamera()
+  }
+
+  private localPoint(event: { clientX: number; clientY: number }): { x: number; y: number } {
+    const rect = this.canvas!.getBoundingClientRect()
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  }
+
   /** Called with the clicked citizen's id, or null for a click on empty ground. */
   onPick(listener: ((id: number | null) => void) | null): void {
     this.pickListener = listener
@@ -237,12 +306,63 @@ export class WorldRenderer implements FrameRenderer {
     return pickCitizen(this.renderedCitizens, p.x, p.y, PICK_RADIUS)
   }
 
+  // Pointer input (V2): a tap or click picks; a drag pans; two fingers pinch-zoom; the wheel zooms at the cursor.
   private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return
-    this.pickListener?.(this.citizenAt(event))
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (!this.canvas) return
+    this.canvas.setPointerCapture?.(event.pointerId)
+    this.pointers.set(event.pointerId, this.localPoint(event))
+    if (this.pointers.size === 1) this.dragDistance = 0
+    else this.dragDistance = Infinity // a second finger: never a tap
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()]
+      this.pinchDistance = Math.hypot(a!.x - b!.x, a!.y - b!.y)
+    }
+  }
+
+  private readonly handlePointerUp = (event: PointerEvent): void => {
+    if (!this.pointers.has(event.pointerId)) return
+    this.pointers.delete(event.pointerId)
+    if (this.pointers.size === 0 && this.dragDistance < DRAG_THRESHOLD && event.type === 'pointerup') this.pickListener?.(this.citizenAt(event))
+    if (this.pointers.size === 1) this.dragDistance = Infinity // lifting one finger of two: keep panning, no tap
+  }
+
+  private readonly handleWheel = (event: WheelEvent): void => {
+    if (!this.mapRef || !this.canvas) return
+    event.preventDefault()
+    const p = this.localPoint(event)
+    const factor = Math.exp(-Math.max(-200, Math.min(200, event.deltaY)) * 0.0025)
+    this.moveFree(zoomAround(this.viewW, this.viewH, this.worldW, this.worldH, this.cam, factor, p.x, p.y, this.maxZoom))
   }
 
   private readonly handlePointerMove = (event: PointerEvent): void => {
+    const prev = this.pointers.get(event.pointerId)
+    if (prev && this.canvas && this.mapRef) {
+      const p = this.localPoint(event)
+      if (this.pointers.size === 1) {
+        this.dragDistance += Math.hypot(p.x - prev.x, p.y - prev.y)
+        this.pointers.set(event.pointerId, p)
+        if (this.dragDistance >= DRAG_THRESHOLD) {
+          this.moveFree(panBy(this.viewW, this.viewH, this.worldW, this.worldH, this.cam, p.x - prev.x, p.y - prev.y, this.maxZoom))
+          this.canvas.style.cursor = 'grabbing'
+        }
+        return
+      }
+      if (this.pointers.size === 2) {
+        const [aBefore, bBefore] = [...this.pointers.values()]
+        this.pointers.set(event.pointerId, p)
+        const [a, b] = [...this.pointers.values()]
+        const dist = Math.hypot(a!.x - b!.x, a!.y - b!.y)
+        const mid = { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 }
+        const midBefore = { x: (aBefore!.x + bBefore!.x) / 2, y: (aBefore!.y + bBefore!.y) / 2 }
+        let next = panBy(this.viewW, this.viewH, this.worldW, this.worldH, this.cam, mid.x - midBefore.x, mid.y - midBefore.y, this.maxZoom)
+        if (this.pinchDistance > 0 && dist > 0) next = zoomAround(this.viewW, this.viewH, this.worldW, this.worldH, next, dist / this.pinchDistance, mid.x, mid.y, this.maxZoom)
+        this.pinchDistance = dist
+        this.moveFree(next)
+        return
+      }
+    }
+    if (this.pointers.size > 0) return
     const id = this.citizenAt(event)
     if (id === this.hoverId || !this.canvas) return
     this.hoverId = id
@@ -260,6 +380,10 @@ export class WorldRenderer implements FrameRenderer {
     this.canvas = app.canvas
     app.canvas.addEventListener('pointerdown', this.handlePointerDown)
     app.canvas.addEventListener('pointermove', this.handlePointerMove)
+    app.canvas.addEventListener('pointerup', this.handlePointerUp)
+    app.canvas.addEventListener('pointercancel', this.handlePointerUp)
+    app.canvas.addEventListener('wheel', this.handleWheel, { passive: false })
+    app.canvas.style.touchAction = 'none'
     app.stage.addChild(this.world)
     this.resizeObserver = new ResizeObserver(() => this.resize())
     this.resizeObserver.observe(this.parent)
@@ -276,6 +400,10 @@ export class WorldRenderer implements FrameRenderer {
     this.resizeObserver = null
     this.canvas?.removeEventListener('pointerdown', this.handlePointerDown)
     this.canvas?.removeEventListener('pointermove', this.handlePointerMove)
+    this.canvas?.removeEventListener('pointerup', this.handlePointerUp)
+    this.canvas?.removeEventListener('pointercancel', this.handlePointerUp)
+    this.canvas?.removeEventListener('wheel', this.handleWheel)
+    this.cameraListener = null
     this.canvas = null
     this.pickListener = null
     this.citizenViews.clear()
@@ -312,9 +440,15 @@ export class WorldRenderer implements FrameRenderer {
     const fit = fitWorld(w, h, worldW, worldH)
     this.viewW = w
     this.viewH = h
-    if (this.cam.cx === 0 && this.cam.cy === 0) this.cam = { zoom: 1, cx: worldW / 2, cy: worldH / 2 }
+    if (this.free === null) {
+      this.free = this.campView()
+      this.cam = { ...this.free }
+    } else {
+      this.free = clampCamera(w, h, worldW, worldH, this.free, this.maxZoom)
+      this.cam = clampCamera(w, h, worldW, worldH, this.cam, this.maxZoom)
+    }
     this.applyCamera()
-    // Bake the map at the zoom it is shown at (following: up to FOLLOW_ZOOM), never above a 4096 px texture.
+    // Bake the map at the zoom it is shown at (a power of two at or above the camera's), never above a 4096 px texture.
     const maxZoom = 4096 / Math.max(1, worldW * fit.scale * resolution)
     const bakeScale = fit.scale * Math.max(1, Math.min(this.bakeZoom, maxZoom))
     if (bakeScale !== this.bakedScale) {
@@ -340,10 +474,12 @@ export class WorldRenderer implements FrameRenderer {
     const now = performance.now() // rendering only
     const dt = this.camAt === 0 ? 16 : now - this.camAt
     this.camAt = now
-    const want = target
-      ? { zoom: FOLLOW_ZOOM, cx: target.x, cy: target.y }
-      : { zoom: 1, cx: (this.mapRef.width * TILE_SIZE) / 2, cy: (this.mapRef.height * TILE_SIZE) / 2 }
-    const bakeZoom = target ? FOLLOW_ZOOM : 1
+    if (this.free === null) return
+    const want = target ? clampCamera(this.viewW, this.viewH, this.worldW, this.worldH, { zoom: this.followZoom, cx: target.x, cy: target.y }, this.maxZoom) : this.free
+    if (target) this.free = { ...this.cam } // when following stops, the camera rests where it is
+    // Re-bake only when the zoom crosses a power of two (no re-bake every frame of a pinch).
+    let bakeZoom = 1
+    while (bakeZoom < Math.max(this.cam.zoom, want.zoom) - 1e-6) bakeZoom *= 2
     if (bakeZoom !== this.bakeZoom) {
       this.bakeZoom = bakeZoom
       this.resize() // re-bakes the map and resource sprites at the new display scale
@@ -380,7 +516,9 @@ export class WorldRenderer implements FrameRenderer {
     this.mapRef = null
     this.mapVersion = -1
     this.lastTint = -1
-    this.cam = { zoom: 1, cx: 0, cy: 0 } // re-centred on the new island at the next resize
+    this.cam = { zoom: 1, cx: 0, cy: 0 }
+    this.free = null // re-centred on the new world's camp at the next resize
+    this.pointers.clear()
   }
 
   render(state: WorldState, alpha: number): void {
@@ -391,6 +529,7 @@ export class WorldRenderer implements FrameRenderer {
     if (state.map !== this.mapRef) {
       // New world: redraw everything and re-fit (re-bakes all layers).
       this.mapRef = state.map
+      this.campTile = state.structures.find((x) => x.kind === 'campfire')?.tile ?? null
       this.mapVersion = state.map.version
       this.snapshotMap(state.map)
       this.drawTerrain(state.map)
@@ -642,7 +781,7 @@ export class WorldRenderer implements FrameRenderer {
     this.renderedCitizens.length = 0
     let ring: { x: number; y: number } | null = null
     let followed: { x: number; y: number } | null = null
-    const zoomed = this.cam.zoom > 1.5
+    const zoomed = this.view.scale * TILE_SIZE > 40 // tiles big on screen, whatever the world size
     const praying = new Set(state.spirit.prayers.map((p) => p.citizenId))
     const pulse = 0.75 + 0.25 * Math.sin(performance.now() / 260) // visual only
     for (const c of state.citizens) {
