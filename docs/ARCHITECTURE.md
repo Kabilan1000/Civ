@@ -184,6 +184,16 @@ known bushes). Healing is refused for someone well (not ill, health ≥
 Goals with a judging day (`when`, or `judged`) push a `goalMissed` event
 (have/need, and losses for the hard winter) when that day passes unmet.
 
+Schema v24 (after the round-6 playtest: "the dilemma is fake"):
+`Citizen.turnedAwayUntil` — a person passed over in a dilemma accepts no
+personal omen for `TURNED_AWAY_DAYS` (the tribe's sickness petition names
+someone reachable). Dilemma pairs are always two different needs (two hunger
+prayers were both answered by one Rain). Hunger prayers, personal or tribe,
+are not raised while the stockpile holds `HUNGER_PRAYER_FULL_STORE_PER_PERSON`
+per person. `checkGoals` pushes `ageReached` when an age opens. Migration 23
+sets `turnedAwayUntil` 0; genuine v23 fixture with a one-year `NO_FAITH`
+continuation fingerprint.
+
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
 - Ages in world years (48 days) from `Citizen.bornTick` (a dawn tick).

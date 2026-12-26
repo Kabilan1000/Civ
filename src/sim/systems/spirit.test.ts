@@ -176,15 +176,16 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     s.spirit.prophetId = prophet.id
     const [, a, b, c, d] = s.citizens as Citizen[]
     a!.needs.energy = 5 // weariness: personal only
-    b!.needs.energy = 8
-    for (const x of [c!, d!]) x.needs.satiety = 10
-    s.stockpile.food = 0 // hunger becomes the tribe's petition
+    d!.needs.energy = 8 // a second weary one: a pair is always two different needs (v24), so not d
+    b!.needs.satiety = 10
+    s.stockpile.food = 0
+    c!.sickUntil = 5 * DAY // sickness becomes the tribe's petition
     s.tick = 24
     updateSpirit(s)
     expect(s.spirit.prayers.map((p) => [p.scope, p.kind, p.citizenId])).toEqual([
-      ['tribe', 'hunger', c!.id],
+      ['tribe', 'sickness', c!.id],
+      ['person', 'hunger', b!.id], // (the more urgent first)
       ['person', 'weariness', a!.id],
-      ['person', 'weariness', b!.id],
     ])
     const [, pa, pb] = s.spirit.prayers
     expect([pa!.rivalId, pb!.rivalId]).toEqual([pb!.id, pa!.id])
@@ -193,7 +194,7 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     s.citizens[5]!.needs.energy = 3
     s.tick = 24 + RELAY_COOLDOWN_DAYS * DAY - 24
     updateSpirit(s)
-    expect(s.spirit.prayers.filter((p) => p.scope === 'person').map((p) => p.citizenId)).toEqual([a!.id, b!.id])
+    expect(s.spirit.prayers.filter((p) => p.scope === 'person').map((p) => p.citizenId)).toEqual([b!.id, a!.id])
   })
 
   it('answering one prayer of a dilemma passes the other over: less belief, a grudge, a line in their story', () => {
@@ -207,13 +208,23 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     b!.needs.energy = 8
     b!.relationships[String(a!.id)] = { affinity: 20, familiarity: 30 } as never
     s.tick += 24 - (s.tick % 24)
-    updateSpirit(s)
+    const ia = s.spirit.nextPrayerId++
+    const ib = s.spirit.nextPrayerId++
+    const base = { scope: 'person' as const, tick: s.tick, expiresTick: s.tick + DAY, kind: 'weariness' as const }
+    s.spirit.prayers = [
+      { ...base, id: ia, citizenId: a!.id, rivalId: ib },
+      { ...base, id: ib, citizenId: b!.id, rivalId: ia },
+    ]
     const beliefB = b!.belief
     expect(castOmen(s, 'dream', { citizenId: a!.id }).ok).toBe(true)
     expect(s.spirit.prayers.filter((p) => p.scope === 'person')).toEqual([])
     expect(b!.belief).toBe(Math.max(0, beliefB - PASSED_OVER_BELIEF))
     expect(b!.relationships[String(a!.id)]!.affinity).toBe(20 - PASSED_OVER_AFFINITY)
     expect(b!.life.at(-1)).toMatchObject({ kind: 'passedOver', otherIds: [a!.id] })
+    // The choice holds: for a day no omen reaches the one passed over (v24: they were healed from the grid at once).
+    expect(omenBlocked(s, 'dream', { citizenId: b!.id })).toMatch(/turned from the spirit/)
+    s.tick += DAY
+    expect(omenBlocked(s, 'dream', { citizenId: b!.id }) ?? '').not.toMatch(/turned from the spirit/)
     expect(castOmen(s, 'dream', { citizenId: b!.id }).ok && s.spirit.acts.at(-1)!.answered).toBe(0) // no longer a prayer to answer
   })
 })

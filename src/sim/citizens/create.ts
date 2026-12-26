@@ -74,6 +74,7 @@ export function createCitizen(
     blessed: false,
     sickUntil: null,
     immuneUntil: 0,
+    turnedAwayUntil: 0,
   }
 }
 

@@ -34,7 +34,7 @@ describe('v21 → v22: nobody is immune yet; a spirit that has answered holds Ra
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
     expect(w.citizens.every((c) => c.immuneUntil === 0)).toBe(true)
     expect(JSON.parse(JSON.stringify(w.spirit))).toEqual(raw.spirit) // it already held Rain (from its prophet)
-    expect(w.citizens.map((c) => { const { immuneUntil, ...rest } = c; void immuneUntil; return rest })).toEqual(raw.citizens)
+    expect(w.citizens.map((c) => { const { immuneUntil, turnedAwayUntil, ...rest } = c; void immuneUntil; void turnedAwayUntil; return rest })).toEqual(raw.citizens)
   })
 
   it('a spirit that answered a prayer but has no prophet yet is given Rain (the first answer now unlocks it)', () => {
@@ -59,6 +59,7 @@ describe('v21 → v22: nobody is immune yet; a spirit that has answered holds Ra
       delete c.blessed
       delete c.sickUntil
       delete c.immuneUntil
+      delete c.turnedAwayUntil // v24
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v21.continued.sha256').trim())
   })

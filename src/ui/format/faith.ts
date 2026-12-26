@@ -134,7 +134,7 @@ export function resultText(state: WorldState, act: SpiritAct): string {
       break
     case 'healing':
       what = e.cured
-        ? `${name(act.targetId)}'s illness is gone (health ${e.healthFrom} → ${e.healthTo}), and they won't catch it again for a while.`
+        ? `${name(act.targetId)}'s illness is gone${e.healthFrom === e.healthTo ? '' : ` (health ${e.healthFrom} → ${e.healthTo})`}, and they won't catch it again for a while.`
         : `${name(act.targetId)} was healed: health ${e.healthFrom} → ${e.healthTo}.`
       break
     case 'calm':
@@ -156,6 +156,8 @@ export function resultText(state: WorldState, act: SpiritAct): string {
   }
   if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`
   if (act.answered > 0) return `${what} A prayer was answered, and belief grew.`
+  const petition = state.spirit.prayers.find((p) => p.scope === 'tribe' && p.kind === 'sickness')
+  if (act.omen === 'healing' && petition) return `${what} The tribe still prays: ${petition.count} ${petition.count === 1 ? 'is' : 'are'} ill (one Healing answers them once ${HEAL_ANSWERS_TRIBE_MAX_SICK} or fewer are).`
   return `${what} No one was praying for this: only those who saw it believe a little more.`
 }
 
@@ -171,7 +173,7 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
         stakes:
           n === 0
             ? `Only ${knownFood(state)} food is left in the stores and on the bushes for ${living.length} people, and ${state.spirit.domain === 'harvest' ? 'in winter your bushes only stir slowly' : 'the bushes grow nothing in winter unless it rains'}. Soon people will go hungry; starving people die.`
-            : `${n} of ${living.length} are hungry and the stockpile holds ${state.stockpile.food} food. Hungry people work slowly; starving people die.`,
+            : `${n} of ${living.length} ${n === 1 ? 'is' : 'are'} hungry and the stockpile holds ${state.stockpile.food} food. Hungry people work slowly; starving people die.`,
       }
     case 'sickness': {
       const who = state.citizens.find((c) => c.id === p.citizenId)

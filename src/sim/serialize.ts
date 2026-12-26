@@ -216,6 +216,8 @@ const migrations: Record<number, Migration> = {
   // v22 → v23 (round-5 playtest): no shape change. A new event kind (goalMissed), a harder illness and the
   // thanks offering are rules, not data; the bump marks that a v23 world may hold the new event.
   22: (data) => data,
+  // v23 → v24 (real dilemmas): nobody has turned away from the spirit yet.
+  23: (data) => ({ ...data, citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({ ...c, turnedAwayUntil: 0 })) }),
   // v21 → v22 (immunity; Rain with the first answer): nobody is immune yet; a spirit that has answered a
   // prayer holds Rain (the first answer now unlocks it).
   21: (data) => {
@@ -455,7 +457,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {
@@ -633,6 +635,7 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     nullable(c.sickUntil, `${p}.sickUntil`, (v, q) => int(v, q, 0))
     if (c.alive === false && c.sickUntil !== null) fail(`${p}.sickUntil`, 'null for the dead')
     int(c.immuneUntil, `${p}.immuneUntil`, 0)
+    int(c.turnedAwayUntil, `${p}.turnedAwayUntil`, 0)
     nullable(c.lastPrayerTick, `${p}.lastPrayerTick`, (v, lp) => int(v, lp, 0, d.tick as number))
     // Life log (v14)
     const life = arr(c.life, `${p}.life`)

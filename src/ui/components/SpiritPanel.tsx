@@ -84,7 +84,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
         <h2>The Spirit</h2>
         <span className="faith num" title={`Faith comes each dawn from everyone's belief (one point per ${BELIEF_PER_FAITH}). ${s.faithEarned} earned so far.`}>
           <span className="faith-value">{s.faith}</span>
-          <span className="muted small">/{cap}</span> faith <span className="muted small">· {nextDawn > 0 ? `+${nextDawn} at dawn` : `+1 in ${daysToNext} day${daysToNext === 1 ? '' : 's'}`}</span>
+          <span className="muted small">/{cap}</span> faith <span className="muted small">· {s.faith >= cap ? 'at the limit: spend it' : nextDawn > 0 ? `+${nextDawn} at dawn` : `+1 in ${daysToNext} day${daysToNext === 1 ? '' : 's'}`}</span>
         </span>
       </div>
       {full && <p className="small vessel-full">Your vessel is full: faith beyond {cap} is lost at dawn. Spend it — or let it go.</p>}
@@ -138,7 +138,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
             </strong>
             <span className="muted small">fades in {timeLeft(requests[0]!.expiresTick - state.tick)}</span>
           </div>
-          {dilemma && <p className="small">The one you pass over will feel it: their belief falls, and they resent the one you chose.</p>}
+          {dilemma && <p className="small">The one you pass over will feel it: their belief falls, they resent the one you chose, and for a day no omen reaches them.</p>}
           {requests.map((r) => (
             <div key={r.id} className="dilemma-side">
               {dilemma && (

@@ -34,6 +34,7 @@ export function killCitizen(state: WorldState, c: Citizen, cause: DeathCause): v
   c.task = null
   c.sickUntil = null
   c.immuneUntil = 0
+  c.turnedAwayUntil = 0
   if (cause !== 'oldAge') state.hardship.winterLosses++ // judged at the end of winter (systems/illness.ts)
   clearPath(c)
   c.lastScores = []

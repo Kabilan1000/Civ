@@ -29,6 +29,7 @@ export function withoutStories<T extends Json>(world: T): T {
     delete c.blessed // v17
     delete c.sickUntil // v18
     delete c.immuneUntil // v22
+    delete c.turnedAwayUntil // v24
   }
   delete w.spirit
   delete w.hardship // v18

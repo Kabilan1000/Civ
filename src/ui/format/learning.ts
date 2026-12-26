@@ -44,5 +44,6 @@ export const FIRST_TIME_TIPS: Record<MomentKind, string> = {
   partnered: 'Couples with a home and enough food may have children.',
   cameOfAge: 'Children grow into workers: foragers, builders and explorers.',
   goalReached: 'Tribe goals are how your power grows: each one reached unlocks an omen or grants faith.',
+  ageReached: 'Each age brings new goals and lets the spirit hold more faith. Open Tribe goals to see them.',
   goalMissed: 'Some goals are judged on one day (the first of winter or of spring). Missed ones stay open: they are judged again next time.',
 }

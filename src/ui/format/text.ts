@@ -2,7 +2,11 @@
 // structured data; wording lives here). Every sentence is built only from
 // fields that exist in the stored event / memory / decision record.
 
-import { FORECAST_FAMINE_RATIO_PERMILLE,
+import {
+  AGES,
+  FORECAST_FAMINE_RATIO_PERMILLE,
+  GOAL_HEALER,
+  GOAL_PEACE,
   SWITCH_MARGIN,
   dayNumberAt,
   minuteOfDayAt,
@@ -94,14 +98,14 @@ export const GOAL_TEXT: Record<string, string> = {
   healed: 'someone the tribe prayed for was healed',
   stores: 'the tribe went into winter well stocked',
   grow16: 'sixteen people',
-  healer: 'five people healed',
+  healer: `${GOAL_HEALER} people healed`,
   hardWinter: 'twenty people through a winter without a hard death',
   grow24: 'twenty-four people',
   bornBlessed: 'a child born blessed',
   cameOfAge: 'a child of the island comes of age',
   thirdGeneration: 'a child of the island has a child of their own',
   grow28: 'twenty-eight people',
-  peacemaker: 'five peaces made',
+  peacemaker: `peace made ${GOAL_PEACE} times`,
   faithful: "the tribe's belief reaches 60",
 }
 export const OMEN_NAME: Record<string, string> = { dream: 'Dream', calm: 'Calm', healing: 'Healing', plenty: 'Plenty', rain: 'Rain', blessing: 'Blessing' }
@@ -157,7 +161,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
     case 'starving':
       return [who(0), ' is starving.']
     case 'died': {
-      const age = d.age === undefined ? '' : ` at ${String(d.age)}`
+      const age = d.age === undefined ? '' : Number(d.age) === 0 ? ' as a baby' : ` at ${String(d.age)}`
       if (d.cause === 'oldAge') return [who(0), ` died of old age${age}.`]
       return [who(0), ` died of ${String(d.cause ?? 'unknown causes')}${age}.`]
     }
@@ -174,8 +178,10 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       if (d.scope === 'tribe') {
         if (d.kind === 'hunger')
           return n === 0
-            ? ['The tribe prays for food: little is left in the stores or on the bushes, and winter is long.']
-            : [`The tribe prays for food: ${n} ${n === 1 ? 'is' : 'are'} hungry, `, who(0), ' most of all.']
+            ? ['The tribe prays for food: little is left in the stores or on the bushes, and winter is not over.']
+            : n === 1
+              ? ['The tribe prays for ', who(0), ', who is hungry.']
+              : [`The tribe prays for food: ${n} are hungry, `, who(0), ' most of all.']
         if (d.kind === 'sickness') return n > 1 ? [`The tribe prays for the sick: ${n} are ill, `, who(0), ' worst of all.'] : ['The tribe prays for ', who(0), ', who is sick.']
         if (d.kind === 'quarrel') return [`The tribe prays for peace: ${n} quarrels split the band, among them `, who(0), ' and ', who(1), '.']
         return [`The tribe prays ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
@@ -212,6 +218,11 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [who(0), ' now speaks for the spirit: the band has a prophet.']
     case 'goalReached':
       return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}${d.vessel ? ` The spirit can hold ${String(d.vessel)} more faith.` : ''}`]
+    case 'ageReached': {
+      const age = Number(d.age ?? 0)
+      if (age >= 5) return ['All four ages are complete: the island has a people, and a legacy.']
+      return [`A new age begins: Age ${age}, ${AGES[age as 1 | 2 | 3 | 4] ?? ''}. New goals are open, and the spirit can hold more faith.`]
+    }
     case 'goalMissed': {
       const have = Number(d.have ?? 0)
       const need = Number(d.need ?? 0)
@@ -234,7 +245,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [`Famine is coming. Winter is a few days off with ${food} food stored and on the bushes, and about ${need} needed. Without help people will starve — ${remedy}.`]
     }
     case 'passedOver':
-      return ['The spirit answered ', who(1), ' and passed ', who(0), ' over. They feel it.']
+      return ['The spirit answered ', who(1), ' and passed ', who(0), ' over. They feel it, and turn from the spirit for a day.']
     case 'fellIll':
       return e.citizenIds.length > 1 ? [who(0), ' caught the illness from ', who(1), '.'] : [who(0), ' fell ill.']
     case 'recovered':

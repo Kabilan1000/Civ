@@ -75,6 +75,7 @@ describe('v17 → v18: hard times arrive; the spirit keeps what it earned', () =
       delete c.blessed
       delete c.sickUntil
       delete c.immuneUntil
+      delete c.turnedAwayUntil // v24
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v17.continued.sha256').trim())
   })

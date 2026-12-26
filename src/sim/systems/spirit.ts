@@ -32,6 +32,8 @@ import {
   PARTNER_AFFINITY,
   HARMONY_QUARREL_BELIEF,
   THANKS_FAITH,
+  TURNED_AWAY_DAYS,
+  HUNGER_PRAYER_FULL_STORE_PER_PERSON,
   HEAL_ANSWERS_TRIBE_MAX_SICK,
   RAIN_WINTER_COST_STEP,
   PETITION_FOOD_PER_PERSON,
@@ -182,6 +184,11 @@ function dawn(state: WorldState): void {
   announceMissedGoals(state, ageAfter < ageBefore ? ageAfter : ageBefore)
 }
 
+/** Enough in the stockpile that the hungry will simply eat: no one prays for food (v24, a playtest: "noise"). */
+function storesFull(state: WorldState): boolean {
+  return state.stockpile.food >= HUNGER_PRAYER_FULL_STORE_PER_PERSON * living(state).length
+}
+
 /** Food the tribe can count on: the stockpile and berries on bushes on known land (also the winter forecast's sum). */
 export function knownFood(state: WorldState): number {
   let food = state.stockpile.food
@@ -209,7 +216,7 @@ function grudge(c: Citizen, other: Citizen): boolean {
 export function prayerNeed(state: WorldState, c: Citizen): { kind: PrayerKind; urgency: number; otherId?: number } | null {
   if (!c.alive) return null
   if (ailing(c)) return { kind: 'sickness', urgency: c.needs.health }
-  if (c.needs.satiety < PRAY_SATIETY_BELOW) return { kind: 'hunger', urgency: 100 + c.needs.satiety }
+  if (c.needs.satiety < PRAY_SATIETY_BELOW && !storesFull(state)) return { kind: 'hunger', urgency: 100 + c.needs.satiety }
   if (c.needs.energy < PRAY_ENERGY_BELOW) return { kind: 'weariness', urgency: 200 + c.needs.energy }
   const fight = c.memories.findLast((m) => m.kind === 'argument' && state.tick - m.tick <= TICKS_PER_DAY)
   if (fight?.subjectId !== undefined) {
@@ -225,10 +232,14 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
   if (people.length === 0) return null
   const lowest = (xs: Citizen[], key: (c: Citizen) => number) => xs.reduce((a, b) => (key(b) < key(a) ? b : a)) // ties: lower id (first)
   const sick = people.filter(ailing)
-  if (sick.length > 0) return { kind: 'sickness', citizenId: lowest(sick, (c) => c.needs.health).id, count: sick.length }
+  if (sick.length > 0) {
+    // Name someone an omen can reach (one passed over in a dilemma has turned away for the day).
+    const reachable = sick.filter((c) => c.turnedAwayUntil <= state.tick)
+    return { kind: 'sickness', citizenId: lowest(reachable.length > 0 ? reachable : sick, (c) => c.needs.health).id, count: sick.length }
+  }
   const hungry = people.filter((c) => c.needs.satiety < PRAY_SATIETY_BELOW)
   const lowStock = state.stockpile.food < PETITION_FOOD_PER_PERSON * people.length
-  if (hungry.length > 0 && (hungry.length * 3 >= people.length || lowStock)) {
+  if (hungry.length > 0 && (hungry.length * 3 >= people.length || lowStock) && !storesFull(state)) {
     return { kind: 'hunger', citizenId: lowest(hungry, (c) => c.needs.satiety).id, count: hungry.length }
   }
   // Famine ahead: in winter the bushes sleep, so thin stores are a warning before anyone starves.
@@ -324,7 +335,8 @@ function prayers(state: WorldState): void {
   // the prophet brings both, and can carry only one sign back.
   const first = wants[0]!
   const fits = (w: (typeof wants)[number]) => w !== first && w.c.id !== first.otherId && w.otherId !== first.c.id
-  const second = wants.find((w) => fits(w) && w.kind !== first.kind) ?? wants.find(fits) // different needs make a harder choice
+  // Different needs only (v24: two hunger prayers were both answered by one Rain — no choice at all).
+  const second = wants.find((w) => fits(w) && w.kind !== first.kind)
   const pair = second ? [first, second] : [first]
   const ids = pair.map(() => s.nextPrayerId++)
   pair.forEach((w, k) => {
@@ -400,6 +412,7 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
   const c = target.citizenId === undefined ? undefined : byId(state, target.citizenId)
   if (omen === 'dream' || omen === 'calm' || omen === 'healing' || omen === 'blessing') {
     if (!c?.alive) return 'choose a living person'
+    if (c.turnedAwayUntil > state.tick) return 'they turned from the spirit today: you chose another'
     if (omen === 'blessing' && c.blessed) return 'they are already blessed'
     if (omen === 'calm' && !quarrelPartner(state, c, target.otherId)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
     if (omen === 'healing' && c.sickUntil === null && c.needs.health >= HEALING_WELL_HEALTH) return 'they are well' // (a playtest: "100 → 100")
@@ -551,6 +564,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     const chosen = byId(state, answered.find((a) => a.id === p.rivalId)!.citizenId)
     if (!who?.alive || !chosen) continue
     who.belief = clampBelief(who.belief - PASSED_OVER_BELIEF)
+    who.turnedAwayUntil = state.tick + TURNED_AWAY_DAYS * TICKS_PER_DAY // the choice holds (v24: they were healed from the grid at once)
     const rel = who.relationships[String(chosen.id)]
     if (rel) rel.affinity = Math.max(-100, rel.affinity - PASSED_OVER_AFFINITY)
     // Being passed over has a price beyond pride: their trouble goes on.

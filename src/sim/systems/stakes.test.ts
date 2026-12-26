@@ -146,6 +146,8 @@ describe('prayers worth answering', () => {
     expect(castOmen(s, 'healing', { citizenId: x!.id }).ok).toBe(true)
     expect(y!.needs.satiety).toBe(20 - PASSED_OVER_NEED)
     expect(s.spirit.prayers).toEqual([])
+    expect(y!.turnedAwayUntil).toBe(s.tick + DAY) // passed over: turned from the spirit for a day
+    y!.turnedAwayUntil = 0
     x!.sickUntil = 3 * DAY
     y!.needs.energy = 10
     dilemma(x!, 'sickness', y!, 'weariness')

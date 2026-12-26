@@ -195,6 +195,8 @@ export interface Citizen {
   sickUntil: number | null
   /** Schema v22: can't fall ill again before this tick (0: no immunity). */
   immuneUntil: number
+  /** Schema v24: passed over in a dilemma, they accept no omen until this tick (0 = none). */
+  turnedAwayUntil: number
 }
 
 /** What a person prays for: each kind comes from a real, current need (systems/spirit.ts). */
@@ -423,6 +425,7 @@ export type SimEventKind =
   | 'prophetChosen'
   | 'goalReached'
   | 'goalMissed'
+  | 'ageReached'
   | 'domainChosen'
   | 'fellIll'
   | 'recovered'

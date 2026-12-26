@@ -62,6 +62,7 @@ describe('v15 → v16: the tribe first, the prophet later', () => {
       delete c.blessed // v17
       delete c.sickUntil // v18
       delete c.immuneUntil // v22
+      delete c.turnedAwayUntil // v24
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v15.continued.sha256').trim())
   })

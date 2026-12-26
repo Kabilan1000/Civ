@@ -64,6 +64,7 @@ describe('v16 → v17: goals arrive; nothing already earned is taken away', () =
       delete c.blessed
       delete c.sickUntil
       delete c.immuneUntil
+      delete c.turnedAwayUntil // v24
     }
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v16.continued.sha256').trim())
   })

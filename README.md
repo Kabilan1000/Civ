@@ -127,7 +127,11 @@ their prayers — and life on the island is not easy.
   you personal prayers — a quarrel only when it's a real grudge or partners
   whose feeling for each other has fallen low. Sometimes two at once, and they can carry only one sign back: **answer
   one and the other is passed over** — their illness drags on, or they go
-  hungry, and they resent the one you chose.
+  hungry, they resent the one you chose, and for a day they turn from the
+  spirit: no omen reaches them. A pair is always two different needs.
+- **No food prayers while the stores are full**: with two food a person in
+  the stockpile, the hungry simply eat.
+- **Each new age is announced** with a card.
 - **Partners at odds have no children** (while their feeling for each other
   is low): Calm mends the rift, or time does.
 - **Omens:** Dream (rest, for the weary only), Calm (mends a named quarrel), Healing (and ends an
