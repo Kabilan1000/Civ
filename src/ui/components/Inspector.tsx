@@ -68,7 +68,7 @@ export function Inspector({ controller, snapshot, selectedId, onSelect, onTab }:
         <h2>Citizen</h2>
         <p className="empty">Click a citizen on the map, or pick one here.</p>
         <div className="roster">
-          {state.citizens.map((c) => (
+          {state.citizens.filter((c) => c.tribe === 0).map((c) => (
             <button key={c.id} type="button" className={`roster-chip role-${c.role}${c.alive ? '' : ' dead'}`} onClick={() => onSelect(c.id)} title={`${c.name} — ${ROLE_LABEL[c.role]}${c.alive ? '' : ' (deceased)'}`}>
               <span className="dot" aria-hidden />
               {c.name}

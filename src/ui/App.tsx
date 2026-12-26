@@ -24,6 +24,8 @@ import { ConfirmDialog, type ConfirmRequest } from './components/Modal.tsx'
 import { SaveDialog } from './components/SaveDialog.tsx'
 import { selectedIn, type Selection } from './selection.ts'
 import { shortcutFor } from './shortcuts.ts'
+import { prayerWaiting } from './format/waiting.ts'
+import type { Speed } from '../sim/index.ts'
 
 interface Toast {
   id: number
@@ -170,6 +172,7 @@ export default function App() {
   const [saves, setSaves] = useState<'save' | 'load' | null>(null)
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
+  const spaceWarned = useRef(0)
   const notify = useCallback((kind: 'ok' | 'error', text: string) => setToast({ id: Date.now(), kind, text }), [])
 
   useEffect(() => {
@@ -229,11 +232,20 @@ export default function App() {
       })
       if (!action) return
       e.preventDefault()
-      if (action === 'togglePause') controller.togglePause()
-      else if (action === 'speed1') controller.setSpeed(1)
-      else if (action === 'speed3') controller.setSpeed(3)
-      else if (action === 'speed10') controller.setSpeed(10)
-      else if (action === 'speed100') controller.setSpeed(100)
+      if (action === 'togglePause') {
+        // A playtest: Space while reading a prayer resumed the game and the prayer ran out. While paused with a
+        // prayer that can be answered, the first Space only warns; a second within a few seconds plays on.
+        const waiting = controller.isPaused && prayerWaiting(controller.state)
+        if (waiting && Date.now() - spaceWarned.current > 4000) {
+          spaceWarned.current = Date.now()
+          notify('ok', 'A prayer is waiting for your answer. Press Space again to play on without answering.')
+        } else controller.togglePause()
+      }
+      else if (action.startsWith('speed')) {
+        controller.setSpeed(Number(action.slice(5)) as Speed)
+        // Picking a speed means "play at this speed" (a playtest), unless a prayer is waiting for an answer.
+        if (controller.isPaused && !prayerWaiting(controller.state)) controller.setPaused(false)
+      }
       if (action === 'togglePause' || action.startsWith('speed')) learn('pace')
       else if (action === 'deselect') {
         if (followingRef.current) setFollowing(null)
@@ -249,7 +261,7 @@ export default function App() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointerdown', onPointer, true)
     }
-  }, [controller, dialogOpen, follow, learn])
+  }, [controller, dialogOpen, follow, learn, notify])
 
   // Dev-only handle for automated browser checks (stripped from production builds).
   useEffect(() => {

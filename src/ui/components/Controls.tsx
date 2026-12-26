@@ -3,6 +3,7 @@ import type { SimulationController, SimulationSnapshot } from '../../app/Simulat
 import { SPEEDS } from '../../sim/index.ts'
 import { calendarHint, formatDate } from '../format/calendar.ts'
 import type { ConfirmRequest } from './Modal.tsx'
+import { prayerWaiting } from '../format/waiting.ts'
 import { DEFAULT_WORLD_SIZE, WORLD_SIZES, type WorldSize } from '../format/worldSize.ts'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -106,6 +107,8 @@ export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, o
             key={s}
             onClick={() => {
               controller.setSpeed(s)
+              // Picking a speed means "play at this speed" (a playtest), unless a prayer is waiting for an answer.
+              if (controller.isPaused && !prayerWaiting(controller.state)) controller.setPaused(false)
               onSpeed?.()
             }}
             aria-pressed={snapshot.speed === s}

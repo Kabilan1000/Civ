@@ -1,4 +1,5 @@
 import { FIRST_STEPS, nextStep, type StepId } from '../format/learning.ts'
+import { TOUCH } from '../format/touch.ts'
 
 // First steps (overhaul O2.5): five things to try, completed by doing them.
 // Shown until dismissed; once they're done it offers the fuller view.
@@ -31,7 +32,7 @@ export function FirstSteps({ learned, simple, onShowDetails, onDismiss }: Props)
             </span>
             <span>
               <strong>{s.title}</strong>
-              {s === next && <span className="step-hint">{s.hint}</span>}
+              {s === next && <span className="step-hint">{(TOUCH && s.touchHint) || s.hint}</span>}
             </span>
           </li>
         ))}

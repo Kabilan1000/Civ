@@ -23,6 +23,8 @@ import { seasonAt, seasonStartTickAt } from '../calendar.ts'
 import { affinityOf } from '../citizens/relationships.ts'
 import {
   ANSWERED_BELIEF,
+  FEAR_DAYS,
+  FIRST_FEVER_DAY,
   WITNESS_BELIEF,
   PETITION_COOLDOWN_DAYS,
   PETITION_SAME_KIND_REST_DAYS,
@@ -295,8 +297,27 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
     }
   }
   if (pairs.length >= PETITION_QUARRELS) return { kind: 'quarrel', citizenId: pairs[0]![0], otherId: pairs[0]![1], count: pairs.length }
+  // Strangers (V2): just after meeting another tribe the band is afraid. Names the most devout; count = the tribe's id.
+  const met = strangersMet(state)
+  if (met !== null) return { kind: 'fear', citizenId: people.reduce((a, b) => (b.belief > a.belief ? b : a)).id, count: met }
   return null
 }
+
+/** The tribe met most recently whose fear is still fresh (FEAR_DAYS, counted from no earlier than the day after
+ *  the first fever; ties: lower id), or null. */
+function strangersMet(state: WorldState): number | null {
+  let best: { id: number; tick: number } | null = null
+  for (const t of state.tribes) {
+    if (t.metTick === null) continue
+    const from = Math.max(t.metTick, FIRST_FEVER_DAY * TICKS_PER_DAY)
+    if (state.tick < from || state.tick - from >= FEAR_DAYS * TICKS_PER_DAY) continue
+    if (!best || t.metTick > best.tick) best = { id: t.id, tick: t.metTick }
+  }
+  return best?.id ?? null
+}
+
+/** Is the tribe praying for courage against strangers right now? */
+const fearOpen = (state: WorldState) => state.spirit.prayers.some((p) => p.kind === 'fear')
 
 function prayers(state: WorldState): void {
   const s = state.spirit
@@ -465,7 +486,7 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
     if (omen === 'blessing' && c.blessed && !grantableWish(state, c)) return 'they are already blessed'
     const otherAway = target.otherId === undefined ? undefined : byId(state, target.otherId)
     if (omen === 'calm' && otherAway && otherAway.turnedAwayUntil > state.tick) return `${otherAway.name} turned from the spirit today: you chose another`
-    if (omen === 'calm' && !quarrelPartner(state, c, target.otherId)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
+    if (omen === 'calm' && !quarrelPartner(state, c, target.otherId) && !fearOpen(state)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
     if (omen === 'healing' && c.sickUntil === null && c.needs.health >= HEALING_WELL_HEALTH) return 'they are well' // (a playtest: "100 → 100")
   }
   if (omen === 'plenty') {
@@ -560,7 +581,13 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       break
     }
     case 'calm': {
-      const other = quarrelPartner(state, c!, target.otherId)!
+      const other = quarrelPartner(state, c!, target.otherId)
+      if (!other) {
+        // No quarrel: Calm eases the tribe's fear of strangers (omenBlocked allows this only while it is open).
+        act.effect = { courage: 1 }
+        answers = (p) => p.kind === 'fear'
+        break
+      }
       const before = (c!.relationships[String(other.id)]?.affinity ?? 0) + (other.relationships[String(c!.id)]?.affinity ?? 0)
       for (const [a, b] of [[c!, other], [other, c!]] as const) {
         const r = a.relationships[String(b.id)]
@@ -570,8 +597,9 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       act.effect = { otherId: other.id, affinityFrom: Math.round(before / 2), affinityTo: Math.round(after / 2) }
       // Their pair's prayer, or the tribe's petition about discord (calming any quarrel helps).
       answers = (p) =>
-        p.kind === 'quarrel' &&
-        (p.scope === 'tribe' || (p.citizenId === c!.id && p.otherId === other.id) || (p.citizenId === other.id && p.otherId === c!.id))
+        p.kind === 'fear' || // calm is calm: mending a quarrel steadies the band too
+        (p.kind === 'quarrel' &&
+          (p.scope === 'tribe' || (p.citizenId === c!.id && p.otherId === other.id) || (p.citizenId === other.id && p.otherId === c!.id)))
       break
     }
     case 'plenty': {
@@ -597,6 +625,13 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       at = { x: tile % state.map.width, y: Math.floor(tile / state.map.width) }
       const planted = omen === 'grove' ? sowSeedlings(state, 'berries', tile, GROVE_RADIUS, GROVE_SEEDLINGS) : sowSeedlings(state, 'wood', tile, WILDWOOD_RADIUS, WILDWOOD_SEEDLINGS)
       act.effect = { seedlings: planted.length }
+      // Pay only for what took root (a playtest: full price for 2 bushes of 6). Casting is player input, so replays are unaffected.
+      const most = omen === 'grove' ? GROVE_SEEDLINGS : WILDWOOD_SEEDLINGS
+      const refund = Math.floor((cost * (most - planted.length)) / most)
+      if (refund > 0) {
+        s.faith += refund
+        act.effect.refund = refund
+      }
       answers = () => false // new life for the years ahead, not an answer to today's need
       break
     }

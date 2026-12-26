@@ -140,3 +140,50 @@ describe('rival tribes: the first days', () => {
     }
   })
 })
+
+describe('rival tribes: fear of strangers (a tribe petition)', () => {
+  // Step until the first tribe is met and the band prays for courage (bounded).
+  const untilFear = (seed: string) => {
+    const s = big(seed)
+    s.spirit.faith = 20
+    for (let d = 0; d < 80 * 10 && !s.spirit.prayers.some((p) => p.kind === 'fear'); d++) {
+      stepN(s, DAY / 10)
+      // Keep other petitions out of the way: answer nothing, but drop sickness so fear is not crowded out.
+      for (const c of s.citizens) if (c.tribe === 0) { c.sickUntil = null; c.needs.health = 100 }
+    }
+    return s
+  }
+
+  it('opens soon after first contact, naming the tribe met, and Calm on anyone answers it (belief rises)', async () => {
+    const { castOmen } = await import('../systems/spirit.ts')
+    const s = untilFear('fear-a')
+    const p = s.spirit.prayers.find((x) => x.kind === 'fear')!
+    expect(p).toBeDefined()
+    expect(p.scope).toBe('tribe')
+    const met = s.tribes.find((t) => t.id === p.count)!
+    expect(met.metTick).not.toBeNull()
+    expect(s.tick - Math.max(met.metTick!, 4 * DAY)).toBeLessThan(4 * DAY)
+    const people = getLivingCitizens(s)
+    const before = people.reduce((n, c) => n + c.belief, 0)
+    const quiet = people.find((c) => !c.memories.some((m) => m.kind === 'argument'))!
+    expect(castOmen(s, 'calm', { citizenId: quiet.id }).ok).toBe(true)
+    expect(s.spirit.prayers.some((x) => x.kind === 'fear')).toBe(false)
+    expect(getLivingCitizens(s).reduce((n, c) => n + c.belief, 0)).toBeGreaterThan(before)
+  })
+
+  it('left unanswered it fades and costs belief; it never comes back for the same meeting', () => {
+    const s = untilFear('fear-b')
+    expect(s.spirit.prayers.some((p) => p.kind === 'fear')).toBe(true)
+    const faded = s.spirit.counters.faded
+    stepN(s, 5 * DAY)
+    expect(s.spirit.counters.faded).toBeGreaterThan(faded)
+    expect(s.spirit.prayers.some((p) => p.kind === 'fear')).toBe(false)
+  })
+
+  it('Calm is still refused on a person with no quarrel when no one fears anything', async () => {
+    const { omenBlocked } = await import('../systems/spirit.ts')
+    const s = createWorld({ seed: 'fear-none' })
+    s.spirit.faith = 20
+    expect(omenBlocked(s, 'calm', { citizenId: s.citizens[0]!.id })).toBe('they have no quarrel to ease')
+  })
+})

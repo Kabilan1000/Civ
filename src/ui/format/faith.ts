@@ -61,6 +61,9 @@ export function answersFor(state: WorldState, p: Prayer): Answer[] {
     case 'child':
       // A couple's wish (v25): blessing either partner brings the child now.
       return [opt('blessing', person, `A child is born to ${name}${other ? ` and ${other}` : ''} now, and born blessed. ${name} is blessed too (more diligent and resilient).`)]
+    case 'fear':
+      // Strangers met (V2): Calm on anyone steadies the band.
+      return [opt('calm', person, `${name} feels the spirit near and steadies the others: the band takes heart.`)]
     case 'quarrel':
       // Calm the very pair the prayer names.
       return [
@@ -100,7 +103,7 @@ export interface OpenStory {
 
 /** The band's unresolved threads right now, most pressing first. Prayers are listed separately. */
 export function openStories(state: WorldState): OpenStory[] {
-  const living = state.citizens.filter((c) => c.alive)
+  const living = state.citizens.filter((c) => c.alive && c.tribe === 0) // the player's own (schema v27)
   const out: OpenStory[] = []
   if (living.length === 0) return [{ text: 'Nobody is left on the island.', tone: 'warn' }]
   const hungry = living.filter((c) => c.needs.satiety < PRAY_SATIETY_BELOW).length
@@ -156,10 +159,10 @@ export function resultText(state: WorldState, act: SpiritAct): string {
           : 'Rain fell over the island: berries regrow twice as fast for a day.'
       break
     case 'grove':
-      what = `${e.seedlings} berry ${e.seedlings === 1 ? 'bush sprouts' : 'bushes sprout'} on open ground. In a few days ${e.seedlings === 1 ? 'it bears' : 'they bear'}, and the land can feed more.`
+      what = `${e.seedlings} berry ${e.seedlings === 1 ? 'bush sprouts' : 'bushes sprout'} on open ground. In a few days ${e.seedlings === 1 ? 'it bears' : 'they bear'}, and the land can feed more.${e.refund ? ` There was room for no more, so ${e.refund} faith came back.` : ''}`
       break
     case 'wildwood':
-      what = `${e.seedlings} ${e.seedlings === 1 ? 'tree takes' : 'trees take'} root. In about 20 days there will be timber to build with.`
+      what = `${e.seedlings} ${e.seedlings === 1 ? 'tree takes' : 'trees take'} root. In about 20 days there will be timber to build with.${e.refund ? ` There was room for no more, so ${e.refund} faith came back.` : ''}`
       break
     case 'blessing':
       what = e.diligenceFrom === e.diligenceTo && e.resilienceFrom === e.resilienceTo && e.child !== undefined
@@ -176,7 +179,7 @@ export function resultText(state: WorldState, act: SpiritAct): string {
 
 /** A petition's headline and what is at stake, in plain words from the real state. */
 export function petitionText(state: WorldState, p: Prayer): { title: string; stakes: string } {
-  const living = state.citizens.filter((c) => c.alive)
+  const living = state.citizens.filter((c) => c.alive && c.tribe === 0) // the player's own (schema v27)
   const name = (id?: number) => (id === undefined ? 'someone' : (state.citizens.find((c) => c.id === id)?.name ?? 'someone'))
   const n = p.count ?? 1
   switch (p.kind) {
@@ -202,6 +205,13 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
       }
     case 'weariness':
       return { title: `${name(p.citizenId)} is exhausted`, stakes: 'Exhaustion slowly wears down health.' }
+    case 'fear': {
+      const tribe = state.tribes.find((t) => t.id === n)
+      return {
+        title: 'Strangers on the island',
+        stakes: `Your people have met ${tribe ? `the ${tribe.name} tribe` : 'another tribe'}, who follow other gods, and they are afraid. Answered, their faith in you grows; ignored, it shrinks.`,
+      }
+    }
     case 'child':
       return {
         title: `${name(p.citizenId)} and ${name(p.otherId)} wish for a child`,

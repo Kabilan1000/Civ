@@ -604,6 +604,10 @@ export const PETITION_SAME_KIND_REST_DAYS = 1
 export const PETITION_FOOD_PER_PERSON = 2
 /** Discord petition: at least this many separate quarrels in the last day. */
 export const PETITION_QUARRELS = 2
+/** Fear of strangers (V2): for this many days after meeting another tribe the band is uneasy and the tribe
+ *  prays for courage; Calm on any of them answers it. Longer than PRAYER_EXPIRE_DAYS, so ignoring it costs belief.
+ *  Not before FIRST_FEVER_DAY + 1: the guided start's first prayer is the fever's (it needs no prayer before it). */
+export const FEAR_DAYS = 4
 /** An answered petition lifts every person's belief by this; a petition left to fade lowers it by TRIBE_FADED_BELIEF. */
 export const TRIBE_ANSWERED_BELIEF = 7
 export const TRIBE_FADED_BELIEF = 3

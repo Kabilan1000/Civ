@@ -544,6 +544,17 @@ kbd {
   .sidebar > .spirit { order: -2; }
   .sidebar > .first-steps { order: -1; }
   .map-view-buttons .chip, .follow-chip { padding: 8px 12px; font-size: 0.85rem; }
+  /* A playtest: panel buttons hid behind the sticky map, and the coach covered what it pointed at. While the coach
+     is open the map gives up room, and anything scrolled to lands in the gap between the map and the coach. */
+  body { --map-h: 58svh; }
+  body:has(.coach) { --map-h: 40svh; }
+  .map { height: var(--map-h); }
+  .sidebar *, .below-map * { scroll-margin-top: calc(var(--map-h) + 10px); scroll-margin-bottom: 230px; }
+  .coach { max-height: 34svh; overflow-y: auto; }
+  /* Bigger tap targets. */
+  .chip, .filter-chip, .events .chip { min-height: 34px; }
+  .moments-slow { min-height: 34px; padding: 6px 12px; }
+  button.citizen-link { padding: 4px 1px; }
 }
 @media (hover: none) { .footer { display: none; } }
 
@@ -552,3 +563,5 @@ kbd {
 .tribe-list { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .tribe-list li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 8px; }
 .tribe-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #f2f2f2; }
+.domain[aria-pressed='true'] { outline: 2px solid var(--accent, #7bd88f); }
+.domain-confirm { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }

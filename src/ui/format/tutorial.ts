@@ -17,7 +17,8 @@ export interface TutorialFacts {
 export interface TutorialStep {
   id: TutorialStepId
   title: string
-  text: (state: WorldState) => string
+  /** `touch`: a phone or tablet (no keyboard words, "tap" for "click"). */
+  text: (state: WorldState, touch?: boolean) => string
   /** CSS selector of the element to spotlight (null: a bubble at the bottom of the map). */
   target: string | null
   /** Pause the game while this step shows. */
@@ -32,8 +33,8 @@ export const TUTORIAL: readonly TutorialStep[] = [
   {
     id: 'meet',
     title: 'Your people',
-    text: (s) =>
-      `${s.citizens.filter((c) => c.alive).length} people have just come ashore on your island. You can't command them — they live by their own choices. Click anyone on the map to meet them.`,
+    text: (s, touch) =>
+      `${s.citizens.filter((c) => c.alive && c.tribe === 0).length} people have just come ashore on your island. You can't command them — they live by their own choices. ${touch ? 'Tap' : 'Click'} anyone on the map to meet them.`,
     target: '.map',
     pause: true,
     doneWhen: (_s, f) => f.selected,
@@ -48,7 +49,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
   {
     id: 'time',
     title: 'Time',
-    text: () => 'Days pass on their own. Press 3× (or the key 2) to speed up. Space pauses whenever you need to think.',
+    text: (_s, touch) => (touch ? 'Days pass on their own. Tap 3× to speed up, and Pause whenever you need to think.' : 'Days pass on their own. Press 3× (or the key 2) to speed up. Space pauses whenever you need to think.'),
     target: '.controls .segmented',
     pause: false,
     doneWhen: (_s, f) => f.speed >= 3 && !f.paused,
@@ -99,7 +100,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
     id: 'done',
     title: 'The island is yours',
     text: () =>
-      'That is everything you need. Follow people (F), read their life stories, and keep your tribe alive and believing. Every new kind of moment explains itself the first time.',
+      'That is everything you need. Follow people, read their life stories, and keep your tribe alive and believing. Every new kind of moment explains itself the first time.',
     target: null,
     pause: false,
   },

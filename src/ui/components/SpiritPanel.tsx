@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
 import { isChild, BELIEF_PER_FAITH, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
 import { answersFor, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
@@ -50,7 +51,8 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
   const state = controller.state
   void snapshot.tick // re-read the world on every published snapshot
   const s = state.spirit
-  const living = state.citizens.filter((c) => c.alive)
+  const [pickedDomain, setPickedDomain] = useState<Domain | null>(null)
+  const living = state.citizens.filter((c) => c.alive && c.tribe === 0)
   const beliefSum = living.reduce((n, c) => n + c.belief, 0)
   const nextDawn = Math.floor((s.faithCarry + beliefSum) / BELIEF_PER_FAITH)
   // Below one point a day: when the next point comes (belief builds faith over several dawns).
@@ -159,13 +161,30 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
           <p className="small muted">Choose once. Omens of your nature cost half.</p>
           <div className="domains">
             {(Object.keys(DOMAINS) as Domain[]).map((d) => (
-              <button key={d} type="button" className="domain" onClick={() => controller.chooseDomain(d) && notify('ok', `You are the spirit of ${DOMAINS[d].name}. ${DOMAINS[d].blurb}`)}>
+              <button key={d} type="button" className="domain" aria-pressed={pickedDomain === d} onClick={() => setPickedDomain(d)}>
                 <strong>{DOMAINS[d].name}</strong>
                 <span className="small">{DOMAINS[d].blurb}</span>
                 <span className="small muted">Cheaper: {DOMAIN_OMENS[d].map((o) => OMEN_INFO[o].name).join(', ')}</span>
               </button>
             ))}
           </div>
+          {pickedDomain && (
+            <div className="domain-confirm">
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  if (controller.chooseDomain(pickedDomain)) notify('ok', `You are the spirit of ${DOMAINS[pickedDomain].name}. ${DOMAINS[pickedDomain].blurb}`)
+                  setPickedDomain(null)
+                }}
+              >
+                Become the spirit of {DOMAINS[pickedDomain].name}
+              </button>
+              <button type="button" className="chip" onClick={() => setPickedDomain(null)}>
+                Not yet
+              </button>
+            </div>
+          )}
         </div>
       )}
       {s.domain !== null && (

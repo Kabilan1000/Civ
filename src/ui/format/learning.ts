@@ -12,11 +12,13 @@ export interface Step {
   id: StepId
   title: string
   hint: string
+  /** On a phone or tablet, when the hint names keys or clicks. */
+  touchHint?: string
 }
 
 export const FIRST_STEPS: readonly Step[] = [
-  { id: 'pace', title: 'Change the pace', hint: 'Your people live on their own. Try 3×, 10× or 100× (keys 1–4); Space pauses.' },
-  { id: 'follow', title: 'Follow someone', hint: 'Click a person on the map, then Follow (or press F). Esc zooms back out.' },
+  { id: 'pace', title: 'Change the pace', hint: 'Your people live on their own. Try 3×, 10× or 100× (keys 1–4); Space pauses.', touchHint: 'Your people live on their own. Try 3×, 10× or 100×; Pause stops time.' },
+  { id: 'follow', title: 'Follow someone', hint: 'Click a person on the map, then Follow (or press F). Esc zooms back out.', touchHint: 'Tap a person on the map, then Follow. Stop, or the Camp button, zooms back out.' },
   { id: 'answer', title: 'Answer a prayer', hint: 'When someone glows gold, they are praying. Press Answer on their card, or in the Spirit panel.' },
   { id: 'story', title: 'Read a life story', hint: "Select anyone and open the Story tab: their life, as it really happened." },
   { id: 'prophet', title: 'Raise a prophet', hint: 'Answered prayers build belief. When someone reaches 40, they will speak for you.' },

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
+import { TOUCH } from '../format/touch.ts'
 import { currentTutorialStep, nextTutorialStep, tutorialStep, TUTORIAL, type TutorialStepId } from '../format/tutorial.ts'
 
 // The guided start's coach: one bubble beside one spotlighted element.
@@ -105,7 +106,7 @@ export function Coach({ controller, snapshot, selected, step, onStep, onEnd }: P
         </span>
         <strong>{s.title}</strong>
       </div>
-      <p>{s.text(state)}</p>
+      <p>{s.text(state, TOUCH)}</p>
       <div className="coach-actions">
         {/* The last card's own button is the primary one (a playtest closed a nearby toast instead and the card stayed). */}
         <button type="button" className={last ? 'btn primary-btn' : 'chip'} onClick={onEnd}>

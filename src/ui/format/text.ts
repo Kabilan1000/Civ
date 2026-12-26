@@ -118,6 +118,7 @@ export const PRAYER_TEXT: Record<string, string> = {
   weariness: 'for rest',
   quarrel: 'for peace',
   child: 'for a child',
+  fear: 'for courage',
 }
 export const OMEN_TEXT: Record<string, string> = {
   dream: 'a restful dream',
@@ -191,6 +192,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
               : [`The tribe prays for food: ${n} are hungry, `, who(0), ' most of all.']
         if (d.kind === 'sickness') return n > 1 ? [`The tribe prays for the sick: ${n} are ill, `, who(0), ' worst of all.'] : ['The tribe prays for ', who(0), ', who is sick.']
         if (d.kind === 'quarrel') return [`The tribe prays for peace: ${n} quarrels split the band, among them `, who(0), ' and ', who(1), '.']
+        if (d.kind === 'fear') return ['The tribe prays for courage: they have met strangers who follow other gods, and they are afraid.']
         return [`The tribe prays ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
       }
       const selfRelay = d.prophet !== undefined && Number(d.prophet) === e.citizenIds[0] && d.dilemma !== 1

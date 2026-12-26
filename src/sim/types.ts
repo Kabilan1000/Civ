@@ -202,7 +202,7 @@ export interface Citizen {
 }
 
 /** What a person prays for: each kind comes from a real, current need (systems/spirit.ts). */
-export type PrayerKind = 'hunger' | 'sickness' | 'weariness' | 'quarrel' | 'child' // child: a couple's wish (v25)
+export type PrayerKind = 'hunger' | 'sickness' | 'weariness' | 'quarrel' | 'child' | 'fear' // child: a couple's wish (v25); fear: strangers met (v27)
 
 export interface Prayer {
   id: number

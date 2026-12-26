@@ -35,7 +35,7 @@ describe('shaping magic', () => {
     const n = Number(r.act.effect?.seedlings)
     expect(n).toBeGreaterThan(0)
     expect(n).toBeLessThanOrEqual(GROVE_SEEDLINGS)
-    expect(s.spirit.faith).toBe(faith - omenCost(s, 'grove'))
+    expect(s.spirit.faith).toBe(faith - omenCost(s, 'grove') + Number(r.act.effect?.refund ?? 0)) // only what took root is paid for
     const clearing = clearingMask(s)
     const fresh = s.map.resources.map((r, i) => (r && before[i] === null ? i : -1)).filter((i) => i >= 0)
     expect(fresh).toHaveLength(n)
@@ -83,5 +83,25 @@ describe('shaping magic', () => {
     const full = omenCost(s, 'grove')
     s.spirit.domain = 'harvest'
     expect(omenCost(s, 'grove')).toBe(Math.ceil(full / 2))
+  })
+})
+
+describe('shaping: pay only for what takes root', () => {
+  it('a Grove with room for fewer than the full count refunds the rest of its cost', async () => {
+    const { createWorld } = await import('../world.ts')
+    const { castOmen, omenCost } = await import('./spirit.ts')
+    const { GROVE_SEEDLINGS } = await import('../constants.ts')
+    const s = createWorld({ seed: 'refund' })
+    s.spirit.unlocked.push('grove')
+    s.spirit.faith = 40
+    const before = s.spirit.faith
+    const cost = omenCost(s, 'grove')
+    const r = castOmen(s, 'grove', { citizenId: s.citizens[0]!.id })
+    expect(r.ok).toBe(true)
+    const act = s.spirit.acts.at(-1)!
+    const planted = act.effect!.seedlings!
+    const refund = Math.floor((cost * (GROVE_SEEDLINGS - planted)) / GROVE_SEEDLINGS)
+    expect(act.effect!.refund ?? 0).toBe(refund)
+    expect(s.spirit.faith).toBe(before - cost + refund)
   })
 })
