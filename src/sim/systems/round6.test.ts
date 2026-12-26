@@ -29,5 +29,14 @@ describe('round 6', () => {
     expect(s.events.filter((e) => e.kind === 'ageReached').map((e) => e.data?.age)).toEqual([2])
     checkGoals(s)
     expect(s.events.filter((e) => e.kind === 'ageReached')).toHaveLength(1)
+    // A new age is announced before goals of that age reached the same moment.
+    const t = createWorld({ seed: 'new-age-order' })
+    t.spirit.counters.answered = 1
+    t.spirit.counters.prophets = 1
+    t.spirit.counters.healed = 1
+    t.spirit.acts.push({ omen: 'healing', answered: 1 } as never) // age 2's 'healed' goal is met already
+    checkGoals(t)
+    const kinds = t.events.filter((e) => e.kind === 'ageReached' || e.kind === 'goalReached').map((e) => (e.kind === 'ageReached' ? `age${String(e.data?.age)}` : String(e.data?.goal)))
+    expect(kinds.indexOf('age2')).toBeLessThan(kinds.indexOf('healed'))
   })
 })

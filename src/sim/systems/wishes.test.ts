@@ -88,4 +88,46 @@ describe('wishes', () => {
     expect(s.spirit.counters.faded).toBe(faded)
     expect(s.citizens.map((c) => c.belief).every((x, i) => x >= beliefs[i]! - 1)).toBe(true) // (only the daily drift)
   })
+
+  it('a wish the couple can no longer grant does not let an already-blessed person be blessed again (a review)', () => {
+    const { s, a, b } = quietWorld('wish-stale')
+    a.blessed = true
+    s.tick += 24 - (s.tick % 24)
+    updateSpirit(s)
+    expect(s.spirit.prayers.some((p) => p.kind === 'child')).toBe(true)
+    b.alive = false // (between prayer checks: the wish is still open)
+    expect(omenBlocked(s, 'blessing', { citizenId: a.id })).toBe('they are already blessed')
+  })
+
+  it('granting a wish through an already-blessed partner does not raise their traits again', () => {
+    const { s, a } = quietWorld('wish-stack')
+    a.blessed = true
+    const { diligence, resilience } = a.personality
+    s.tick += 24 - (s.tick % 24)
+    updateSpirit(s)
+    const r = castOmen(s, 'blessing', { citizenId: a.id })
+    expect(r.ok && r.act.effect?.child !== undefined).toBe(true)
+    expect([a.personality.diligence, a.personality.resilience]).toEqual([diligence, resilience])
+  })
+
+  it('a wish gives way at once to a real need, and none comes while the tribe is praying (a review)', () => {
+    const { s } = quietWorld('wish-yield')
+    s.tick += 24 - (s.tick % 24)
+    updateSpirit(s)
+    expect(s.spirit.prayers.some((p) => p.kind === 'child')).toBe(true)
+    const weary = s.citizens.find((c) => c.alive && c.id !== s.spirit.prophetId && !s.spirit.prayers.some((p) => p.citizenId === c.id || p.otherId === c.id))!
+    weary.needs.energy = 3
+    s.tick += 24
+    updateSpirit(s)
+    expect(s.spirit.prayers.some((p) => p.kind === 'child')).toBe(false)
+    expect(s.spirit.prayers.some((p) => p.kind === 'weariness' && p.citizenId === weary.id)).toBe(true)
+
+    const { s: e } = quietWorld('wish-epidemic')
+    for (const c of e.citizens.filter((x) => x.alive).slice(0, 4)) c.sickUntil = e.tick + 5 * DAY
+    for (let d = 0; d < 3; d++) {
+      e.tick += 24 - (e.tick % 24) || 24
+      updateSpirit(e)
+      expect(e.spirit.prayers.some((p) => p.kind === 'child')).toBe(false)
+    }
+  })
 })

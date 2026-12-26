@@ -203,9 +203,16 @@ function raiseWish(state: WorldState, prophet: Citizen, expires: number): void {
     b.lastPrayerTick = state.tick
     s.counters.prayers++
     pushEvent(state, 'prayed', [a.id, b.id], { kind: 'child', scope: 'person', prophet: prophet.id })
-    s.lastRelayTick = state.tick
-    return
+    return // (no relay cooldown: a real need may follow at the next check)
   }
+}
+
+/** An open wish naming this person that a Blessing could grant right now (the couple is still ready). */
+function grantableWish(state: WorldState, c: Citizen): boolean {
+  const w = state.spirit.prayers.find((p) => p.kind === 'child' && (p.citizenId === c.id || p.otherId === c.id))
+  if (!w) return false
+  const partner = byId(state, w.citizenId === c.id ? w.otherId! : w.citizenId)
+  return !!partner && readyForChild(state, c, partner) !== null
 }
 
 /** Enough in the stockpile that the hungry will simply eat: no one prays for food (v24, a playtest: "noise"). */
@@ -348,7 +355,8 @@ function prayers(state: WorldState): void {
   }
   // A personal prayer only once there is a prophet to relay it — one at a time, never the tribe's own need again.
   const prophet = s.prophetId === null ? undefined : byId(state, s.prophetId)
-  if (!prophet?.alive || s.prayers.some((p) => p.scope === 'person')) return // one relay (single or a pair) at a time
+  // One relay (single or a pair) at a time — a wish gives way to a real need (a review: it held them back two days).
+  if (!prophet?.alive || s.prayers.some((p) => p.scope === 'person' && p.kind !== 'child')) return
   if (s.lastRelayTick >= 0 && state.tick - s.lastRelayTick < RELAY_COOLDOWN_DAYS * TICKS_PER_DAY) return
   const tribeKind = s.prayers.find((p) => p.scope === 'tribe')?.kind
   const cooldown = PRAYER_COOLDOWN_DAYS * TICKS_PER_DAY
@@ -360,9 +368,11 @@ function prayers(state: WorldState): void {
     wants.push({ c, ...own })
   }
   if (wants.length === 0) {
-    raiseWish(state, prophet, expires)
+    // Wishes only in quiet times: no tribe petition open or due (a review: one came during an epidemic).
+    if (!s.prayers.some((p) => p.kind === 'child') && !s.prayers.some((p) => p.scope === 'tribe') && tribeNeed(state) === null) raiseWish(state, prophet, expires)
     return
   }
+  s.prayers = s.prayers.filter((p) => p.kind !== 'child') // set aside quietly for the real need
   wants.sort((a, b) => a.urgency - b.urgency || a.c.id - b.c.id)
   // The most urgent — and, if someone else needs the spirit too (not their own quarrel partner), a dilemma:
   // the prophet brings both, and can carry only one sign back.
@@ -446,7 +456,9 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
   if (omen === 'dream' || omen === 'calm' || omen === 'healing' || omen === 'blessing') {
     if (!c?.alive) return 'choose a living person'
     if (c.turnedAwayUntil > state.tick) return 'they turned from the spirit today: you chose another'
-    if (omen === 'blessing' && c.blessed && !s.prayers.some((w) => w.kind === 'child' && (w.citizenId === c.id || w.otherId === c.id))) return 'they are already blessed'
+    if (omen === 'blessing' && c.blessed && !grantableWish(state, c)) return 'they are already blessed'
+    const otherAway = target.otherId === undefined ? undefined : byId(state, target.otherId)
+    if (omen === 'calm' && otherAway && otherAway.turnedAwayUntil > state.tick) return `${otherAway.name} turned from the spirit today: you chose another`
     if (omen === 'calm' && !quarrelPartner(state, c, target.otherId)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
     if (omen === 'healing' && c.sickUntil === null && c.needs.health >= HEALING_WELL_HEALTH) return 'they are well' // (a playtest: "100 → 100")
   }
@@ -568,7 +580,8 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     }
     case 'blessing': {
       const p = c!.personality
-      const raise = (v: number) => Math.round(Math.min(1, v + BLESSING_TRAIT) * TRAIT_PRECISION) / TRAIT_PRECISION
+      // Blessed once: a second Blessing (to grant a wish) doesn't raise their traits again (a review: it stacked).
+      const raise = (v: number) => (c!.blessed ? v : Math.round(Math.min(1, v + BLESSING_TRAIT) * TRAIT_PRECISION) / TRAIT_PRECISION)
       act.effect = { diligenceFrom: p.diligence, resilienceFrom: p.resilience }
       p.diligence = raise(p.diligence)
       p.resilience = raise(p.resilience)

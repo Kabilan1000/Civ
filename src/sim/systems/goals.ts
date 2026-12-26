@@ -131,19 +131,14 @@ export function announceMissedGoals(state: WorldState, age = currentAge(state)):
 
 export function checkGoals(state: WorldState): void {
   const s = state.spirit
-  const startAge = currentAge(state)
+  let announced = currentAge(state)
   for (;;) {
     const age = currentAge(state)
     const done = new Set(s.goals.map((g) => g.id))
     const ready = GOALS.filter(
       (g) => g.age <= age && !done.has(g.id) && (g.when?.(state) ?? true) && (({ have, need }) => have >= need)(g.progress(state)),
     )
-    if (ready.length === 0) {
-      // A new age is announced (v24, a playtest: "ages change silently").
-      const now = currentAge(state)
-      for (let a = startAge + 1; a <= now; a++) pushEvent(state, 'ageReached', [], { age: a })
-      return
-    }
+    if (ready.length === 0) return
     for (const g of ready) {
       s.goals.push({ id: g.id, tick: state.tick })
       // An omen already held (an older save unlocked it by faith) is worth faith instead.
@@ -156,6 +151,10 @@ export function checkGoals(state: WorldState): void {
       }
       pushEvent(state, 'goalReached', [], { goal: g.id, ...(unlock ? { unlock } : {}), ...(faith ? { faith } : {}), ...(g.reward.vessel ? { vessel: g.reward.vessel } : {}) })
     }
-    // A completed age opens the next one at once (its goals may already be met).
+    // A completed age opens the next one at once (its goals may already be met), announced before any of its own
+    // goals (v24, a playtest: "ages change silently"; a review: the card came after that age's goals).
+    const now = currentAge(state)
+    for (let a = announced + 1; a <= now; a++) pushEvent(state, 'ageReached', [], { age: a })
+    if (now > announced) announced = now
   }
 }

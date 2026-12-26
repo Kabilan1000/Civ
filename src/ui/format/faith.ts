@@ -154,7 +154,9 @@ export function resultText(state: WorldState, act: SpiritAct): string {
           : 'Rain fell over the island: berries regrow twice as fast for a day.'
       break
     case 'blessing':
-      what = `${name(act.targetId)} is blessed: diligence ${e.diligenceFrom} → ${e.diligenceTo}, resilience ${e.resilienceFrom} → ${e.resilienceTo}. Their children will be born blessed.${e.child !== undefined ? ` A child is born: ${name(e.child)}.` : ''}`
+      what = e.diligenceFrom === e.diligenceTo && e.resilienceFrom === e.resilienceTo && e.child !== undefined
+        ? `${name(act.targetId)}, already blessed, is blessed again. A child is born: ${name(e.child)}.`
+        : `${name(act.targetId)} is blessed: diligence ${e.diligenceFrom} → ${e.diligenceTo}, resilience ${e.resilienceFrom} → ${e.resilienceTo}. Their children will be born blessed.${e.child !== undefined ? ` A child is born: ${name(e.child)}.` : ''}`
       break
   }
   if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`
