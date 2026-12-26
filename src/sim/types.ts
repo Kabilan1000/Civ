@@ -409,6 +409,7 @@ export type SimEventKind =
   | 'worldCreated'
   | 'tribeMet'
   | 'joinedTribe'
+  | 'tribeTurned'
   | 'visited' // schema v27: the player's people first see a rival tribe
   | 'dayStarted'
   | 'shelterStarted'
@@ -634,6 +635,8 @@ export interface Tribe {
   metTick: number | null
   /** Set once your tribe has prayed about fearing them (one petition per meeting; absent in earlier v27 saves). */
   feared?: true
+  /** Tick this tribe turned to your spirit (V2 stage 3), or absent. */
+  turnedTick?: number
 }
 
 export interface WorldState {

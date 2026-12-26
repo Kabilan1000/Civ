@@ -95,12 +95,14 @@ describe('rival tribes: living', () => {
     expect(getRivalTribes(s).find((t) => t.metTick === met)!.living).toBeGreaterThan(0)
   })
 
-  it('omens cannot reach rival people yet', async () => {
+  it('omens reach rival people by the same rules as yours (stage 3)', async () => {
     const { omenBlocked } = await import('../systems/spirit.ts')
     const s = big('tribes-omen')
     s.spirit.faith = 40
     const rival = s.citizens.find((c) => c.tribe !== 0)!
-    expect(omenBlocked(s, 'healing', { citizenId: rival.id })).toBe('they follow other gods')
+    expect(omenBlocked(s, 'healing', { citizenId: rival.id })).toBe('they are well')
+    rival.needs.health = 30
+    expect(omenBlocked(s, 'healing', { citizenId: rival.id })).toBeNull()
   })
 })
 
@@ -260,5 +262,77 @@ describe('rival tribes: fear of strangers, playtest 9', () => {
     const met = s.tribes.filter((t) => t.metTick !== null && t.metTick < 36 * DAY).length
     expect(asked).toBeGreaterThan(0)
     expect(asked).toBeLessThanOrEqual(met)
+  })
+})
+
+describe('rival tribes: turning to you (stage 3)', () => {
+  const setup = (seed: string) => {
+    const s = big(seed)
+    stepN(s, 2 * DAY)
+    const prophet = getLivingCitizens(s)[0]!
+    prophet.belief = 100 // no doubt: no misread signs
+    s.spirit.prophetId = prophet.id
+    s.spirit.faith = 40
+    return s
+  }
+
+  it('a miracle for a rival raises their belief and that of rivals who see it; it answers none of your prayers', async () => {
+    const { castOmen } = await import('../systems/spirit.ts')
+    const { STRANGER_MIRACLE_BELIEF, STRANGER_WITNESS_BELIEF, OMEN_WITNESS_RADIUS } = await import('../constants.ts')
+    const s = setup('turn-a')
+    const target = s.citizens.find((c) => c.alive && c.tribe === 1)!
+    target.needs.health = 40
+    const near = s.citizens.filter((c) => c.alive && c.tribe !== 0 && c !== target && Math.abs(c.pos.x - target.pos.x) + Math.abs(c.pos.y - target.pos.y) <= OMEN_WITNESS_RADIUS)
+    const before = new Map(s.citizens.map((c) => [c.id, c.belief]))
+    const answered = s.spirit.counters.answered
+    const r = castOmen(s, 'healing', { citizenId: target.id })
+    expect(r.ok).toBe(true)
+    expect(target.belief).toBe(before.get(target.id)! + STRANGER_MIRACLE_BELIEF)
+    for (const w of near) expect(w.belief, w.name).toBe(before.get(w.id)! + STRANGER_WITNESS_BELIEF)
+    expect(s.spirit.counters.answered).toBe(answered)
+  })
+
+  it('belief fades a little each dawn; a tribe whose average reaches the mark turns to you and feeds your faith', async () => {
+    const { TURN_BELIEF } = await import('../constants.ts')
+    const s = setup('turn-b')
+    const reed = s.citizens.filter((c) => c.alive && c.tribe === 1)
+    for (const c of reed) c.belief = TURN_BELIEF + 2
+    const heron = s.citizens.filter((c) => c.alive && c.tribe === 2)
+    for (const c of heron) c.belief = 10
+    stepN(s, DAY) // one dawn
+    expect(s.tribes[0]!.turnedTick).toBeGreaterThan(0)
+    expect(s.tribes[1]!.turnedTick).toBeUndefined()
+    expect(heron.filter((c) => c.alive).every((c) => c.belief === 9 || c.belief === 10)).toBe(true) // fades every few dawns
+    stepN(s, 3 * DAY)
+    expect(heron.filter((c) => c.alive).every((c) => c.belief < 10)).toBe(true)
+    expect(s.events.some((e) => e.kind === 'tribeTurned' && e.data?.tribe === 1)).toBe(true)
+    // Their belief now counts in the faith you earn at dawn.
+    const carry = s.spirit.faithCarry + s.spirit.faithEarned * 600
+    const yours = getLivingCitizens(s).reduce((n, c) => n + c.belief, 0)
+    stepN(s, DAY)
+    const gained = s.spirit.faithCarry + s.spirit.faithEarned * 600 - carry
+    expect(gained).toBeGreaterThan(yours) // more than your own people's belief alone
+  })
+})
+
+describe('rival tribes: word of mouth', () => {
+  it('a rival who chats with a devout person of yours believes more; with a doubter, not', async () => {
+    const { resolveConversation } = await import('../systems/social.ts')
+    const { SPREAD_BELIEF, SPREAD_MIN_BELIEF } = await import('../constants.ts')
+    let spread = 0
+    for (let i = 0; i < 20; i++) {
+      const s = big('spread-' + i)
+      const mine = getLivingCitizens(s).find((c) => c.parentIds === null)!
+      const theirs = s.citizens.find((c) => c.alive && c.tribe === 1 && c.parentIds === null)!
+      mine.belief = SPREAD_MIN_BELIEF
+      theirs.belief = 0
+      if (resolveConversation(s, mine, theirs) === 'chat') {
+        expect(theirs.belief).toBe(SPREAD_BELIEF)
+        spread++
+        mine.belief = SPREAD_MIN_BELIEF - 1
+        if (resolveConversation(s, mine, theirs) === 'chat') expect(theirs.belief).toBe(SPREAD_BELIEF)
+      }
+    }
+    expect(spread).toBeGreaterThan(0)
   })
 })

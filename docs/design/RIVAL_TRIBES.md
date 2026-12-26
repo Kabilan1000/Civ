@@ -1,6 +1,6 @@
 # Rival tribes (V2 phase 2) — design
 
-Status: stage 1 built; stage 2 built (borders, foraging on your own land, visits, love across borders); stage 3 (turning to you) next. This note is the plan; `docs/ARCHITECTURE.md`
+Status: stage 1 built; all three stages built. Turned tribes keep their own camp (merging camps would need several camps per tribe); rival prayers to your prophet are still open. This note is the plan; `docs/ARCHITECTURE.md`
 describes only what is built.
 
 ## The idea

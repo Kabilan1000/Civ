@@ -187,8 +187,14 @@ then their camp and people appear in their own colour, and **Other tribes**
 Lines on the map mark each tribe's land, which grows with its people; your
 people forage on their own land. Curious folk visit the camps of tribes they
 know, make friends there (or enemies), and sometimes fall in love: the
-newcomer then joins your tribe. Winning whole tribes over with miracles they
-see is coming next.
+newcomer then joins your tribe.
+
+They never pray to you, but they see your miracles. Heal their sick (Other
+tribes lists them, with a Heal button), bless them, fill their bushes: the one
+you help and everyone who sees it believe in you a little more, and your devout
+people spread the word when they visit. Belief fades if you stop. When a
+tribe's belief reaches 20 it **turns to you**: its belief then feeds your
+faith, and its banner carries your gold.
 
 ## Following people
 

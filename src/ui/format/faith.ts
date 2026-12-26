@@ -172,6 +172,12 @@ export function resultText(state: WorldState, act: SpiritAct): string {
   }
   if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`
   if (act.answered > 0) return `${what} A prayer was answered, and belief grew.`
+  // A miracle for someone of another tribe (V2 stage 3): their belief in you grows, and their people's who saw it.
+  const stranger = act.targetId === undefined ? undefined : state.citizens.find((c) => c.id === act.targetId && c.tribe !== 0)
+  const tribe = stranger && state.tribes.find((t) => t.id === stranger.tribe)
+  if (stranger && tribe) {
+    return `${what} ${stranger.name} of the ${tribe.name} tribe ${tribe.turnedTick !== undefined ? 'already follows you, and believes all the more.' : 'believes in you more, and so do those of their people who saw it.'}`
+  }
   const petition = state.spirit.prayers.find((p) => p.scope === 'tribe' && p.kind === 'sickness')
   if (act.omen === 'healing' && petition) return `${what} The tribe still prays: ${petition.count} ${petition.count === 1 ? 'is' : 'are'} ill (one Healing answers them once ${HEAL_ANSWERS_TRIBE_MAX_SICK} or fewer are).`
   return `${what} No one was praying for this: only those who saw it believe a little more.`

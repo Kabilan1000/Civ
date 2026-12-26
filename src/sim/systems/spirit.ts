@@ -23,6 +23,10 @@ import { seasonAt, seasonStartTickAt } from '../calendar.ts'
 import { affinityOf } from '../citizens/relationships.ts'
 import {
   ANSWERED_BELIEF,
+  STRANGER_MIRACLE_BELIEF,
+  STRANGER_WITNESS_BELIEF,
+  TURN_BELIEF,
+  RIVAL_BELIEF_FADE_DAYS,
   ILLNESS_EXTRA_FROM_DAY,
   FEAR_DAYS,
   FIRST_FEVER_DAY,
@@ -152,7 +156,11 @@ export function updateSpirit(state: WorldState): void {
 
 function dawn(state: WorldState): void {
   const s = state.spirit
-  const people = living(state)
+  turnTribes(state)
+  // Tribes that turned to you (V2 stage 3) believe like your own people: their belief drifts the same way and feeds
+  // your faith. (Prayers, goals and the prophet stay your own tribe's.)
+  const followers = state.tribes.length === 0 ? [] : state.citizens.filter((c) => c.alive && c.tribe !== 0 && state.tribes.find((t) => t.id === c.tribe)?.turnedTick !== undefined)
+  const people = followers.length === 0 ? living(state) : [...living(state), ...followers]
   // Talking with the prophet yesterday strengthens belief.
   const prophet = s.prophetId === null ? undefined : byId(state, s.prophetId)
   for (const c of people) {
@@ -173,7 +181,7 @@ function dawn(state: WorldState): void {
   if (!prophet?.alive) {
     s.prophetId = null
     let best: Citizen | null = null
-    for (const c of people) {
+    for (const c of living(state)) {
       if (lifeStage(state, c) === 'child' || (c.belief < PROPHET_MIN_BELIEF && s.counters.answered < PROPHET_AFTER_ANSWERS)) continue
       if (!best || c.belief > best.belief) best = c // ties: lower id (scanned first)
     }
@@ -323,6 +331,21 @@ function strangersMet(state: WorldState): number | null {
     if (!best || t.metTick > best.tick) best = { id: t.id, tick: t.metTick }
   }
   return best?.id ?? null
+}
+
+/** At dawn: a rival's belief in you fades unless tended; a tribe whose average belief reaches TURN_BELIEF turns to you. */
+function turnTribes(state: WorldState): void {
+  for (const t of state.tribes) {
+    if (t.turnedTick !== undefined) continue
+    const people = state.citizens.filter((c) => c.alive && c.tribe === t.id)
+    if (people.length === 0) continue
+    if (Math.floor(state.tick / TICKS_PER_DAY) % RIVAL_BELIEF_FADE_DAYS === 0) for (const c of people) if (c.belief > 0) c.belief--
+    const average = people.reduce((n, c) => n + c.belief, 0) / people.length
+    if (average >= TURN_BELIEF) {
+      t.turnedTick = state.tick
+      pushEvent(state, 'tribeTurned', [], { tribe: t.id, name: t.name })
+    }
+  }
 }
 
 /** Is the tribe praying for courage against strangers right now? */
@@ -491,7 +514,6 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
   const c = target.citizenId === undefined ? undefined : byId(state, target.citizenId)
   if (omen === 'dream' || omen === 'calm' || omen === 'healing' || omen === 'blessing') {
     if (!c?.alive) return 'choose a living person'
-    if (c.tribe !== 0) return 'they follow other gods' // rival tribes (schema v27); winning them over is a later stage
     if (c.turnedAwayUntil > state.tick) return 'they turned from the spirit today: you chose another'
     if (omen === 'blessing' && c.blessed && !grantableWish(state, c)) return 'they are already blessed'
     const otherAway = target.otherId === undefined ? undefined : byId(state, target.otherId)
@@ -673,6 +695,8 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       answers = (p) => p.kind === 'hunger'
       break
   }
+  // A miracle for someone of another tribe answers none of your people's prayers (V2 stage 3).
+  if (c && c.tribe !== 0) answers = () => false
   // ── Answered prayers and belief.
   const answered = s.prayers.filter(answers)
   // Dilemmas: answering one prayer of a pair passes the other over — it closes now.
@@ -725,6 +749,14 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     for (const w of living(state)) {
       if (credited.has(w.id) || w === c) continue
       if (at === null || manhattan(w.pos, at) <= OMEN_WITNESS_RADIUS) w.belief = clampBelief(w.belief + WITNESS_BELIEF)
+    }
+  }
+  // Other tribes (V2 stage 3): a miracle done for one of them, and every one of them who sees it, believes more.
+  if (!misread && state.tribes.length > 0) {
+    if (c && c.tribe !== 0) c.belief = clampBelief(c.belief + STRANGER_MIRACLE_BELIEF)
+    for (const w of state.citizens) {
+      if (!w.alive || w.tribe === 0 || w === c || at === null || manhattan(w.pos, at) > OMEN_WITNESS_RADIUS) continue
+      w.belief = clampBelief(w.belief + STRANGER_WITNESS_BELIEF)
     }
   }
   pushEvent(state, 'omen', c ? [c.id] : [], { omen, misread: misread ? 1 : 0, answered: answered.length })

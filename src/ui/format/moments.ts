@@ -4,9 +4,9 @@
 
 import type { SimEvent, SimEventKind } from '../../sim/index.ts'
 
-export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed' | 'ageReached' | 'tribeMet' | 'joinedTribe'
+export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed' | 'ageReached' | 'tribeMet' | 'joinedTribe' | 'tribeTurned'
 
-const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'tribeMet', 'joinedTribe'])
+const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'tribeMet', 'joinedTribe', 'tribeTurned'])
 
 export interface Moment {
   event: SimEvent
@@ -28,13 +28,14 @@ const TITLES: Record<MomentKind, string> = {
   ageReached: 'A new age',
   tribeMet: 'Another tribe',
   joinedTribe: 'A newcomer',
+  tribeTurned: 'A tribe turns to you',
 }
 
 /** Moments among `events` newer than `afterId`, oldest first, at most `limit` (the newest are kept). */
 export function newMoments(events: readonly SimEvent[], afterId: number, limit = 3): Moment[] {
   const out: Moment[] = []
   for (const e of events) {
-    if (e.id <= afterId || !MOMENTS.has(e.kind) || (e.citizenIds.length === 0 && e.kind !== 'goalReached' && e.kind !== 'goalMissed' && e.kind !== 'ageReached' && e.kind !== 'tribeMet')) continue
+    if (e.id <= afterId || !MOMENTS.has(e.kind) || (e.citizenIds.length === 0 && e.kind !== 'goalReached' && e.kind !== 'goalMissed' && e.kind !== 'ageReached' && e.kind !== 'tribeMet' && e.kind !== 'tribeTurned')) continue
     const kind = e.kind as MomentKind
     out.push({ event: e, kind, subjectId: e.citizenIds[0] ?? -1, title: TITLES[kind] })
   }

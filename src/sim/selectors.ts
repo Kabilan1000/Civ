@@ -71,9 +71,24 @@ export interface RivalTribeSummary {
   /** Friendships between your people and theirs (either way, counted once per pair), and the last visit either way. */
   friends: number
   lastVisitTick: number | null
+  /** Their average belief in your spirit (V2 stage 3), and when they turned to you (or null). */
+  belief: number
+  turnedTick: number | null
+  /** Their sick or weak people, worst first: a miracle for one of them is how belief spreads. */
+  ailing: { id: number; name: string; health: number }[]
 }
 
 /** Rival tribes (schema v27), ascending id. */
+function faithOf(state: WorldState, tribe: number): { belief: number; ailing: RivalTribeSummary['ailing'] } {
+  const people = state.citizens.filter((c) => c.alive && c.tribe === tribe)
+  const belief = people.length === 0 ? 0 : Math.round(people.reduce((n, c) => n + c.belief, 0) / people.length)
+  const ailing = people
+    .filter((c) => c.sickUntil !== null || c.needs.health < 50)
+    .sort((a, b) => a.needs.health - b.needs.health || a.id - b.id)
+    .map((c) => ({ id: c.id, name: c.name, health: Math.round(c.needs.health) }))
+  return { belief, ailing }
+}
+
 function relations(state: WorldState, tribe: number): { friends: number; lastVisitTick: number | null } {
   const tribeOf = new Map(state.citizens.map((c) => [c.id, c.tribe]))
   const fire = state.structures.find((s) => s.kind === 'campfire' && s.tribe === tribe)?.tile
@@ -116,6 +131,8 @@ export function getRivalTribes(state: WorldState): RivalTribeSummary[] {
     land: land.reduce((n, o) => n + (o === t.id ? 1 : 0), 0),
     meetsYours: meets(t.id),
     ...relations(state, t.id),
+    ...faithOf(state, t.id),
+    turnedTick: t.turnedTick ?? null,
   }))
 }
 
@@ -480,6 +497,7 @@ export const EVENT_CATEGORIES: Readonly<Record<SimEventKind, EventCategory>> = {
   tribeMet: 'exploration',
   joinedTribe: 'family',
   visited: 'social',
+  tribeTurned: 'faith',
   dayStarted: 'time',
   shelterStarted: 'construction',
   shelterCompleted: 'construction',

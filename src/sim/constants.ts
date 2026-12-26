@@ -625,6 +625,18 @@ export const VISIT_LATEST_START = 70
 export const VISIT_GREET_RADIUS = 10
 export const VISIT_COOLDOWN_DAYS = 6
 export const VISIT_SCORE = 0.5
+/** Turning to you (V2 stage 3): an omen on a rival person raises their belief by STRANGER_MIRACLE_BELIEF; rivals who
+ *  see one (within OMEN_WITNESS_RADIUS) by STRANGER_WITNESS_BELIEF. A rival's belief fades by one every RIVAL_BELIEF_FADE_DAYS. When a tribe's
+ *  average belief reaches TURN_BELIEF it turns to you: its belief then feeds your faith like your own people's. */
+export const STRANGER_MIRACLE_BELIEF = 20
+export const STRANGER_WITNESS_BELIEF = 8
+export const TURN_BELIEF = 20
+/** (Balance: at one a day no tribe ever turned in a year of healing their sick.) */
+export const RIVAL_BELIEF_FADE_DAYS = 3
+/** Word of mouth: a rival who chats with one of your people (or a follower) believing at least SPREAD_MIN_BELIEF
+ *  gains SPREAD_BELIEF. Visits carry your faith. */
+export const SPREAD_MIN_BELIEF = 30
+export const SPREAD_BELIEF = 2
 export const VISIT_LINGER_TICKS = 16
 /** An answered petition lifts every person's belief by this; a petition left to fade lowers it by TRIBE_FADED_BELIEF. */
 export const TRIBE_ANSWERED_BELIEF = 7

@@ -296,7 +296,7 @@ export default function App() {
         <aside className="sidebar">
           {guide && <FirstSteps learned={learned} simple={simple} onShowDetails={toggleSimple} onDismiss={hideGuide} />}
           <SpiritPanel controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} notify={notify} />
-          <TribesPanel controller={controller} snapshot={snapshot} onShowTile={(tile) => rendererRef.current?.showTile(tile)} />
+          <TribesPanel controller={controller} snapshot={snapshot} onShowTile={(tile) => rendererRef.current?.showTile(tile)} notify={notify} />
           {/* The person you picked comes first (a playtest found the inspector below the fold). */}
           {selectedId !== null && inspector}
           <TribeGoals controller={controller} snapshot={snapshot} />

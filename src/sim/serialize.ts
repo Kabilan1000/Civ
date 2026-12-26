@@ -478,7 +478,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet', 'joinedTribe', 'visited',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet', 'joinedTribe', 'visited', 'tribeTurned',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {
@@ -505,6 +505,7 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     if (known.length !== width * height) fail(`${p}.discovered`, `${width * height} entries`)
     known.forEach((v, j) => v !== 0 && v !== 1 && fail(`${p}.discovered[${j}]`, '0 or 1'))
     nullable(t.metTick, `${p}.metTick`, (v, q) => int(v, q, 0, d.tick as number))
+    if (t.turnedTick !== undefined) int(t.turnedTick, `${p}.turnedTick`, 0, d.tick as number)
     if (t.feared !== undefined && t.feared !== true) throw new SaveError('invalid-data', `Invalid save data at ${p}.feared: expected true or absent`)
   })
   const tribeOf = (v: unknown, path: string) => {

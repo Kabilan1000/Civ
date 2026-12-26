@@ -164,6 +164,8 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [who(0), ' now resents ', who(1), '.']
     case 'discovered':
       return [who(0), ` explored ${String(d.tiles ?? '')} new tiles.`]
+    case 'tribeTurned':
+      return ['The ', String(d.name ?? ''), ' tribe turns to you. They have seen enough of your miracles: their belief now feeds your faith.']
     case 'visited':
       return Number(d.tribe) === 0
         ? [who(0), ' of the ', String(d.name ?? ''), ' tribe comes to visit your camp.']

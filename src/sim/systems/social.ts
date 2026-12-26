@@ -50,6 +50,7 @@ import { manhattan } from '../grid.ts'
 import { nextFloat } from '../rng.ts'
 import type { Citizen, WorldState } from '../types.ts'
 import { clearPath } from './movement.ts'
+import { SPREAD_BELIEF, SPREAD_MIN_BELIEF } from '../constants.ts'
 import { clampNeed } from './needs.ts'
 
 export function findCitizen(state: WorldState, id: number | null): Citizen | undefined {
@@ -126,6 +127,9 @@ export function argueChance(a: Citizen, b: Citizen): number {
   return Math.min(ARGUE_MAX, ARGUE_BASE + 0.2 * (1 - sociability) + 0.3 * stress + 0.25 * badBlood)
 }
 
+/** Your tribe, or one that turned to your spirit. */
+const followsYou = (state: WorldState, tribe: number) => tribe === 0 || state.tribes.find((t) => t.id === tribe)?.turnedTick !== undefined
+
 export function resolveConversation(state: WorldState, a: Citizen, b: Citizen, gentleChildren = true): 'chat' | 'argument' {
   // The draw is always made, so switching gentleChildren off replays older worlds exactly.
   const roll = nextFloat(state.rng) < argueChance(a, b)
@@ -150,6 +154,14 @@ export function resolveConversation(state: WorldState, a: Citizen, b: Citizen, g
     for (const [self, other] of [[a, b], [b, a]] as const) {
       self.needs.social = clampNeed(self.needs.social + CHAT_SOCIAL)
       remember(state, self, 'chat', 0.3, { subjectId: other.id })
+    }
+    // Word of mouth (V2 stage 3): a rival who talks with a believer of your spirit believes a little more.
+    if (a.tribe !== b.tribe) {
+      for (const [self, other] of [[a, b], [b, a]] as const) {
+        if (!followsYou(state, self.tribe) && followsYou(state, other.tribe) && other.belief >= SPREAD_MIN_BELIEF) {
+          self.belief = Math.min(100, self.belief + SPREAD_BELIEF)
+        }
+      }
     }
   }
   a.lastSocialTick = state.tick

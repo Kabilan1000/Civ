@@ -586,7 +586,7 @@ export class WorldRenderer implements FrameRenderer {
     if (state.map === this.mapRef) this.refreshFog(state)
     if (state.tribes.length > 0) this.refreshBorders(state)
 
-    const key = state.structures.map((s) => `${s.id}:${s.kind}:${s.tile}:${s.stage}:${s.woodDelivered}:${Math.floor((s.buildProgress / Math.max(1, s.buildCost)) * 4)}${s.tribe === 0 ? '' : `:${state.map.discovered[s.tile]}`}`).join('|')
+    const key = state.structures.map((s) => `${s.id}:${s.kind}:${s.tile}:${s.stage}:${s.woodDelivered}:${Math.floor((s.buildProgress / Math.max(1, s.buildCost)) * 4)}${s.tribe === 0 ? '' : `:${state.map.discovered[s.tile]}:${state.tribes.find((t) => t.id === s.tribe)?.turnedTick ?? ''}`}`).join('|')
     if (key !== this.structuresKey) {
       this.structuresKey = key
       this.drawStructures(state)
@@ -720,6 +720,8 @@ export class WorldRenderer implements FrameRenderer {
           const banner = new Graphics()
             .rect(7, -16, 1.6, 18).fill(COLORS.log)
             .poly([8.6, -16, 17, -13, 8.6, -10]).fill(tribeColor(s.tribe))
+          // A tribe that turned to you flies your gold beside its colour (V2 stage 3).
+          if (state.tribes.find((t) => t.id === s.tribe)?.turnedTick !== undefined) banner.circle(7.8, -18, 2.6).fill(COLORS.prayer)
           view.addChild(banner)
         }
         // The glow lives in the untinted, additive lights layer so it shines at night.

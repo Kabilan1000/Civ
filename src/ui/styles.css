@@ -568,3 +568,8 @@ kbd {
 .tribe-border { color: var(--cat-faith); }
 .moment-close { margin-left: auto; padding: 0 6px; min-height: 0; line-height: 1; }
 .tribe-relations { display: block; }
+.tribe-faith { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.tribe-belief-bar { flex: 1; max-width: 120px; height: 5px; background: var(--panel-2, #2a3340); border-radius: 3px; overflow: hidden; }
+.tribe-belief-bar > span { display: block; height: 100%; background: var(--cat-faith); }
+.tribe-turned { color: var(--cat-faith); }
+.tribe-sick { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-top: 2px; }

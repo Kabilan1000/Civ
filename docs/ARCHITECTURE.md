@@ -277,6 +277,22 @@ Partnerships may cross tribes: the newcomer moves to the other's tribe (with
 your people, always to yours; between rivals, to the lower id's), leaves their
 home and task, and a `joinedTribe` event and moment tell it.
 
+Turning to you (V2 stage 3; optional `Tribe.turnedTick`, `Tribe.feared`, no
+schema bump: absent in earlier v27 saves). Omens reach rival people by the same
+rules as yours. Unless misread, the rival they are cast on gains
+`STRANGER_MIRACLE_BELIEF` and every rival within `OMEN_WITNESS_RADIUS` of the act
+gains `STRANGER_WITNESS_BELIEF`; such an act answers none of your prayers. Word of
+mouth: a rival who chats with someone of your tribe (or a turned one) believing
+at least `SPREAD_MIN_BELIEF` gains `SPREAD_BELIEF` (`systems/social.ts`). At
+dawn (`spirit.turnTribes`) a rival's belief fades by one every
+`RIVAL_BELIEF_FADE_DAYS`, and a tribe whose average reaches `TURN_BELIEF` turns:
+`turnedTick`, a `tribeTurned` event and moment. Turned tribes keep their own
+camp, stores and life; their belief drifts like yours and is added to the dawn
+faith income (prayers, goals and the prophet stay your own tribe's). The Other
+tribes panel shows each tribe's belief in you and its sick, with a Heal button;
+a turned tribe's banner carries a gold disc. Fear of strangers is one petition
+per meeting (`Tribe.feared`), and Calm without a named pair answers it.
+
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
 - Ages in world years (48 days) from `Citizen.bornTick` (a dawn tick).
