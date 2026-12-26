@@ -10,10 +10,16 @@ interface Props {
   /** Followed citizen (O1 follow camera), or null for the whole island. */
   followId: number | null
   onFollow: (id: number | null) => void
+  /** Told when the renderer is ready (or gone), for camera moves from panels. */
+  onRenderer?: (renderer: WorldRenderer | null) => void
   children?: React.ReactNode
 }
 
-export function MapView({ controller, aspect, selectedId, onSelect, followId, onFollow, children }: Props) {
+export function MapView({ controller, aspect, selectedId, onSelect, followId, onFollow, onRenderer, children }: Props) {
+  const onRendererRef = useRef(onRenderer)
+  useEffect(() => {
+    onRendererRef.current = onRenderer
+  }, [onRenderer])
   const ref = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<WorldRenderer | null>(null)
   // Latest selection callback/id, read by the renderer without re-creating it.
@@ -59,6 +65,7 @@ export function MapView({ controller, aspect, selectedId, onSelect, followId, on
         r.onUserCamera(() => onFollowRef.current(null)) // dragging or zooming by hand stops following
         rendererRef.current = r
         controller.setRenderer(r)
+        onRendererRef.current?.(r)
       })
       .catch((err: unknown) => console.error('Renderer failed to initialise', err))
     return () => {
@@ -66,7 +73,10 @@ export function MapView({ controller, aspect, selectedId, onSelect, followId, on
       if (mount.renderer) {
         controller.detachRenderer(mount.renderer)
         mount.renderer.destroy() // also removes its canvas listeners
-        if (rendererRef.current === mount.renderer) rendererRef.current = null
+        if (rendererRef.current === mount.renderer) {
+          rendererRef.current = null
+          onRendererRef.current?.(null)
+        }
       }
     }
   }, [controller])

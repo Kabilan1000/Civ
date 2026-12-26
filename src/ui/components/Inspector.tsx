@@ -85,6 +85,7 @@ export function Inspector({ controller, snapshot, selectedId, onSelect, onTab }:
         <span className={`role-dot role-${detail.role}`} aria-hidden />
         <div>
           <h2 className="citizen-name">{detail.name}</h2>
+          {detail.tribeName && <div className="tribe-line">Of the {detail.tribeName} tribe · follows other gods</div>}
           <div className="muted">
             {detail.stage === 'child' ? `Child, ${winters(detail.age)}` : `${ROLE_LABEL[detail.role]} · ${STAGE_LABEL[detail.stage]}, ${winters(detail.age)}`} ·{' '}
             {detail.alive ? (

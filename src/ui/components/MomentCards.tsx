@@ -35,7 +35,7 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
 const CARD_MS = 12000
 
 /** Teaching cards (a first-time tip, a new omen) are sticky: they stay twice as long and are pushed out last. */
-const milestone = (c: { moment?: Moment }) => c.moment?.kind === 'goalReached' || c.moment?.kind === 'ageReached'
+const milestone = (c: { moment?: Moment }) => c.moment?.kind === 'goalReached' || c.moment?.kind === 'ageReached' || c.moment?.kind === 'tribeMet'
 const sticky = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => c.tip !== undefined || c.unlock !== undefined || milestone(c)
 const lifetime = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => (sticky(c) ? 2 * CARD_MS : CARD_MS)
 

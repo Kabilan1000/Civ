@@ -33,6 +33,16 @@ export function withoutStories<T extends Json>(world: T): T {
   }
   delete w.spirit
   delete w.hardship // v18
+  stripTribes(w) // v27
   for (const e of w.events ?? []) if (e.kind === 'died' && e.data) for (const k of DEATH_CONTEXT_KEYS) delete e.data[k]
   return w as T
+}
+
+/** Remove the rival-tribe data schema v27 adds (every older world is one tribe: tribe 0, no rivals). */
+export function stripTribes<T extends Json>(w: T): T {
+  for (const c of w.citizens ?? []) delete c.tribe
+  for (const st of w.structures ?? []) delete st.tribe
+  delete w.tribes
+  if (w.config) delete w.config.rivals
+  return w
 }

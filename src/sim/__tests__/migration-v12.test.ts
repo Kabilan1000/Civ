@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CLASSIC_PROFILE, FAST_PROFILE, SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
-import { NO_FAITH, withoutStories } from './withoutStories.ts'
+import { NO_FAITH, withoutStories, stripTribes } from './withoutStories.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
 
 // v11 → v12: the carrying-capacity birth check (birthBushesPerPersonPermille).
@@ -53,7 +53,7 @@ describe('v11 → v12: existing worlds keep the birth rules they were created wi
         expect(withoutStories(w).citizens).toEqual(raw.citizens)
         expect(w.citizens.every((c) => c.life.length === 0)).toBe(true) // the past is not reconstructed
         for (const k of ['archive', 'structures', 'stockpile', 'ledger', 'events', 'history', 'ecology', 'rng', 'tick', 'nextId', 'nextEventId'] as const) {
-          expect(w[k], k).toEqual(raw[k])
+          expect(stripTribes(JSON.parse(JSON.stringify(w)))[k], k).toEqual(raw[k]) // (v27: tribe 0 on every building)
         }
         expect(w.map.resources).toEqual(raw.map.resources) // plant ages, stages, amounts
         expect(w.map.lastSeen).toEqual(raw.map.lastSeen)

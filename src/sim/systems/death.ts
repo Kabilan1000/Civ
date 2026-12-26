@@ -25,6 +25,7 @@ import { assignHomes } from './construction.ts'
 import { clearPath } from './movement.ts'
 import { dayNumberAt } from './time.ts'
 import { bearingBushesKnown } from '../ecology/census.ts'
+import { stockOf } from '../structures.ts'
 
 export function killCitizen(state: WorldState, c: Citizen, cause: DeathCause): void {
   if (!c.alive) return
@@ -50,16 +51,16 @@ export function killCitizen(state: WorldState, c: Citizen, cause: DeathCause): v
     const partner = state.citizens.find((o) => o.id === c.partnerId)
     if (partner && partner.partnerId === c.id) partner.partnerId = null
   }
-  state.population.counters.deaths++
+  if (c.tribe === 0) state.population.counters.deaths++ // the player's tribe's counters (schema v27)
   // What the village was like that day, for the dead person's story ("Why?") — recorded facts, not causes.
-  const living = state.citizens.reduce((n, o) => n + (o.alive ? 1 : 0), 0)
+  const living = state.citizens.reduce((n, o) => n + (o.alive && o.tribe === c.tribe ? 1 : 0), 0)
   pushEvent(state, 'died', [c.id], {
     cause,
     day: dayNumberAt(state.tick),
     age: ageYears(c, state.tick),
-    food: state.stockpile.food,
+    food: stockOf(state, c.tribe).food,
     living,
-    bearing: bearingBushesKnown(state),
+    bearing: c.tribe === 0 ? bearingBushesKnown(state) : 0,
     satiety: Math.round(c.needs.satiety),
     energy: Math.round(c.needs.energy),
   })

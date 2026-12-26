@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH } from './withoutStories.ts'
+import { NO_FAITH, stripTribes } from './withoutStories.ts'
 
 // v21 → v22 (immunity after illness; Rain with the first answer; illness raises prayers).
 // fast-save-v21.json is a GENUINE save written by the "natures and peace" preview (150 days, every
@@ -36,7 +36,7 @@ describe('v21 → v22: nobody is immune yet; a spirit that has answered holds Ra
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
     expect(w.citizens.every((c) => c.immuneUntil === 0)).toBe(true)
     expect(v26(JSON.parse(JSON.stringify(w.spirit)))).toEqual(raw.spirit) // it already held Rain (from its prophet)
-    expect(w.citizens.map((c) => { const { immuneUntil, turnedAwayUntil, ...rest } = c; void immuneUntil; void turnedAwayUntil; return rest })).toEqual(raw.citizens)
+    expect(w.citizens.map((c) => { const { immuneUntil, turnedAwayUntil, tribe, ...rest } = c; void immuneUntil; void turnedAwayUntil; void tribe; return rest })).toEqual(raw.citizens)
   })
 
   it('a spirit that answered a prayer but has no prophet yet is given Rain (the first answer now unlocks it)', () => {
@@ -54,6 +54,7 @@ describe('v21 → v22: nobody is immune yet; a spirit that has answered holds Ra
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit
+    stripTribes(later) // v27
     delete later.hardship
     for (const c of later.citizens) {
       delete c.belief

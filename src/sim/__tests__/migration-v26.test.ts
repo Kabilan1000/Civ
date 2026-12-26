@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, serialize } from '../serialize.ts'
 import { stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH } from './withoutStories.ts'
+import { NO_FAITH, stripTribes } from './withoutStories.ts'
 
 // v25 → v26 (shaping magic: Grove with "Grow to 16", Wildwood with "Grow to 24").
 // fast-save-v25.json is a GENUINE save written by the "wishes" preview with its review fixes
@@ -37,7 +37,7 @@ describe('v25 → v26: a spirit that reached the growth goals holds the shaping 
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
     expect(w.spirit.unlocked).toEqual([...raw.spirit.unlocked, 'grove', 'wildwood'])
     expect({ ...JSON.parse(JSON.stringify(w.spirit)), unlocked: raw.spirit.unlocked }).toEqual(raw.spirit)
-    expect(JSON.parse(JSON.stringify(w.citizens))).toEqual(raw.citizens)
+    expect(stripTribes({ citizens: JSON.parse(JSON.stringify(w.citizens)) }).citizens).toEqual(raw.citizens) // (v27: tribe 0)
     const d = JSON.parse(json)
     d.spirit.goals = d.spirit.goals.filter((g: { id: string }) => g.id !== 'grow24')
     expect(deserialize(JSON.stringify(d)).spirit.unlocked).not.toContain('wildwood')
@@ -49,6 +49,7 @@ describe('v25 → v26: a spirit that reached the growth goals holds the shaping 
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit
+    stripTribes(later) // v27
     delete later.hardship
     for (const c of later.citizens) {
       delete c.belief

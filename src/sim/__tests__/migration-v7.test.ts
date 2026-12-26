@@ -33,7 +33,7 @@ describe('v6 → v7 migration of a real M10b save', () => {
   })
 
   it('keeps everything else as saved: citizens, map, structures, ledger, events, history', () => {
-    const ADDED = ['bornTick', 'parentIds', 'partnerId', 'childIds', 'lastChildTick', 'life', 'belief', 'lastPrayerTick', 'blessed', 'sickUntil', 'immuneUntil', 'turnedAwayUntil'] // life: v14 (empty); belief, lastPrayerTick: v15
+    const ADDED = ['bornTick', 'parentIds', 'partnerId', 'childIds', 'lastChildTick', 'life', 'belief', 'lastPrayerTick', 'blessed', 'sickUntil', 'immuneUntil', 'turnedAwayUntil', 'tribe'] // life: v14 (empty); belief, lastPrayerTick: v15
     const strip = (c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).filter(([k]) => !ADDED.includes(k)))
     expect(w.citizens.map((c) => strip(c as never))).toEqual(v6.citizens)
     // The v7 → v8 step re-ages plants (M10c); where they are and what they hold is unchanged.
@@ -41,7 +41,7 @@ describe('v6 → v7 migration of a real M10b save', () => {
     expect(holding(w.map)).toEqual(holding(v6.map))
     expect(w.map.terrain).toEqual(v6.map.terrain)
     expect(w.map.discovered).toEqual(v6.map.discovered)
-    expect(w.structures).toEqual(v6.structures)
+    expect(w.structures.map(({ tribe: _t, ...s }) => s)).toEqual(v6.structures) // (v27: tribe 0)
     expect(w.ledger).toEqual(v6.ledger)
     expect(w.events).toEqual(v6.events)
     expect(w.history).toEqual(v6.history)

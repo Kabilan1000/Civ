@@ -52,8 +52,29 @@ export function getCitizen(state: WorldState, id: number): Citizen | undefined {
   return state.citizens.find((c) => c.id === id)
 }
 
+/** The player's living people (rival tribes are listed by `getRivalTribes`). */
 export function getLivingCitizens(state: WorldState): Citizen[] {
-  return state.citizens.filter((c) => c.alive)
+  return state.citizens.filter((c) => c.alive && c.tribe === 0)
+}
+
+export interface RivalTribeSummary {
+  id: number
+  name: string
+  living: number
+  /** Tick the player's people first saw them, or null (unknown: the UI shows nothing about them). */
+  metTick: number | null
+  campTile: number | null
+}
+
+/** Rival tribes (schema v27), ascending id. */
+export function getRivalTribes(state: WorldState): RivalTribeSummary[] {
+  return state.tribes.map((t) => ({
+    id: t.id,
+    name: t.name,
+    living: state.citizens.reduce((n, c) => n + (c.alive && c.tribe === t.id ? 1 : 0), 0),
+    metTick: t.metTick,
+    campTile: state.structures.find((s) => s.kind === 'campfire' && s.tribe === t.id)?.tile ?? null,
+  }))
 }
 
 export function getStructure(state: WorldState, id: number): Structure | undefined {
@@ -99,7 +120,7 @@ export function getCivStats(state: WorldState): CivStats {
   const living = getLivingCitizens(state)
   const n = living.length
   const avg = (key: keyof Needs) => (n === 0 ? 0 : living.reduce((sum, c) => sum + c.needs[key], 0) / n)
-  const shelters = state.structures.filter((s) => s.kind === 'shelter')
+  const shelters = state.structures.filter((s) => s.kind === 'shelter' && s.tribe === 0)
   const complete = shelters.filter((s) => s.stage === 'complete')
   const occupied = living.filter((c) => c.homeId !== null).length
   const discoveredTiles = state.map.discovered.reduce<number>((sum, d) => sum + d, 0)
@@ -220,6 +241,8 @@ export interface CitizenTaskView {
 export interface CitizenDetail {
   id: number
   name: string
+  /** A rival tribe's name (schema v27), or null for the player's people. */
+  tribeName: string | null
   role: Citizen['role']
   personality: Citizen['personality']
   needs: Needs
@@ -273,6 +296,7 @@ export function getCitizenDetail(state: WorldState, id: number): CitizenDetail |
     personality: { ...c.personality },
     needs: { ...c.needs },
     alive: c.alive,
+    tribeName: c.tribe === 0 ? null : (state.tribes.find((t) => t.id === c.tribe)?.name ?? null),
     diedTick: c.diedTick,
     deathCause: c.deathCause,
     pos: { ...c.pos },
@@ -411,6 +435,7 @@ export type EventCategory = 'social' | 'family' | 'construction' | 'exploration'
 
 export const EVENT_CATEGORIES: Readonly<Record<SimEventKind, EventCategory>> = {
   worldCreated: 'time',
+  tribeMet: 'exploration',
   dayStarted: 'time',
   shelterStarted: 'construction',
   shelterCompleted: 'construction',

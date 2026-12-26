@@ -3,6 +3,8 @@ import { Autosaver } from '../app/Autosaver.ts'
 import { useSimulation } from '../app/useSimulation.ts'
 import { SaveStore } from '../persistence/storage.ts'
 import { Controls } from './components/Controls.tsx'
+import { TribesPanel } from './components/TribesPanel.tsx'
+import type { WorldRenderer } from '../render/WorldRenderer.ts'
 import { DEFAULT_WORLD_SIZE, WORLD_SIZES } from './format/worldSize.ts'
 import { Dashboard } from './components/Dashboard.tsx'
 import { EventFeed } from './components/EventFeed.tsx'
@@ -57,10 +59,11 @@ function writeJson(key: string, value: unknown): void {
 
 
 /** The world a fresh visit starts in (V2: a large world). */
-const FIRST_WORLD = { width: WORLD_SIZES[DEFAULT_WORLD_SIZE].width, height: WORLD_SIZES[DEFAULT_WORLD_SIZE].height }
+const FIRST_WORLD = { width: WORLD_SIZES[DEFAULT_WORLD_SIZE].width, height: WORLD_SIZES[DEFAULT_WORLD_SIZE].height, rivals: WORLD_SIZES[DEFAULT_WORLD_SIZE].rivals }
 
 export default function App() {
   const { controller, snapshot } = useSimulation(FIRST_WORLD)
+  const rendererRef = useRef<WorldRenderer | null>(null)
   const { width, height } = controller.state.config
   const [store] = useState(() => new SaveStore())
   const [autosaver] = useState(() => new Autosaver(controller, store))
@@ -269,7 +272,7 @@ export default function App() {
 
       <main className="layout">
         <div className="world-col">
-          <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={pick} followId={followId} onFollow={follow}>
+          <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={pick} followId={followId} onFollow={follow} onRenderer={(r) => (rendererRef.current = r)}>
             <MomentCards controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} speed={snapshot.speed} paused={snapshot.paused} guided={tutorial !== null && tutorial !== 'done' && !intro} onFollow={follow} />
           </MapView>
           <div className={`below-map${simple ? ' simple' : ''}`}>
@@ -281,6 +284,7 @@ export default function App() {
         <aside className="sidebar">
           {guide && <FirstSteps learned={learned} simple={simple} onShowDetails={toggleSimple} onDismiss={hideGuide} />}
           <SpiritPanel controller={controller} snapshot={snapshot} selectedId={selectedId} onSelect={select} notify={notify} />
+          <TribesPanel controller={controller} snapshot={snapshot} onShowTile={(tile) => rendererRef.current?.showTile(tile)} />
           {/* The person you picked comes first (a playtest found the inspector below the fold). */}
           {selectedId !== null && inspector}
           <TribeGoals controller={controller} snapshot={snapshot} />

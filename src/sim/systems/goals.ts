@@ -23,7 +23,7 @@ export interface Goal {
   reward: { unlock?: OmenKind; faith?: number; vessel?: number }
 }
 
-const living = (s: WorldState) => s.citizens.filter((c) => c.alive)
+const living = (s: WorldState) => s.citizens.filter((c) => c.alive && c.tribe === 0) // goals are the player's tribe's (schema v27)
 const averageBelief = (s: WorldState) => {
   const l = living(s)
   return l.length ? Math.round(l.reduce((n, c) => n + c.belief, 0) / l.length) : 0
@@ -90,7 +90,7 @@ export const GOALS: readonly Goal[] = [
     id: 'cameOfAge',
     age: 4,
     title: 'See a child born on the island come of age',
-    progress: (s) => yes(s.citizens.some((c) => c.alive && c.parentIds !== null && lifeStage(s, c) !== 'child')),
+    progress: (s) => yes(s.citizens.some((c) => c.alive && c.tribe === 0 && c.parentIds !== null && lifeStage(s, c) !== 'child')),
     reward: { faith: 10 },
   },
   {

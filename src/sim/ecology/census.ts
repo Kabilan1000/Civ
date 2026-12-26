@@ -77,7 +77,7 @@ export function ecoCensus(state: WorldState): EcoSample {
     nearBushes,
     nearBerries,
     nearCapacity,
-    population: state.citizens.reduce((n, x) => n + (x.alive ? 1 : 0), 0),
+    population: state.citizens.reduce((n, x) => n + (x.alive && x.tribe === 0 ? 1 : 0), 0),
     recent,
     fading,
     stale,

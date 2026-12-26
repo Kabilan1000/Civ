@@ -5,7 +5,7 @@ import { BELIEF_PER_FAITH, SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts
 import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { founderBelief } from '../systems/spirit.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
-import { FAITH_ONLY, NO_FAITH, withoutStories } from './withoutStories.ts'
+import { FAITH_ONLY, NO_FAITH, withoutStories, stripTribes } from './withoutStories.ts'
 
 // v14 → v15 (overhaul O2, Faith). fast-save-v14.json is a GENUINE save written
 // by commit fb346cb (O1, the published People preview), day 360. Its
@@ -58,6 +58,7 @@ describe('v14 → v15: the spirit arrives; the world is untouched', () => {
       delete c.turnedAwayUntil // v24
     }
     delete later.spirit
+    stripTribes(later) // v27
     delete later.hardship
     expect(createHash('sha256').update(canon(later)).digest('hex')).toBe(read('fast-save-v14.continued.sha256').trim())
     const on = deserialize(json)

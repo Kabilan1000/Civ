@@ -65,7 +65,7 @@ describe('survival', () => {
     })
     const home: Structure = {
       id: 900, kind: 'shelter', tile: toIndex(1, 7, 9), stage: 'complete', buildProgress: 60, buildCost: 60,
-      woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [],
+      woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [], tribe: 0,
     }
     state.structures.push(home)
     state.nextId = 901

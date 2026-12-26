@@ -63,3 +63,7 @@ export function tileNoise(index: number): number {
   h = (h ^ (h >>> 13)) >>> 0
   return ((h % 1000) / 1000) * 2 - 1
 }
+
+/** Rival tribes (V2): their people and banners, by tribe id 1, 2, 3 (distinct from the role colours). */
+export const TRIBE_COLORS: readonly number[] = [0xb07ae8, 0x3fc1b0, 0xff7eb6]
+export const tribeColor = (tribe: number): number => TRIBE_COLORS[(tribe - 1) % TRIBE_COLORS.length]!

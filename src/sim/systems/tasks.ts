@@ -41,7 +41,7 @@ import { getCampTile } from '../ai/context.ts'
 import { enterArrivalPhase } from '../ai/phases.ts'
 import { manhattan, toPoint } from '../grid.ts'
 import { findPath } from '../path/astar.ts'
-import { walkableFor, woodStillNeeded, workTiles } from '../structures.ts'
+import { knownOf, stockOf, walkableFor, woodStillNeeded, workTiles } from '../structures.ts'
 import type { Citizen, Structure, WorldState } from '../types.ts'
 import { supplySite, workOnSite } from './construction.ts'
 import { give, listen, talk } from './social.ts'
@@ -55,7 +55,7 @@ export function endTask(state: WorldState, c: Citizen): void {
 }
 
 export function isAtCamp(state: WorldState, c: Citizen): boolean {
-  const camp = getCampTile(state)
+  const camp = getCampTile(state, c.tribe)
   return camp !== null && manhattan(c.pos, toPoint(camp, state.map.width)) <= CAMP_RADIUS
 }
 
@@ -86,8 +86,9 @@ function gather(state: WorldState, c: Citizen): void {
 function deposit(state: WorldState, c: Citizen): void {
   const load = c.carrying
   if (load && isAtCamp(state, c)) {
-    if (load.kind === 'berries') state.stockpile.food += load.amount
-    else state.stockpile.wood += load.amount
+    const stock = stockOf(state, c.tribe)
+    if (load.kind === 'berries') stock.food += load.amount
+    else stock.wood += load.amount
     c.carrying = null
   }
   endTask(state, c)
@@ -100,8 +101,8 @@ function eat(state: WorldState, c: Citizen): void {
   if (carry && carry.kind === 'berries' && carry.amount > 0) {
     carry.amount--
     if (carry.amount === 0) c.carrying = null
-  } else if (state.stockpile.food > 0 && isAtCamp(state, c)) {
-    state.stockpile.food--
+  } else if (stockOf(state, c.tribe).food > 0 && isAtCamp(state, c)) {
+    stockOf(state, c.tribe).food--
   } else {
     endTask(state, c)
     return
@@ -128,9 +129,10 @@ function fetchWood(state: WorldState, c: Citizen): void {
     return
   }
   const carried = c.carrying?.amount ?? 0
-  const take = Math.min(CARRY_CAPACITY.wood - carried, woodStillNeeded(state, site), state.stockpile.wood)
+  const stock = stockOf(state, c.tribe)
+  const take = Math.min(CARRY_CAPACITY.wood - carried, woodStillNeeded(state, site), stock.wood)
   if (take > 0) {
-    state.stockpile.wood -= take
+    stock.wood -= take
     c.carrying = { kind: 'wood', amount: carried + take }
   }
   if (!c.carrying) {
@@ -189,6 +191,13 @@ function survey(state: WorldState, c: Citizen): void {
   const task = c.task!
   if (--task.ticksLeft > 0) return
   const here = c.pos.y * state.map.width + c.pos.x
+  if (c.tribe !== 0) {
+    // A rival explorer learns the land for its own tribe; the player's map and log are untouched (schema v27).
+    const revealed = revealAround(state.map, here, EXPLORE_REVEAL_RADIUS, knownOf(state, c.tribe))
+    if (revealed > 0) remember(state, c, 'discovered', Math.min(0.7, 0.2 + revealed / 40), { tile: here })
+    endTask(state, c)
+    return
+  }
   const revealed = revealAround(state.map, here, EXPLORE_REVEAL_RADIUS)
   observeAround(state.map, here, EXPLORE_REVEAL_RADIUS, state.tick) // a survey refreshes what it sees (schema v9)
   if (revealed > 0) {

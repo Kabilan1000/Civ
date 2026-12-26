@@ -6,7 +6,7 @@ import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { GOALS } from '../systems/goals.ts'
 import { vesselCap } from '../systems/spirit.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH } from './withoutStories.ts'
+import { NO_FAITH, stripTribes } from './withoutStories.ts'
 
 // v17 → v18 (hard times, the faith vessel, dilemmas). fast-save-v17.json is a
 // GENUINE save written by the tribe-goals preview (150 days, every prayer
@@ -68,6 +68,7 @@ describe('v17 → v18: hard times arrive; the spirit keeps what it earned', () =
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit
+    stripTribes(later) // v27
     delete later.hardship
     for (const c of later.citizens) {
       delete c.belief

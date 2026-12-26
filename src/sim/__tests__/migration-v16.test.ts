@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, serialize } from '../serialize.ts'
 import { stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH } from './withoutStories.ts'
+import { NO_FAITH, stripTribes } from './withoutStories.ts'
 
 // v15 → v16 (O2 redesign: tribe petitions, the prophet relays personal
 // prayers). fast-save-v15.json is a GENUINE save written by commit bf23eef
@@ -54,7 +54,8 @@ describe('v15 → v16: the tribe first, the prophet later', () => {
     for (let t = 0; t < 48 * TICKS_PER_DAY; t++) stepWithRules(w, NO_FAITH)
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
-    delete later.spirit // what v16 changes
+    delete later.spirit
+    stripTribes(later) // v27 // what v16 changes
     delete later.hardship
     for (const c of later.citizens) {
       delete c.belief

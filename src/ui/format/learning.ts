@@ -45,5 +45,6 @@ export const FIRST_TIME_TIPS: Record<MomentKind, string> = {
   cameOfAge: 'Children grow into workers: foragers, builders and explorers.',
   goalReached: 'Tribe goals are how your power grows: each one reached unlocks an omen or grants faith.',
   ageReached: 'Each age brings new goals and lets the spirit hold more faith. Open Tribe goals to see them.',
+  tribeMet: 'Other tribes live on this land. They gather, build and grow like yours, but they follow their own gods. Find them in Other tribes, beside the Spirit.',
   goalMissed: 'Some goals are judged on one day (the first of winter or of spring). Missed ones stay open: they are judged again next time.',
 }

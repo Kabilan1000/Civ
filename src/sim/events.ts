@@ -16,10 +16,19 @@ export function pushEvent(
 ): SimEvent {
   const event: SimEvent = { id: state.nextEventId++, tick: state.tick, kind, citizenIds: [...citizenIds] }
   if (data) event.data = { ...data }
-  state.events.push(event)
   recordLife(state, event) // the durable per-person record (schema v14)
+  // Rival tribes' own lives (schema v27) go into their life stories, not the player's log.
+  if (state.tribes.length > 0 && kind !== 'tribeMet' && rivalsOnly(state, event)) return event
+  state.events.push(event)
   if (state.events.length > MAX_EVENTS) {
     state.events.splice(0, state.events.length - MAX_EVENTS)
   }
   return event
+}
+
+/** Does the event concern only rival tribes (its people, or else its building)? */
+function rivalsOnly(state: WorldState, event: SimEvent): boolean {
+  if (event.citizenIds.length > 0) return event.citizenIds.every((id) => (state.citizens.find((c) => c.id === id)?.tribe ?? 0) !== 0)
+  const sid = event.data?.structureId
+  return typeof sid === 'number' && (state.structures.find((s) => s.id === sid)?.tribe ?? 0) !== 0
 }

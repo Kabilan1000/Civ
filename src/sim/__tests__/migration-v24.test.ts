@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH } from './withoutStories.ts'
+import { NO_FAITH, stripTribes } from './withoutStories.ts'
 
 // v23 → v24 (real dilemmas: a person passed over turns from the spirit for a day).
 // fast-save-v23.json is a GENUINE save written by the "stakes and thanks" preview with its review fixes
@@ -36,7 +36,7 @@ describe('v23 → v24: nobody has turned away yet; nothing else changes', () => 
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
     expect(w.citizens.every((c) => c.turnedAwayUntil === 0)).toBe(true)
     expect(v26(JSON.parse(JSON.stringify(w.spirit)))).toEqual(raw.spirit)
-    expect(w.citizens.map((c) => { const { turnedAwayUntil, ...rest } = c; void turnedAwayUntil; return rest })).toEqual(raw.citizens)
+    expect(w.citizens.map((c) => { const { turnedAwayUntil, tribe, ...rest } = c; void turnedAwayUntil; void tribe; return rest })).toEqual(raw.citizens)
   })
 
   it('villagers continue for a world year exactly as the previous preview did (faith and hard times off)', () => {
@@ -45,6 +45,7 @@ describe('v23 → v24: nobody has turned away yet; nothing else changes', () => 
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit
+    stripTribes(later) // v27
     delete later.hardship
     for (const c of later.citizens) {
       delete c.belief

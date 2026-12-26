@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 26
+export const SCHEMA_VERSION = 27
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -415,6 +415,19 @@ export const PARTNER_FAMILIARITY = 30
 /** Births need stockpile food ≥ this × living citizens. */
 export const BIRTH_FOOD_PER_CAPITA = 3
 export const MAX_POPULATION = 60
+
+// ── Rival tribes (schema v27, V2) ──
+/** At most this many rival tribes in a world. */
+export const MAX_RIVALS = 3
+/** People each rival tribe starts with. */
+export const RIVAL_CITIZENS = 8
+/** A rival camp is at least this many walking steps from every other camp. */
+export const RIVAL_MIN_STEPS = 28
+/** The smallest world (tiles) that holds rivals: below it, config.rivals is ignored. */
+export const RIVAL_MIN_TILES = 2500
+/** A rival camp needs at least this many berry bushes within RIVAL_LAND_RADIUS (else the best land found is used). */
+export const RIVAL_MIN_BERRIES = 16
+export const RIVAL_LAND_RADIUS = 9
 /** A home may hold this many residents above SHELTER_CAPACITY (children of its residents). */
 export const MAX_OVERCROWD = 2
 /** While prosperous, the planner keeps this many spare beds. */

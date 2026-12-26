@@ -14,12 +14,12 @@ import { MAX_EXPLORERS, MIN_BUILDERS, MIN_FORAGER_SHARE_PERMILLE } from '../cons
 import type { Citizen, Role, WorldState } from '../types.ts'
 import { lifeStage } from './life.ts'
 
-const adults = (state: WorldState) => state.citizens.filter((c) => c.alive && lifeStage(state, c) === 'adult')
+const adults = (state: WorldState, tribe: number) => state.citizens.filter((c) => c.alive && c.tribe === tribe && lifeStage(state, c) === 'adult')
 
 /** Living adults by role (children and elders excluded). */
-export function adultRoles(state: WorldState, except?: Citizen): Record<Role, number> {
+export function adultRoles(state: WorldState, except?: Citizen, tribe: number = except?.tribe ?? 0): Record<Role, number> {
   const count: Record<Role, number> = { forager: 0, builder: 0, explorer: 0 }
-  for (const c of adults(state)) if (c !== except) count[c.role]++
+  for (const c of adults(state, tribe)) if (c !== except) count[c.role]++
   return count
 }
 
@@ -34,8 +34,8 @@ function neededWorker(count: Record<Role, number>): Role {
 }
 
 /** Role for a newborn (provisional until coming of age), from the adult workforce now. */
-export function provisionalRole(state: WorldState): Role {
-  const count = adultRoles(state)
+export function provisionalRole(state: WorldState, tribe: number = 0): Role {
+  const count = adultRoles(state, undefined, tribe)
   return count.explorer < 1 ? 'explorer' : neededWorker(count)
 }
 
@@ -57,9 +57,9 @@ const SECOND_EXPLORER_CURIOSITY = 0.6
  * move keeps foraging and building staffed becomes one (ties: lower id).
  * Returns the citizen, or null if nobody can be spared or one already exists.
  */
-export function chooseReplacementExplorer(state: WorldState): Citizen | null {
-  const pool = adults(state)
-  const count = adultRoles(state)
+export function chooseReplacementExplorer(state: WorldState, tribe: number = 0): Citizen | null {
+  const pool = adults(state, tribe)
+  const count = adultRoles(state, undefined, tribe)
   if (count.explorer > 0) return null
   const n = pool.length
   const canSpare = (role: Role) =>

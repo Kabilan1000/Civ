@@ -136,7 +136,7 @@ describe('construction rules', () => {
     })
     const mk = (id: number, x: number): Structure => ({
       id, kind: 'shelter', tile: toIndex(x, 8, 11), stage: 'complete', buildProgress: 60, buildCost: 60,
-      woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [],
+      woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [], tribe: 0,
     })
     state.structures.push(mk(1000, 2), mk(1001, 6))
     state.nextId = 1002
@@ -180,7 +180,7 @@ describe('construction regressions (M9)', () => {
     const { state, citizens: [b] } = sandbox(rows, { camp: [1, 12], citizens: [{ x: 1, y: 12, role: 'builder' }], food: 300, wood: 30 })
     const site: Structure = {
       id: 950, kind: 'shelter', tile: toIndex(5, 12, 8), stage: 'planned', buildProgress: 0, buildCost: SHELTER_WORK_TICKS,
-      woodDelivered: 0, woodRequired: SHELTER_WOOD, lastWorkTick: 0, residentIds: [],
+      woodDelivered: 0, woodRequired: SHELTER_WOOD, lastWorkTick: 0, residentIds: [], tribe: 0,
     }
     state.structures.push(site)
     state.nextId = 951
@@ -201,7 +201,7 @@ describe('sleeping', () => {
     const { state, builder } = buildYard(0)
     const home: Structure = {
       id: 999, kind: 'shelter', tile: toIndex(8, 8, 11), stage: 'complete', buildProgress: 60, buildCost: 60,
-      woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [],
+      woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [], tribe: 0,
     }
     state.structures.push(home)
     state.nextId = 1000
@@ -226,7 +226,7 @@ describe('sleeping', () => {
     })
     const home: Structure = {
       id: 999, kind: 'shelter', tile: toIndex(9, 9, 11), stage: 'complete', buildProgress: 60, buildCost: 60,
-      woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [citizens[0]!.id],
+      woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [citizens[0]!.id], tribe: 0,
     }
     state.structures.push(home)
     state.nextId = 1000
@@ -325,7 +325,7 @@ describe('settlement growth beyond the inner ring (Population V1)', () => {
       const tile = chooseSite(state)
       if (tile === null) break
       distances.push(dist(tile))
-      state.structures.push({ id: 1000 + k, kind: 'shelter', tile, stage: 'complete', buildProgress: 60, buildCost: 60, woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [] })
+      state.structures.push({ id: 1000 + k, kind: 'shelter', tile, stage: 'complete', buildProgress: 60, buildCost: 60, woodDelivered: 12, woodRequired: 12, lastWorkTick: 0, residentIds: [], tribe: 0 })
       const solid = solidTiles(state)
       const reach = reachableMask(state.map, camp, (t) => state.map.discovered[t] === 1 && !solid.has(t))
       const open = state.map.terrain.filter((_t, i) => !solid.has(i)).length

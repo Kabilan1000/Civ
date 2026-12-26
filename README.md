@@ -176,6 +176,16 @@ wheel or pinch to zoom, and press **Camp** or **World** to jump back. On a
 phone the map fills most of the screen and stays put while the panels scroll
 under it; the game can be added to the home screen as an app.
 
+## Other tribes
+
+Large and Huge worlds hold rival tribes (two and three). They gather, build,
+pair up and raise children by the same rules as your people, but they follow
+their own gods and never pray to you. They stay hidden in the fog until your
+explorers find them ("Your people have found another tribe: the Reed tribe");
+then their camp and people appear in their own colour, and **Other tribes**
+(beside the Spirit) lists them with **Show** to look at their camp. Winning
+them over with miracles they see is coming next.
+
 ## Following people
 
 Tap or click anyone on the map, then **Follow** (or press **F**): the camera zooms

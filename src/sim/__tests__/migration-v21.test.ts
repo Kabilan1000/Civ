@@ -5,7 +5,7 @@ import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, serialize } from '../serialize.ts'
 import { currentAge } from '../systems/goals.ts'
 import { stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH } from './withoutStories.ts'
+import { NO_FAITH, stripTribes } from './withoutStories.ts'
 
 // v20 → v21 (natures balanced, Calm that matters, winter as a decision, goals re-paced).
 // fast-save-v20.json is a GENUINE save written by the "petitions rest" preview (150 days, every
@@ -62,6 +62,7 @@ describe('v20 → v21: retired goals are dropped; nothing else changes', () => {
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit
+    stripTribes(later) // v27
     delete later.hardship
     for (const c of later.citizens) {
       delete c.belief

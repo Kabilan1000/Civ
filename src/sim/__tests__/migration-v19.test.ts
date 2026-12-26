@@ -5,7 +5,7 @@ import { SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { GOALS } from '../systems/goals.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH } from './withoutStories.ts'
+import { NO_FAITH, stripTribes } from './withoutStories.ts'
 
 // v18 → v19 (goals that can be pursued). fast-save-v18.json is a
 // GENUINE save written by the hard-times preview (150 days, every prayer
@@ -55,6 +55,7 @@ describe('v18 → v19: goals reworked; nothing else changes', () => {
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit
+    stripTribes(later) // v27
     delete later.hardship
     for (const c of later.citizens) {
       delete c.belief

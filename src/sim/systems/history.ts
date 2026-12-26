@@ -11,7 +11,7 @@ import { countStages } from '../selectors.ts'
 import type { HistorySample, WorldState } from '../types.ts'
 
 export function takeSample(state: WorldState): HistorySample {
-  const living = state.citizens.filter((c) => c.alive)
+  const living = state.citizens.filter((c) => c.alive && c.tribe === 0) // the player's tribe (schema v27)
   const n = living.length
   const avg = (k: 'satiety' | 'energy' | 'health' | 'social') =>
     n === 0 ? 0 : Math.round(living.reduce((sum, c) => sum + c.needs[k], 0) / n)

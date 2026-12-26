@@ -22,6 +22,10 @@ export function conservationTotals(s: WorldState): { food: number; wood: number 
     else if (c.carrying) wood += c.carrying.amount
   }
   for (const st of s.structures) wood += st.woodDelivered
+  for (const t of s.tribes) { // rival tribes' stores (schema v27)
+    food += t.stockpile.food
+    wood += t.stockpile.wood
+  }
   return { food, wood }
 }
 

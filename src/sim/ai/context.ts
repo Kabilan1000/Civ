@@ -8,9 +8,9 @@ import { REST_RADIUS } from '../constants.ts'
 export const REMEMBERED_DISCOUNT = 3
 import { isPassable, manhattan, toIndex, toPoint } from '../grid.ts'
 import { distanceFieldMask } from '../path/flood.ts'
-import { baseWalkMask, getHome, getOpenSite, solidTiles, workTiles } from '../structures.ts'
+import { baseWalkMask, getHome, getOpenSite, solidTiles, stockOf, workTiles } from '../structures.ts'
 import { dayPhaseAt } from '../systems/time.ts'
-import type { Citizen, ResourceKind, Structure, TileIndex, WorldState } from '../types.ts'
+import type { Citizen, ResourceKind, Stockpile, Structure, TileIndex, WorldState } from '../types.ts'
 
 export interface Target {
   tile: TileIndex
@@ -25,6 +25,8 @@ export interface DecisionContext {
   /** BFS steps to every tile over discovered, passable terrain (-1 = unreachable). */
   steps: Int32Array
   campTile: TileIndex | null
+  /** The citizen's tribe's stores (schema v27; the player's tribe: state.stockpile). */
+  stock: Stockpile
   /** Steps to the campfire, or -1 if unreachable / no campfire. */
   campSteps: number
   night: boolean
@@ -44,8 +46,9 @@ export interface DecisionContext {
   resurvey?: boolean
 }
 
-export function getCampTile(state: WorldState): TileIndex | null {
-  return state.structures.find((s) => s.kind === 'campfire')?.tile ?? null
+/** The tribe's campfire tile (tribe 0 = the player's). */
+export function getCampTile(state: WorldState, tribe: number = 0): TileIndex | null {
+  return state.structures.find((s) => s.kind === 'campfire' && s.tribe === tribe)?.tile ?? null
 }
 
 /** Tiles other citizens are currently heading to or gathering from. */
@@ -73,8 +76,8 @@ export function buildContext(state: WorldState, c: Citizen): DecisionContext {
   const { map } = state
   const here = toIndex(c.pos.x, c.pos.y, map.width)
   const home = getHome(state, c)
-  const steps = distanceFieldMask(map, here, baseWalkMask(state), home?.tile ?? -1)
-  const campTile = getCampTile(state)
+  const steps = distanceFieldMask(map, here, baseWalkMask(state, c.tribe), home?.tile ?? -1)
+  const campTile = getCampTile(state, c.tribe)
   const campSteps = campTile === null ? -1 : steps[campTile]!
   const reserved = reservedTiles(state, c)
 
@@ -103,7 +106,7 @@ export function buildContext(state: WorldState, c: Citizen): DecisionContext {
     )
   }
 
-  const site = getOpenSite(state) ?? null
+  const site = getOpenSite(state, c.tribe) ?? null
   let siteWorkTile: Target | null = null
   if (site) {
     const options = new Set(workTiles(state, site))
@@ -116,9 +119,10 @@ export function buildContext(state: WorldState, c: Citizen): DecisionContext {
     here,
     steps,
     campTile,
+    stock: stockOf(state, c.tribe),
     campSteps,
     night: dayPhaseAt(state.tick) === 'night',
-    livingCount: state.citizens.filter((x) => x.alive).length,
+    livingCount: state.citizens.filter((x) => x.alive && x.tribe === c.tribe).length,
     berries: resource('berries'),
     wood: resource('wood'),
     restSpot,

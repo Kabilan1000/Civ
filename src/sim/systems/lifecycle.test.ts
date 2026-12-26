@@ -60,6 +60,7 @@ function shelter(state: WorldState, tile: number): Structure {
     woodRequired: SHELTER_WOOD,
     lastWorkTick: 0,
     residentIds: [],
+    tribe: 0,
   }
   state.structures.push(s)
   return s

@@ -197,6 +197,8 @@ export interface Citizen {
   immuneUntil: number
   /** Schema v24: passed over in a dilemma, they accept no omen until this tick (0 = none). */
   turnedAwayUntil: number
+  /** Schema v27 (V2 rival tribes): 0 = the player's tribe, 1… = a rival tribe (`WorldState.tribes`). */
+  tribe: number
 }
 
 /** What a person prays for: each kind comes from a real, current need (systems/spirit.ts). */
@@ -397,10 +399,13 @@ export interface Structure {
   lastWorkTick: number
   /** Living citizens who live here (shelters only), ascending id. */
   residentIds: number[]
+  /** Schema v27: the tribe that built it (0 = the player's). */
+  tribe: number
 }
 
 export type SimEventKind =
   | 'worldCreated'
+  | 'tribeMet' // schema v27: the player's people first see a rival tribe
   | 'dayStarted'
   | 'shelterStarted'
   | 'shelterCompleted'
@@ -607,6 +612,22 @@ export interface WorldConfig {
   width: number
   height: number
   citizenCount: number
+  /** Schema v27 (V2): rival tribes placed in a new world (0–MAX_RIVALS; 0 for every older world). */
+  rivals: number
+}
+
+/**
+ * A rival tribe (schema v27, V2). The player's tribe (id 0) is not listed: it keeps the
+ * top-level `stockpile`, `map.discovered` and `spirit`.
+ */
+export interface Tribe {
+  id: number
+  name: string
+  stockpile: Stockpile
+  /** What this tribe's people know of the land (no returning fog for rivals). */
+  discovered: (0 | 1)[]
+  /** Tick the player's people first saw this tribe, or null. */
+  metTick: number | null
 }
 
 export interface WorldState {
@@ -643,4 +664,6 @@ export interface WorldState {
   /** Dead citizens compacted after ARCHIVE_AFTER_DAYS; oldest first, at most ARCHIVE_MAX. */
   archive: PersonRecord[]
   population: PopulationState
+  /** Schema v27: the rival tribes, ascending id (empty in worlds without rivals). */
+  tribes: Tribe[]
 }

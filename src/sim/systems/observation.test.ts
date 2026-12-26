@@ -204,7 +204,7 @@ describe('integrity under the returning fog', () => {
     expect(w.map.discovered).toEqual(v8.map.discovered)
     w.map.discovered.forEach((d, i) => expect(w.map.lastSeen[i]).toBe(d === 1 ? v8.tick : -1))
     // Added since: life (v14, empty), belief and lastPrayerTick (v15).
-    expect(w.citizens.map(({ life, belief: _b, lastPrayerTick, blessed: _bl, sickUntil: _su, immuneUntil: _iu, turnedAwayUntil: _ta, ...c }) => (expect(life).toEqual([]), expect(lastPrayerTick).toBeNull(), c))).toEqual(v8.citizens)
+    expect(w.citizens.map(({ life, belief: _b, lastPrayerTick, blessed: _bl, sickUntil: _su, immuneUntil: _iu, turnedAwayUntil: _ta, tribe: _tr, ...c }) => (expect(life).toEqual([]), expect(lastPrayerTick).toBeNull(), c))).toEqual(v8.citizens)
     expect(w.map.resources).toEqual(v8.map.resources)
     stepN(w, 5 * DAY) // lives on
   })

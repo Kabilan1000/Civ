@@ -234,7 +234,7 @@ export function analyzeStartArea(map: TileMap, campTile: TileIndex): StartArea {
 }
 
 /** Plant missing start resources inside the start region. Returns how many were added. */
-function ensureStartResources(map: TileMap, campTile: TileIndex, rng: RngState): number {
+export function ensureStartResources(map: TileMap, campTile: TileIndex, rng: RngState): number {
   const reachable = startRegion(map, campTile)
   const { berryTiles, treeTiles } = analyzeStartArea(map, campTile)
   const free = (terrain: Terrain) =>

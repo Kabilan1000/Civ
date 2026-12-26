@@ -19,7 +19,7 @@ export function scoreDeliver(ctx: DecisionContext): number {
     return 0
   }
   const fullness = carry.amount / CARRY_CAPACITY[carry.kind]
-  const villageNeedsFood = carry.kind === 'berries' && ctx.state.stockpile.food === 0 ? 0.1 : 0
+  const villageNeedsFood = carry.kind === 'berries' && ctx.stock.food === 0 ? 0.1 : 0
   return 0.25 + 0.55 * fullness + villageNeedsFood
 }
 

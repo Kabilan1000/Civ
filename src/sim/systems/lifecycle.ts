@@ -39,6 +39,7 @@ import { allocateId } from '../ids.ts'
 import { nextInt } from '../rng.ts'
 import type { Citizen, DemographicProfile, Personality, WorldState } from '../types.ts'
 import { assignHomes } from './construction.ts'
+import { knownOf, stockOf } from '../structures.ts'
 import { killCitizen } from './death.ts'
 import { tickOfDayAt } from './time.ts'
 
@@ -59,7 +60,7 @@ function birthdays(state: WorldState): void {
     if (!c.alive || !isBirthday(c, state.tick)) continue
     const age = ageYears(c, state.tick)
     if (age === state.population.profile.adultAge) {
-      state.population.counters.comingOfAge++
+      if (c.tribe === 0) state.population.counters.comingOfAge++
       c.role = roleAtAdulthood(state, c) // from the adult workforce they join
       pushEvent(state, 'cameOfAge', [c.id], { age, role: c.role })
       c.nextDecisionTick = state.tick // decide now with the full action set
@@ -68,7 +69,7 @@ function birthdays(state: WorldState): void {
     }
     const hazard = oldAgeHazardPermille(age, state.population.profile)
     if (hazard > 0 && nextInt(state.population.rng, 0, 999) < hazard) {
-      state.population.counters.oldAgeDeaths++
+      if (c.tribe === 0) state.population.counters.oldAgeDeaths++
       killCitizen(state, c, 'oldAge')
     }
   }
@@ -78,7 +79,11 @@ function birthdays(state: WorldState): void {
 
 /** A village with no adult explorer gets one from its workforce (see citizens/workforce.ts). */
 function staffExplorers(state: WorldState): void {
-  const c = chooseReplacementExplorer(state)
+  for (const tribe of [0, ...state.tribes.map((t) => t.id)]) staffExplorersOf(state, tribe)
+}
+
+function staffExplorersOf(state: WorldState, tribe: number): void {
+  const c = chooseReplacementExplorer(state, tribe)
   if (!c) return
   const from = c.role
   c.role = 'explorer'
@@ -97,7 +102,7 @@ function formPartnerships(state: WorldState): void {
       const b = single[j]!
       const ab = a.relationships[b.id]
       const ba = b.relationships[a.id]
-      if (!ab || !ba || areKin(a, b)) continue
+      if (!ab || !ba || areKin(a, b) || a.tribe !== b.tribe) continue // across tribes: a later stage
       if (ab.affinity < PARTNER_AFFINITY || ba.affinity < PARTNER_AFFINITY) continue
       if (ab.familiarity < PARTNER_FAMILIARITY || ba.familiarity < PARTNER_FAMILIARITY) continue
       pairs.push({ a, b, affinity: ab.affinity + ba.affinity })
@@ -109,7 +114,7 @@ function formPartnerships(state: WorldState): void {
     if (a.partnerId !== null || b.partnerId !== null) continue
     a.partnerId = b.id
     b.partnerId = a.id
-    state.population.counters.partnerships++
+    if (a.tribe === 0) state.population.counters.partnerships++ // the counters are the player's tribe's (schema v27)
     pushEvent(state, 'partnered', [a.id, b.id])
     remember(state, a, 'partnered', 0.7, { subjectId: b.id })
     remember(state, b, 'partnered', 0.7, { subjectId: a.id })
@@ -148,12 +153,12 @@ export function readyForChild(state: WorldState, a: Citizen, b: Citizen): { pare
   const tick = state.tick
   const p = state.population.profile
   if (!a.alive || !b.alive || a.partnerId !== b.id) return null
-  const living = state.citizens.filter((c) => c.alive).length
+  const living = state.citizens.filter((c) => c.alive && c.tribe === a.tribe).length
   if (living >= MAX_POPULATION) return null
   if (!fertile(a, tick, p) || !fertile(b, tick, p) || !rested(a, tick, p) || !rested(b, tick, p)) return null
-  if (state.stockpile.food < BIRTH_FOOD_PER_CAPITA * living) return null
+  if (stockOf(state, a.tribe).food < BIRTH_FOOD_PER_CAPITA * living) return null
   if (affinityOf(a, b.id) < PARTNER_AFFINITY || affinityOf(b, a.id) < PARTNER_AFFINITY) return null
-  if (p.birthBushesPerPersonPermille > 0 && bearingBushes(state) * 1000 < p.birthBushesPerPersonPermille * (living + 1)) return null
+  if (p.birthBushesPerPersonPermille > 0 && bearingBushes(state, a.tribe) * 1000 < p.birthBushesPerPersonPermille * (living + 1)) return null
   return birthHome(state, a, b)
 }
 
@@ -182,9 +187,10 @@ export function bearWished(state: WorldState, a: Citizen, b: Citizen): boolean {
  * and the decision would differ on 0–1% of days if only recently seen
  * bushes counted. An interim balance rule, not a final population model.
  */
-export function bearingBushes(state: WorldState): number {
+export function bearingBushes(state: WorldState, tribe: number = 0): number {
   let n = 0
-  const { resources, discovered } = state.map
+  const { resources } = state.map
+  const discovered = knownOf(state, tribe)
   for (let i = 0; i < resources.length; i++) {
     const r = resources[i]
     if (r && r.kind === 'berries' && r.stage !== 'seedling' && r.stage !== 'dead' && discovered[i] === 1) n++
@@ -194,22 +200,23 @@ export function bearingBushes(state: WorldState): number {
 
 function births(state: WorldState, discord: boolean): void {
   const tick = state.tick
-  let bushes = -1 // counted once, only if some couple gets this far
+  const bushesOf = new Map<number, number>() // counted once per tribe, only if some couple gets this far
   for (const a of [...state.citizens]) {
     const b = a.partnerId === null ? undefined : state.citizens.find((c) => c.id === a.partnerId)
     if (!a.alive || !b || !b.alive || b.id < a.id) continue // each couple once, from its lower id
-    const living = state.citizens.filter((c) => c.alive).length
-    if (living >= MAX_POPULATION) return
+    const living = state.citizens.filter((c) => c.alive && c.tribe === a.tribe).length
+    if (living >= MAX_POPULATION) continue
     const p = state.population.profile
     if (!fertile(a, tick, p) || !fertile(b, tick, p) || !rested(a, tick, p) || !rested(b, tick, p)) continue
-    if (state.stockpile.food < BIRTH_FOOD_PER_CAPITA * living) continue
+    if (stockOf(state, a.tribe).food < BIRTH_FOOD_PER_CAPITA * living) continue
     // Hard times (schema v21): a couple at odds has no children until the rift mends (Calm, or time).
     if (discord && (affinityOf(a, b.id) < PARTNER_AFFINITY || affinityOf(b, a.id) < PARTNER_AFFINITY)) continue
     if (p.birthBushesPerPersonPermille > 0) {
-      if (bushes < 0) bushes = bearingBushes(state)
+      if (!bushesOf.has(a.tribe)) bushesOf.set(a.tribe, bearingBushes(state, a.tribe))
+      const bushes = bushesOf.get(a.tribe)!
       if (bushes * 1000 < p.birthBushesPerPersonPermille * (living + 1)) {
         // Observability tally only (schema v13): held back by the land alone. No randomness drawn.
-        if (birthHome(state, a, b)) state.activity.birthsHeldByLand++
+        if (a.tribe === 0 && birthHome(state, a, b)) state.activity.birthsHeldByLand++
         continue
       }
     }
@@ -239,7 +246,7 @@ function inheritedTrait(state: WorldState, x: number, y: number): number {
 
 function bear(state: WorldState, housedParent: Citizen, other: Citizen, homeId: number): void {
   const name = newbornName(state)
-  const role = provisionalRole(state) // provisional: chosen for real at coming of age
+  const role = provisionalRole(state, housedParent.tribe) // provisional: chosen for real at coming of age
   const p = housedParent.personality
   const q = other.personality
   const personality: Personality = {
@@ -251,12 +258,13 @@ function bear(state: WorldState, housedParent: Citizen, other: Citizen, homeId: 
   const id = allocateId(state)
   const child = createCitizen(id, name, role, personality, housedParent.pos, id % DECISION_INTERVAL)
   child.needs = { ...INITIAL_NEEDS }
+  child.tribe = housedParent.tribe
   child.bornTick = state.tick
   child.parentIds = [Math.min(housedParent.id, other.id), Math.max(housedParent.id, other.id)]
   child.belief = childBelief(housedParent, other) // O2: no randomness drawn
   if (housedParent.blessed || other.blessed) {
     child.blessed = true // a blessing passes down (schema v17)
-    state.spirit.counters.bornBlessed++
+    if (child.tribe === 0) state.spirit.counters.bornBlessed++
   }
   child.nextDecisionTick = state.tick
   child.homeId = homeId
@@ -268,7 +276,7 @@ function bear(state: WorldState, housedParent: Citizen, other: Citizen, homeId: 
     parent.lastChildTick = state.tick
     remember(state, parent, 'childBorn', 0.8, { subjectId: id })
   }
-  state.population.counters.births++
+  if (child.tribe === 0) state.population.counters.births++
   pushEvent(state, 'born', [id, ...child.parentIds], child.blessed ? { name, blessed: 1 } : { name })
 }
 

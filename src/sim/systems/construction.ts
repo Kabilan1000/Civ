@@ -29,13 +29,13 @@ import {
 } from '../constants.ts'
 import { pushEvent } from '../events.ts'
 import { allocateId } from '../ids.ts'
-import { chooseSite, getOpenSite, getShelters, housingDeficit } from '../structures.ts'
+import { chooseSite, getOpenSite, getShelters, housingDeficit, stockOf } from '../structures.ts'
 import { isChild } from '../citizens/life.ts'
 import type { Citizen, Structure, WorldState } from '../types.ts'
 
-export function planShelter(state: WorldState, opts: { headroom?: boolean } = {}): Structure | null {
-  if (housingDeficit(state, opts) <= 0 || getOpenSite(state)) return null
-  const tile = chooseSite(state)
+export function planShelter(state: WorldState, opts: { headroom?: boolean } = {}, tribe: number = 0): Structure | null {
+  if (housingDeficit(state, opts, tribe) <= 0 || getOpenSite(state, tribe)) return null
+  const tile = chooseSite(state, tribe)
   if (tile === null) return null
   // Clear a seedling on the site (it holds no units, so nothing is lost; M10c).
   if (state.map.resources[tile]?.stage === 'seedling') {
@@ -53,6 +53,7 @@ export function planShelter(state: WorldState, opts: { headroom?: boolean } = {}
     woodRequired: SHELTER_WOOD,
     lastWorkTick: state.tick,
     residentIds: [],
+    tribe,
   }
   state.structures.push(site)
   pushEvent(state, 'shelterStarted', [], { structureId: site.id, tile })
@@ -63,7 +64,7 @@ function abandonStaleSites(state: WorldState): void {
   for (const site of [...state.structures]) {
     if (site.kind !== 'shelter' || site.stage === 'complete') continue
     if (state.tick - site.lastWorkTick < SITE_ABANDON_TICKS) continue
-    state.stockpile.wood += site.woodDelivered // refund: nothing is lost
+    stockOf(state, site.tribe).wood += site.woodDelivered // refund: nothing is lost
     state.structures = state.structures.filter((s) => s !== site)
     pushEvent(state, 'shelterAbandoned', [], { structureId: site.id, woodRefunded: site.woodDelivered })
   }
@@ -105,8 +106,13 @@ export function workOnSite(state: WorldState, site: Structure): boolean {
  *   5. the homeless fill free beds, in id order.
  */
 export function assignHomes(state: WorldState): void {
-  const living = new Map(state.citizens.filter((c) => c.alive).map((c) => [c.id, c]))
-  const shelters = getShelters(state)
+  assignHomesFor(state, 0)
+  for (const t of state.tribes) assignHomesFor(state, t.id) // each tribe lives in its own homes (schema v27)
+}
+
+function assignHomesFor(state: WorldState, tribe: number): void {
+  const living = new Map(state.citizens.filter((c) => c.alive && c.tribe === tribe).map((c) => [c.id, c]))
+  const shelters = getShelters(state, tribe)
     .filter((s) => s.stage === 'complete')
     .sort((a, b) => a.id - b.id)
   const byId = new Map(shelters.map((s) => [s.id, s]))
@@ -178,5 +184,8 @@ export function assignHomes(state: WorldState): void {
 
 export function updateConstruction(state: WorldState, opts: { headroom?: boolean } = {}): void {
   abandonStaleSites(state)
-  if (state.tick % PLAN_INTERVAL === 0) planShelter(state, opts)
+  if (state.tick % PLAN_INTERVAL === 0) {
+    planShelter(state, opts)
+    for (const t of state.tribes) planShelter(state, opts, t.id)
+  }
 }

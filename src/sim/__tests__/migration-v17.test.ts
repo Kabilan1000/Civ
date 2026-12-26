@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { GOAL_HELD_UNLOCK_FAITH, SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
 import { createWorld, stepN, stepWithRules } from '../world.ts'
-import { NO_FAITH } from './withoutStories.ts'
+import { NO_FAITH, stripTribes } from './withoutStories.ts'
 
 // v16 → v17 (tribe goals, the spirit's nature, blessings). fast-save-v16.json
 // is a GENUINE save written by commit f3d693b (the redesigned Faith preview)
@@ -57,6 +57,7 @@ describe('v16 → v17: goals arrive; nothing already earned is taken away', () =
     const later = JSON.parse(serialize(w))
     delete later.schemaVersion
     delete later.spirit
+    stripTribes(later) // v27
     delete later.hardship
     for (const c of later.citizens) {
       delete c.belief

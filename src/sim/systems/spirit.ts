@@ -137,7 +137,7 @@ export function childBelief(a: Citizen, b: Citizen): number {
   return clampBelief((((a.belief + b.belief) / 2) * CHILD_BELIEF_PERMILLE) / 1000)
 }
 
-const living = (state: WorldState) => state.citizens.filter((c) => c.alive)
+const living = (state: WorldState) => state.citizens.filter((c) => c.alive && c.tribe === 0) // only the player's tribe knows the spirit (schema v27)
 const byId = (state: WorldState, id: number) => state.citizens.find((c) => c.id === id)
 
 // ── Per tick ────────────────────────────────────────────────────────────────
@@ -460,6 +460,7 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
   const c = target.citizenId === undefined ? undefined : byId(state, target.citizenId)
   if (omen === 'dream' || omen === 'calm' || omen === 'healing' || omen === 'blessing') {
     if (!c?.alive) return 'choose a living person'
+    if (c.tribe !== 0) return 'they follow other gods' // rival tribes (schema v27); winning them over is a later stage
     if (c.turnedAwayUntil > state.tick) return 'they turned from the spirit today: you chose another'
     if (omen === 'blessing' && c.blessed && !grantableWish(state, c)) return 'they are already blessed'
     const otherAway = target.otherId === undefined ? undefined : byId(state, target.otherId)

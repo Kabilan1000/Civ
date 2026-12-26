@@ -60,7 +60,7 @@ import { thoughtOf, type Thought } from './thoughts.ts'
 import { AdaptiveQuality, qualityLevels } from './quality.ts'
 import { pickCitizen, screenToWorld, type RenderedCitizen } from './selection.ts'
 import { WorldChangeTracker } from './worldChange.ts'
-import { COLORS, ROLE_COLORS, TERRAIN_COLORS, TILE_SIZE, shade, tileNoise } from './palette.ts'
+import { COLORS, ROLE_COLORS, TERRAIN_COLORS, TILE_SIZE, shade, tileNoise, tribeColor } from './palette.ts'
 
 /**
  * Real-time throttle for fog re-checks (ms). A fog change re-bakes the map
@@ -243,6 +243,19 @@ export class WorldRenderer implements FrameRenderer {
   resetView(kind: 'camp' | 'world'): void {
     if (!this.mapRef) return
     this.free = kind === 'world' ? { zoom: 1, cx: this.worldW / 2, cy: this.worldH / 2 } : this.campView()
+    if (this.followId !== null) {
+      this.followId = null
+      this.cameraListener?.()
+    }
+  }
+
+  /** Centre the view on a tile at the starting zoom (e.g. a rival's camp); stops following. */
+  showTile(tile: number): void {
+    if (!this.mapRef) return
+    const zoom = Math.max(this.cam.zoom, zoomForTiles(this.viewW, this.viewH, this.worldW, this.worldH, this.viewW < 720 ? 18 : 30, TILE_SIZE))
+    const cx = ((tile % this.mapRef.width) + 0.5) * TILE_SIZE
+    const cy = (Math.floor(tile / this.mapRef.width) + 0.5) * TILE_SIZE
+    this.free = clampCamera(this.viewW, this.viewH, this.worldW, this.worldH, { zoom, cx, cy }, this.maxZoom)
     if (this.followId !== null) {
       this.followId = null
       this.cameraListener?.()
@@ -556,7 +569,7 @@ export class WorldRenderer implements FrameRenderer {
     }
     if (state.map === this.mapRef) this.refreshFog(state)
 
-    const key = state.structures.map((s) => `${s.id}:${s.kind}:${s.tile}:${s.stage}:${s.woodDelivered}:${Math.floor((s.buildProgress / Math.max(1, s.buildCost)) * 4)}`).join('|')
+    const key = state.structures.map((s) => `${s.id}:${s.kind}:${s.tile}:${s.stage}:${s.woodDelivered}:${Math.floor((s.buildProgress / Math.max(1, s.buildCost)) * 4)}${s.tribe === 0 ? '' : `:${state.map.discovered[s.tile]}`}`).join('|')
     if (key !== this.structuresKey) {
       this.structuresKey = key
       this.drawStructures(state)
@@ -645,6 +658,7 @@ export class WorldRenderer implements FrameRenderer {
     }
     this.fireGlows.length = 0
     for (const s of state.structures) {
+      if (s.tribe !== 0 && state.map.discovered[s.tile] !== 1) continue // a rival's camp stays hidden until found (V2)
       const { x, y } = toPoint(s.tile, state.map.width)
       const cx = x * TILE_SIZE + TILE_SIZE / 2
       const cy = y * TILE_SIZE + TILE_SIZE / 2
@@ -658,6 +672,13 @@ export class WorldRenderer implements FrameRenderer {
           .circle(0, -1, 5.5).fill(COLORS.flame)
           .circle(0, 0, 2.8).fill(COLORS.flameCore)
         view.addChild(logs, flame)
+        if (s.tribe !== 0) {
+          // A rival camp's banner in its tribe's colour.
+          const banner = new Graphics()
+            .rect(7, -16, 1.6, 18).fill(COLORS.log)
+            .poly([8.6, -16, 17, -13, 8.6, -10]).fill(tribeColor(s.tribe))
+          view.addChild(banner)
+        }
         // The glow lives in the untinted, additive lights layer so it shines at night.
         const glow = new Graphics()
           .circle(0, 0, TILE_SIZE * 2.2).fill({ color: COLORS.glow, alpha: 0.35 })
@@ -667,6 +688,7 @@ export class WorldRenderer implements FrameRenderer {
         this.fireGlows.push(glow)
       } else {
         view.addChild(drawShelter(s))
+        if (s.tribe !== 0) view.addChild(new Graphics().poly([-1, -13, 6, -10.5, -1, -8]).fill(tribeColor(s.tribe)).rect(-1.8, -13, 1.4, 7).fill(COLORS.log)) // their pennant
         if (s.stage === 'complete') {
           const window = new Graphics().rect(-7, -1, 4, 4).fill({ color: COLORS.windowLight, alpha: 0.9 })
           window.position.set(cx, cy)
@@ -734,10 +756,10 @@ export class WorldRenderer implements FrameRenderer {
   private createCitizenView(c: Citizen): CitizenView {
     const root = new Container()
     const shadow = new Graphics().ellipse(0, 6, 6, 2.5).fill({ color: COLORS.shadow, alpha: 0.3 })
-    const body = new Graphics()
-      .circle(0, 0, 6)
-      .fill(ROLE_COLORS[c.role])
-      .stroke({ width: 1.5, color: COLORS.outline, alpha: 0.9 })
+    // Rival tribes (V2) wear their tribe's colour with a pale rim; the player's people their role's.
+    const body = c.tribe === 0
+      ? new Graphics().circle(0, 0, 6).fill(ROLE_COLORS[c.role]).stroke({ width: 1.5, color: COLORS.outline, alpha: 0.9 })
+      : new Graphics().circle(0, 0, 6).fill(tribeColor(c.tribe)).stroke({ width: 1.5, color: 0xf2f2f2, alpha: 0.85 })
     // Cargo badge: white shape tinted per load (berries red, wood brown).
     const cargo = new Graphics().circle(5, -5, 3).fill(0xffffff).stroke({ width: 1, color: COLORS.shadow, alpha: 0.6 })
     cargo.visible = false
@@ -798,6 +820,11 @@ export class WorldRenderer implements FrameRenderer {
         view.stage = stage
         view.root.scale.set(stage === 'child' ? CHILD_SCALE : 1) // children are drawn smaller
         view.elderMark.visible = stage === 'elder'
+      }
+      // Rival people are seen only on land the player's people know (V2).
+      if (c.tribe !== 0 && state.map.discovered[c.pos.y * state.map.width + c.pos.x] !== 1) {
+        view.root.visible = false
+        continue
       }
       const p = getVisualPosition(state, c, alpha)
       const px = p.x * TILE_SIZE + TILE_SIZE / 2

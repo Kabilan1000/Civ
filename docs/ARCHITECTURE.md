@@ -224,6 +224,31 @@ about 16 tiles; moving the camera by hand stops following. Phones (≤ 720 px)
 get a sticky map, a single scrolling control row and the Spirit panel first;
 `public/manifest.webmanifest` makes it installable.
 
+Schema v27 (V2 rival tribes, stage 1 of `design/RIVAL_TRIBES.md`):
+`WorldConfig.rivals` (0–`MAX_RIVALS`; the app gives Large worlds 2 and Huge 3),
+`Citizen.tribe` / `Structure.tribe` (0 = the player's) and `WorldState.tribes`
+(rivals only: name, own `stockpile`, own `discovered` mask, `metTick`). The
+player's tribe keeps the top-level stockpile, discovered mask (with returning
+fog) and spirit, so every tribe-0 path is unchanged; the helpers `knownOf`,
+`stockOf`, `livingOf`, `getCampfire/getShelters/getOpenSite(state, tribe)`,
+`baseWalkMask(state, tribe)` (cache keyed per tribe and, for rivals, on the
+revealed-tile count) and `chooseSite/housingDeficit(…, tribe)` default to 0.
+`tribes.placeRivals` runs last in `createWorld` from `${seed}#rivals`: grass
+tiles reachable from the player's camp, at least `RIVAL_MIN_STEPS` from every
+camp, good land first (`RIVAL_MIN_BERRIES` within `RIVAL_LAND_RADIUS`), then
+farthest, then lowest tile; `RIVAL_CITIZENS` founders with unused names and
+belief 0. Rivals gather, build (sites never cut off any camp's reachable land),
+pair within their tribe, bear children into it and explore into their own mask
+(no `map.version` bump). Prayers, belief, goals, history, census and the
+population counters count only tribe 0; omens on rival people are refused
+("they follow other gods"). `pushEvent` records rival-only events in their life
+stories but keeps them out of the shared log; `observation.meetTribes` emits
+`tribeMet` the first time a rival person or building stands on land the
+player's people see. Conservation sums every tribe's stores. Migration 26 makes
+everyone tribe 0 with no rivals (genuine `fast-save-v26`). The renderer draws
+rivals in tribe colours with banners and pennants, only on the player's
+discovered land; the Other tribes panel lists those met, with Show.
+
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
 - Ages in world years (48 days) from `Citizen.bornTick` (a dawn tick).

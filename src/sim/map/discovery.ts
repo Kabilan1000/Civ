@@ -14,14 +14,15 @@ export function withinRadius(map: TileMap, center: TileIndex, tile: TileIndex, r
  * Mark every tile within a euclidean radius of `center` as discovered.
  * Bumps map.version if anything changed. Returns how many tiles were new.
  */
-export function revealAround(map: TileMap, center: TileIndex, radius: number): number {
+export function revealAround(map: TileMap, center: TileIndex, radius: number, mask: (0 | 1)[] = map.discovered): number {
   let revealed = 0
   for (let i = 0; i < map.terrain.length; i++) {
-    if (map.discovered[i] === 0 && withinRadius(map, center, i, radius)) {
-      map.discovered[i] = 1
+    if (mask[i] === 0 && withinRadius(map, center, i, radius)) {
+      mask[i] = 1
       revealed++
     }
   }
-  if (revealed > 0) map.version++
+  // Only the player's knowledge is drawn: a rival tribe's (schema v27) never re-bakes the map.
+  if (revealed > 0 && mask === map.discovered) map.version++
   return revealed
 }

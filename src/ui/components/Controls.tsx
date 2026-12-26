@@ -36,8 +36,8 @@ function SeedRestart({ controller, unsaved, initialSeed, confirm, notify }: { co
   const trimmed = seed.trim()
   const restart = () => {
     const go = () => {
-      const { width, height, label } = WORLD_SIZES[size]
-      controller.restart({ seed: trimmed, width, height })
+      const { width, height, rivals, label } = WORLD_SIZES[size]
+      controller.restart({ seed: trimmed, width, height, rivals })
       notify('ok', `New ${label.toLowerCase()} from seed “${trimmed}”. Paused: press Play to start.`)
     }
     if (unsaved) {

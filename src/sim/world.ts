@@ -18,10 +18,11 @@ import { DEFAULT_ECOLOGY_RULES, updateEcology, type EcologyRules } from './syste
 import { updateLifeCycle } from './systems/lifecycle.ts'
 import { updateObservation } from './systems/observation.ts'
 import { advanceTasks } from './systems/tasks.ts'
+import { placeRivals } from './tribes.ts'
 import { advanceTime } from './systems/time.ts'
 import type { Structure, TileIndex, WorldConfig, WorldState } from './types.ts'
 
-function createCampfire(id: number, tile: TileIndex): Structure {
+function createCampfire(id: number, tile: TileIndex, tribe: number = 0): Structure {
   return {
     id,
     kind: 'campfire',
@@ -33,6 +34,7 @@ function createCampfire(id: number, tile: TileIndex): Structure {
     woodRequired: 0,
     lastWorkTick: 0,
     residentIds: [],
+    tribe,
   }
 }
 
@@ -90,12 +92,14 @@ export function createWorld(overrides: Partial<WorldConfig> = {}): WorldState {
       rng: seedRng(`${config.seed}#population`),
       counters: { births: 0, deaths: 0, oldAgeDeaths: 0, partnerships: 0, comingOfAge: 0, archived: 0 },
     },
+    tribes: [],
   }
 
   state.structures.push(createCampfire(allocateId(state), campTile))
   state.citizens = createCitizens(state, campTile)
   assignFounderAges(state.citizens, config.seed, state.population.profile) // own derived stream
   for (const c of state.citizens) c.belief = founderBelief(c.personality) // O2: from temperament, no randomness
+  placeRivals(state, campTile, createCampfire) // V2 (schema v27): own RNG stream, after everything above
   recordSample(state) // tick 0
   recordEcoSample(state) // tick 0 is a dawn
   pushEvent(state, 'worldCreated', state.citizens.map((c) => c.id), {

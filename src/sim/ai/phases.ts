@@ -52,7 +52,7 @@ export function enterArrivalPhase(state: WorldState, c: Citizen): void {
       break
     case 'build':
       task.ticksLeft = 0
-      if (task.targetTile === getCampfire(state)?.tile && c.carrying?.kind !== 'wood') task.phase = 'fetch'
+      if (task.targetTile === getCampfire(state, c.tribe)?.tile && c.carrying?.kind !== 'wood') task.phase = 'fetch'
       else if (c.carrying?.kind === 'wood') task.phase = 'supply'
       else task.phase = 'construct'
       break

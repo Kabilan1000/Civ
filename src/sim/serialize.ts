@@ -7,6 +7,7 @@ import {
   DAYS_PER_YEAR,
   CLASSIC_PROFILE,
   MAX_OVERCROWD,
+  MAX_RIVALS,
   TICKS_PER_DAY,
   TICKS_PER_YEAR,
   ECO_HISTORY_MAX,
@@ -220,6 +221,14 @@ const migrations: Record<number, Migration> = {
   // v23 → v24 (real dilemmas): nobody has turned away from the spirit yet.
   // v25 → v26 (shaping magic): Grove now comes with 'grow16' and Wildwood with 'grow24'; a spirit that reached
   // them holds the new omens.
+  // v26 → v27 (V2 rival tribes): everyone and everything belongs to the player's tribe; no rivals.
+  26: (data) => ({
+    ...data,
+    config: { ...(data.config as Record<string, unknown>), rivals: 0 },
+    citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({ ...c, tribe: 0 })),
+    structures: (data.structures as Record<string, unknown>[]).map((x) => ({ ...x, tribe: 0 })),
+    tribes: [],
+  }),
   25: (data) => {
     const spirit = data.spirit as Record<string, unknown>
     const reached = new Set((spirit.goals as { id: string }[]).map((g) => g.id))
@@ -469,7 +478,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {
@@ -478,6 +487,30 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
   const width = int(config.width, 'config.width', 1)
   const height = int(config.height, 'config.height', 1)
   int(config.citizenCount, 'config.citizenCount', 1)
+  int(config.rivals, 'config.rivals', 0, MAX_RIVALS)
+
+  // Rival tribes (v27): ids 1… ascending, each with its own stores and knowledge of the land.
+  const tribeIds = new Set<number>([0])
+  arr(d.tribes, 'tribes').forEach((raw, i) => {
+    const p = `tribes[${i}]`
+    const t = obj(raw, p)
+    const tid = int(t.id, `${p}.id`, 1)
+    if (tid !== i + 1) fail(`${p}.id`, `${i + 1} (ascending from 1)`)
+    tribeIds.add(tid)
+    str(t.name, `${p}.name`)
+    const ts = obj(t.stockpile, `${p}.stockpile`)
+    num(ts.food, `${p}.stockpile.food`, 0)
+    num(ts.wood, `${p}.stockpile.wood`, 0)
+    const known = arr(t.discovered, `${p}.discovered`)
+    if (known.length !== width * height) fail(`${p}.discovered`, `${width * height} entries`)
+    known.forEach((v, j) => v !== 0 && v !== 1 && fail(`${p}.discovered[${j}]`, '0 or 1'))
+    nullable(t.metTick, `${p}.metTick`, (v, q) => int(v, q, 0, d.tick as number))
+  })
+  const tribeOf = (v: unknown, path: string) => {
+    const t = int(v, path, 0)
+    if (!tribeIds.has(t)) fail(path, 'a known tribe')
+    return t
+  }
 
   int(d.tick, 'tick', 0)
   const rng = arr(d.rng, 'rng')
@@ -648,6 +681,7 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     if (c.alive === false && c.sickUntil !== null) fail(`${p}.sickUntil`, 'null for the dead')
     int(c.immuneUntil, `${p}.immuneUntil`, 0)
     int(c.turnedAwayUntil, `${p}.turnedAwayUntil`, 0)
+    tribeOf(c.tribe, `${p}.tribe`)
     nullable(c.lastPrayerTick, `${p}.lastPrayerTick`, (v, lp) => int(v, lp, 0, d.tick as number))
     // Life log (v14)
     const life = arr(c.life, `${p}.life`)
@@ -695,6 +729,7 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     const residents = arr(s.residentIds, `${p}.residentIds`)
     residents.forEach((r, j) => id(r, `${p}.residentIds[${j}]`))
     if (residents.length > SHELTER_CAPACITY + MAX_OVERCROWD) fail(`${p}.residentIds`, `at most ${SHELTER_CAPACITY + MAX_OVERCROWD} residents`)
+    tribeOf(s.tribe, `${p}.tribe`)
   })
 
   const stock = obj(d.stockpile, 'stockpile')

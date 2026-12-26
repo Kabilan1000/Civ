@@ -26,7 +26,7 @@ export function planBuildStep(ctx: DecisionContext): { step: BuildStep; tile: Ti
   if (site.stage !== 'planned') return null
   if (carry?.kind === 'wood') return { step: 'supply', ...siteWorkTile }
   if (carry) return null // hands full of berries: deliver those first
-  if (woodStillNeeded(state, site) <= 0 || state.stockpile.wood <= 0) return null
+  if (woodStillNeeded(state, site) <= 0 || ctx.stock.wood <= 0) return null
   if (ctx.campTile === null || ctx.campSteps < 0) return null
   return { step: 'fetch', tile: ctx.campTile, steps: ctx.campSteps }
 }

@@ -20,7 +20,7 @@ export function carriedFood(ctx: DecisionContext): number {
 
 /** Is there food this citizen can eat (carried, or reachable stockpile)? */
 export function hasFoodAccess(ctx: DecisionContext): boolean {
-  return carriedFood(ctx) > 0 || (ctx.state.stockpile.food > 0 && ctx.campSteps >= 0)
+  return carriedFood(ctx) > 0 || (ctx.stock.food > 0 && ctx.campSteps >= 0)
 }
 
 export function scoreEat(ctx: DecisionContext): number {
@@ -29,7 +29,7 @@ export function scoreEat(ctx: DecisionContext): number {
   const hunger = Math.min(1, 1 - (ctx.citizen.needs.satiety - walk) / 100)
   let access = 0
   if (carriedFood(ctx) > 0) access = 1
-  else if (ctx.state.stockpile.food > 0 && ctx.campSteps >= 0) access = distanceFactor(ctx.campSteps)
+  else if (ctx.stock.food > 0 && ctx.campSteps >= 0) access = distanceFactor(ctx.campSteps)
   if (access === 0) return 0
   // Starving citizens eat regardless of distance.
   if (ctx.citizen.needs.satiety < CRITICAL_SATIETY) access = 1
@@ -45,6 +45,6 @@ export function startEat(ctx: DecisionContext): boolean {
     enterArrivalPhase(state, c)
     return true
   }
-  if (ctx.campTile === null || state.stockpile.food <= 0) return false
+  if (ctx.campTile === null || ctx.stock.food <= 0) return false
   return beginTask(state, c, 'eat', ctx.campTile)
 }

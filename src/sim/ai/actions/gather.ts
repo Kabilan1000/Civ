@@ -28,7 +28,7 @@ function scoreGather(ctx: DecisionContext, kind: ResourceKind): number {
   if (carry && (carry.kind !== kind || carry.amount >= CARRY_CAPACITY[kind])) return 0
   const fullness = carry ? carry.amount / CARRY_CAPACITY[kind] : 0
 
-  const stock = ctx.state.stockpile
+  const stock = ctx.stock
   // Demand falls to MIN_DEMAND once the village stockpile target is met, so
   // citizens stop hoarding and spend time elsewhere.
   let demand: number
@@ -41,7 +41,7 @@ function scoreGather(ctx: DecisionContext, kind: ResourceKind): number {
     demand = floor + (1 - floor) * Math.max(shortage, hunger)
   } else {
     // Housing raises the wood target so builders keep chopping until homes are built.
-    const target = WOOD_TARGET + housingWoodNeed(ctx.state, SHELTER_WOOD)
+    const target = WOOD_TARGET + housingWoodNeed(ctx.state, SHELTER_WOOD, ctx.citizen.tribe)
     demand = MIN_DEMAND + (1 - MIN_DEMAND) * (1 - Math.min(1, stock.wood / target))
   }
 

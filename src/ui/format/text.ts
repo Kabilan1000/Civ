@@ -161,6 +161,10 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [who(0), ' now resents ', who(1), '.']
     case 'discovered':
       return [who(0), ` explored ${String(d.tiles ?? '')} new tiles.`]
+    case 'tribeMet':
+      return e.citizenIds.length > 0
+        ? ['Your people have found another tribe: the ', String(d.name ?? ''), ' tribe. ', who(0), ' is one of them. They follow their own gods.']
+        : ['Your people have found the camp of another tribe: the ', String(d.name ?? ''), ' tribe. They follow their own gods.']
     case 'starving':
       return [who(0), ' is starving.']
     case 'died': {

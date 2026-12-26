@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { PLANT_MATURE_AT_DAYS, SCHEMA_VERSION, TICKS_PER_DAY } from '../constants.ts'
 import { oldAtDays, plantAgeDays } from '../ecology/flora.ts'
 import { deserialize, serialize } from '../serialize.ts'
-import type { ResourceNode, WorldState } from '../types.ts'
+import type { ResourceNode } from '../types.ts'
 import { step, stepN } from '../world.ts'
-import { withoutStories } from './withoutStories.ts'
+import { withoutStories, stripTribes } from './withoutStories.ts'
 import { conservationTotals, plantViolations } from './invariants.ts'
 
 // v7 → v8 (M10c) on REAL established Population V1 villages: 30 citizens at
@@ -62,7 +62,7 @@ for (const [label, file] of FIXTURES) {
     it('leaves citizens, families, buildings, ledger, events, history, archive and population untouched', () => {
       expect(withoutStories(w).citizens).toEqual(v7.citizens)
       for (const k of ['structures', 'stockpile', 'ledger', 'events', 'history', 'archive', 'ecology', 'rng', 'nextId', 'nextEventId'] as const) {
-        expect(w[k as keyof WorldState], k).toEqual(v7[k])
+        expect(stripTribes(JSON.parse(JSON.stringify(w)))[k], k).toEqual(v7[k]) // (v27: tribe 0 on every building)
       }
       // Population is untouched apart from the profile the v9 → v10 step adds: the classic rules it lived by.
       const { profile, ...population } = w.population

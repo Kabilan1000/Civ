@@ -23,7 +23,7 @@ import { createWorld, step } from './world.ts'
 const OPEN = Array.from({ length: 9 }, () => '.........')
 const shelter = (id: number, x: number, stage: Structure['stage']): Structure => ({
   id, kind: 'shelter', tile: toIndex(x, 8, 9), stage, buildProgress: 0, buildCost: 60,
-  woodDelivered: 0, woodRequired: 12, lastWorkTick: 0, residentIds: [],
+  woodDelivered: 0, woodRequired: 12, lastWorkTick: 0, residentIds: [], tribe: 0,
 })
 
 describe('dashboard selectors', () => {

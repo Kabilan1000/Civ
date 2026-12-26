@@ -73,7 +73,7 @@ export function updateIllness(state: WorldState, hardship = true): void {
   }
   // The first fever: a quiet start would leave the spirit nothing to answer (one draw, only if no one has prayed yet).
   if (state.tick === (FIRST_FEVER_DAY - 1) * TICKS_PER_DAY && state.spirit.counters.prayers === 0) {
-    const adults = people.filter((c) => c.parentIds === null && c.sickUntil === null && c.immuneUntil <= state.tick)
+    const adults = people.filter((c) => c.tribe === 0 && c.parentIds === null && c.sickUntil === null && c.immuneUntil <= state.tick) // the player's own (schema v27)
     if (adults.length > 0) fall(adults[nextInt(h.rng, 0, adults.length - 1)]!)
   }
   const odds = winter ? ILLNESS_WINTER_PERMILLE : ILLNESS_PERMILLE
