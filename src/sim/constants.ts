@@ -645,7 +645,7 @@ export const THANKS_FAITH = 2
 /** Schema v24: a person passed over in a dilemma turns from the spirit for this long (no omen reaches them). */
 export const TURNED_AWAY_DAYS = 1
 /** Schema v25: a couple who wished for a child wishes again no sooner than this. */
-export const WISH_COOLDOWN_DAYS = 6
+export const WISH_COOLDOWN_DAYS = 12
 /** Schema v24: no one prays for food while the stockpile holds this much per person (they will simply eat). */
 export const HUNGER_PRAYER_FULL_STORE_PER_PERSON = 2
 /** A tribe petition stays open at least this long, even if the need passes (so no one misses it). */

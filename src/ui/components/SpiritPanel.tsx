@@ -134,7 +134,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
             <strong>
               {dilemma
                 ? `${prophet.name} brings two prayers — you can answer only one`
-                : `${prophet.name} brings you ${nameOf(requests[0]!.citizenId)}'s prayer ${PRAYER_TEXT[requests[0]!.kind]}`}
+                : requestHeading(prophet, requests[0]!, nameOf)}
             </strong>
             <span className="muted small">fades in {timeLeft(requests[0]!.expiresTick - state.tick)}</span>
           </div>
@@ -227,4 +227,13 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
       )}
     </section>
   )
+}
+
+/** The relayed prayer's heading — the prophet's own prayer, and a couple's wish, read as such (a playtest: "Vale brings you Vale's prayer"). */
+function requestHeading(prophet: { id: number; name: string }, p: { citizenId: number; otherId?: number; kind: string }, nameOf: (id: number) => string): string {
+  const who = p.kind === 'child' && p.otherId !== undefined ? `${nameOf(p.citizenId)} and ${nameOf(p.otherId)}` : nameOf(p.citizenId)
+  const own = p.citizenId === prophet.id || p.otherId === prophet.id
+  if (p.kind === 'child') return own ? `${prophet.name}, your prophet, wishes for a child with ${nameOf(p.citizenId === prophet.id ? p.otherId! : p.citizenId)}` : `${prophet.name} brings you ${who}'s wish for a child`
+  if (p.citizenId === prophet.id) return `${prophet.name}, your prophet, prays ${PRAYER_TEXT[p.kind] ?? ''}`
+  return `${prophet.name} brings you ${who}'s prayer ${PRAYER_TEXT[p.kind] ?? ''}`
 }
