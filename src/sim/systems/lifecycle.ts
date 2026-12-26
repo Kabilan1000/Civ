@@ -141,6 +141,31 @@ function birthHome(state: WorldState, a: Citizen, b: Citizen): { parent: Citizen
 }
 
 /**
+ * Schema v25: the home a couple's child would be born into right now if the dice allowed — every condition of
+ * `births` but the daily chance (and with partners at odds always counting). Null if any fails. Draws nothing.
+ */
+export function readyForChild(state: WorldState, a: Citizen, b: Citizen): { parent: Citizen; homeId: number } | null {
+  const tick = state.tick
+  const p = state.population.profile
+  if (!a.alive || !b.alive || a.partnerId !== b.id) return null
+  const living = state.citizens.filter((c) => c.alive).length
+  if (living >= MAX_POPULATION) return null
+  if (!fertile(a, tick, p) || !fertile(b, tick, p) || !rested(a, tick, p) || !rested(b, tick, p)) return null
+  if (state.stockpile.food < BIRTH_FOOD_PER_CAPITA * living) return null
+  if (affinityOf(a, b.id) < PARTNER_AFFINITY || affinityOf(b, a.id) < PARTNER_AFFINITY) return null
+  if (p.birthBushesPerPersonPermille > 0 && bearingBushes(state) * 1000 < p.birthBushesPerPersonPermille * (living + 1)) return null
+  return birthHome(state, a, b)
+}
+
+/** Schema v25: a wished-for child is born now (a Blessing answering a couple's wish). False if they are no longer ready. */
+export function bearWished(state: WorldState, a: Citizen, b: Citizen): boolean {
+  const home = readyForChild(state, a, b)
+  if (!home) return false
+  bear(state, home.parent, home.parent === a ? b : a, home.homeId)
+  return true
+}
+
+/**
  * Berry bushes that bear fruit (young, mature or old) on discovered land.
  *
  * Deliberately a measure of PRODUCTIVE CAPACITY, not of food on the bush

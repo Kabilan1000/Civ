@@ -216,7 +216,9 @@ const migrations: Record<number, Migration> = {
   // v22 → v23 (round-5 playtest): no shape change. A new event kind (goalMissed), a harder illness and the
   // thanks offering are rules, not data; the bump marks that a v23 world may hold the new event.
   22: (data) => data,
+  // v24 → v25 (wishes): no shape change; a prayer may now be a couple's wish for a child ('child').
   // v23 → v24 (real dilemmas): nobody has turned away from the spirit yet.
+  24: (data) => data,
   23: (data) => ({ ...data, citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({ ...c, turnedAwayUntil: 0 })) }),
   // v21 → v22 (immunity; Rain with the first answer): nobody is immune yet; a spirit that has answered a
   // prayer holds Rain (the first answer now unlocks it).
@@ -447,7 +449,7 @@ const STRUCTURE_KINDS = ['campfire', 'shelter'] as const
 const STRUCTURE_STAGES = ['planned', 'underConstruction', 'complete'] as const
 const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge', 'illness'] as const
 const LIFE_KINDS = ['arrived', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died', 'prophet', 'blessed', 'answered', 'passedOver'] as const
-const PRAYER_KINDS = ['hunger', 'sickness', 'weariness', 'quarrel'] as const
+const PRAYER_KINDS = ['hunger', 'sickness', 'weariness', 'quarrel', 'child'] as const
 const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing'] as const
 const DOMAINS = ['harvest', 'healing', 'harmony'] as const
 const MEMORY_KINDS = [

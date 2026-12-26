@@ -45,7 +45,7 @@ describe('the guided start', () => {
       for (let i = 0; i < 30 * 10 && !s.spirit.prayers.some((p) => p.scope === 'tribe'); i++) stepN(s, TICKS_PER_DAY / 10)
       const p = s.spirit.prayers.find((x) => x.scope === 'tribe')
       expect(p, seed).toBeDefined()
-      const omen = { sickness: 'healing', hunger: 'plenty', quarrel: 'calm', weariness: 'dream' }[p!.kind]
+      const omen = { sickness: 'healing', hunger: 'plenty', quarrel: 'calm', weariness: 'dream', child: 'blessing' }[p!.kind]
       expect(s.spirit.unlocked, `${seed}: ${p!.kind}`).toContain(omen)
     }
   })

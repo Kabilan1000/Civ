@@ -117,6 +117,7 @@ export const PRAYER_TEXT: Record<string, string> = {
   sickness: 'to be healed',
   weariness: 'for rest',
   quarrel: 'for peace',
+  child: 'for a child',
 }
 export const OMEN_TEXT: Record<string, string> = {
   dream: 'a restful dream',
@@ -191,10 +192,12 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
         // The prophet's own need (a playtest: "Vale brings you Vale's prayer").
         const own = { citizenId: Number(d.prophet), name: nameOf(Number(d.prophet)) }
         if (d.kind === 'quarrel') return [own, ', your prophet, prays for peace with ', who(1), '.']
+        if (d.kind === 'child') return [own, ', your prophet, and ', who(1), ' wish for a child.']
         return [own, `, your prophet, prays ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
       }
       const relay = d.prophet === undefined ? [] : [{ citizenId: Number(d.prophet), name: nameOf(Number(d.prophet)) }, d.dilemma === 1 ? ', your prophet, brings you two prayers — you can answer only one. One is ' : ', your prophet, brings you ']
       if (d.kind === 'quarrel') return [...relay, who(0), relay.length ? "'s prayer for peace with " : ' prayed for peace with ', who(1), '.']
+      if (d.kind === 'child') return [...relay, who(0), ' and ', who(1), relay.length ? "'s wish for a child." : ' wish for a child.']
       return [...relay, who(0), relay.length ? `'s prayer ${PRAYER_TEXT[String(d.kind)] ?? ''}.` : ` prayed ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
     }
     case 'prayerAnswered':

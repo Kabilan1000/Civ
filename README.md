@@ -132,6 +132,10 @@ their prayers — and life on the island is not easy.
 - **No food prayers while the stores are full**: with two food a person in
   the stockpile, the hungry simply eat.
 - **Each new age is announced** with a card.
+- **Wishes.** In quiet times, once Blessing is yours, your prophet brings a
+  couple's wish for a child — a couple with a home, food enough and peace
+  between them. Bless either partner and the child is born now (and born
+  blessed); let it pass and nothing is lost.
 - **Partners at odds have no children** (while their feeling for each other
   is low): Calm mends the rift, or time does.
 - **Omens:** Dream (rest, for the weary only), Calm (mends a named quarrel), Healing (and ends an

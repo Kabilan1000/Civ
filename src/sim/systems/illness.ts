@@ -7,6 +7,7 @@
 
 import {
   HEALTH_RESILIENCE_FACTOR,
+  ILLNESS_EXTRA_FROM_DAY,
   ILLNESS_EXTRA_HEALTH_PER_DAY,
   CONTAGION_PERMILLE,
   ILLNESS_DAYS,
@@ -41,7 +42,7 @@ export function updateIllness(state: WorldState, hardship = true): void {
   // Schema v23 (a playtest: "illness never threatens anyone"): an illness wears a person down harder than the
   // old needs-side drain alone (kept as it was so older worlds replay exactly). Left unanswered, it can kill.
   for (const c of people) {
-    if (c.sickUntil === null) continue
+    if (c.sickUntil === null || state.tick < (ILLNESS_EXTRA_FROM_DAY - 1) * TICKS_PER_DAY) continue
     const toughness = 1 - HEALTH_RESILIENCE_FACTOR * c.personality.resilience
     c.needs.health = Math.max(0, c.needs.health - (ILLNESS_EXTRA_HEALTH_PER_DAY / TICKS_PER_DAY) * toughness)
   }

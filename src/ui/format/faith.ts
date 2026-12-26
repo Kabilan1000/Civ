@@ -56,6 +56,9 @@ export function answersFor(state: WorldState, p: Prayer): Answer[] {
     }
     case 'weariness':
       return [opt('dream', person, `${name} sleeps deeply and wakes rested (+30 energy).`)]
+    case 'child':
+      // A couple's wish (v25): blessing either partner brings the child now.
+      return [opt('blessing', person, `A child is born to ${name}${other ? ` and ${other}` : ''} now, and born blessed. ${name} is blessed too (more diligent and resilient).`)]
     case 'quarrel':
       // Calm the very pair the prayer names.
       return [
@@ -151,7 +154,7 @@ export function resultText(state: WorldState, act: SpiritAct): string {
           : 'Rain fell over the island: berries regrow twice as fast for a day.'
       break
     case 'blessing':
-      what = `${name(act.targetId)} is blessed: diligence ${e.diligenceFrom} → ${e.diligenceTo}, resilience ${e.resilienceFrom} → ${e.resilienceTo}. Their children will be born blessed.`
+      what = `${name(act.targetId)} is blessed: diligence ${e.diligenceFrom} → ${e.diligenceTo}, resilience ${e.resilienceFrom} → ${e.resilienceTo}. Their children will be born blessed.${e.child !== undefined ? ` A child is born: ${name(e.child)}.` : ''}`
       break
   }
   if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`
@@ -189,5 +192,10 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
       }
     case 'weariness':
       return { title: `${name(p.citizenId)} is exhausted`, stakes: 'Exhaustion slowly wears down health.' }
+    case 'child':
+      return {
+        title: `${name(p.citizenId)} and ${name(p.otherId)} wish for a child`,
+        stakes: 'They have a home, food enough and each other. Unanswered, a child may still come in time; answered, it comes now. Nothing is lost if you let it pass.',
+      }
   }
 }

@@ -36,6 +36,14 @@ describe('presentation text', () => {
     expect(segmentsToText(describeEvent(relayed, name))).toMatch(/^Vale, your prophet, brings you Abel's prayer/)
   })
 
+  it("a couple's wish for a child names both", () => {
+    const name = (id: number) => ({ 3: 'Vale', 4: 'Abel', 5: 'Kira' })[id] ?? '?'
+    const relayed: SimEvent = { id: 1, tick: 0, kind: 'prayed', citizenIds: [4, 5], data: { kind: 'child', scope: 'person', prophet: 3 } }
+    expect(segmentsToText(describeEvent(relayed, name))).toBe("Vale, your prophet, brings you Abel and Kira's wish for a child.")
+    const own: SimEvent = { id: 2, tick: 0, kind: 'prayed', citizenIds: [3, 4], data: { kind: 'child', scope: 'person', prophet: 3 } }
+    expect(segmentsToText(describeEvent(own, name))).toBe('Vale, your prophet, and Abel wish for a child.')
+  })
+
   it('a missed goal says how close it came', () => {
     const stores: SimEvent = { id: 1, tick: 0, kind: 'goalMissed', citizenIds: [], data: { goal: 'stores', have: 98, need: 184 } }
     expect(segmentsToText(describeEvent(stores, () => ''))).toBe('Winter came with 98 food stored, short of the 184 the goal asked. It will be judged again next winter.')

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DAYS_PER_YEAR,
   GOAL_STORES_PER_PERSON,
+  ILLNESS_EXTRA_FROM_DAY,
   ILLNESS_EXTRA_HEALTH_PER_DAY,
   PLENTY_MIN_GAIN,
   THANKS_FAITH,
@@ -45,11 +46,15 @@ describe('round 5: thanks, real illness, honest winters', () => {
   it('an illness wears a person down harder under the hardship rule, and not at all with the rule off', () => {
     const s = createWorld({ seed: 'harder-illness' })
     const c = s.citizens[0]!
-    c.sickUntil = s.tick + 5 * DAY
+    c.sickUntil = 20 * DAY
     c.needs.health = 80
     const off = structuredClone(s)
-    s.tick = 1
-    off.tick = 1
+    const early = structuredClone(s)
+    early.tick = 1
+    updateIllness(early, true)
+    expect(early.citizens[0]!.needs.health).toBe(80) // the first days: only the old drain (the first fever teaches, it doesn't kill)
+    s.tick = (ILLNESS_EXTRA_FROM_DAY - 1) * DAY + 1
+    off.tick = s.tick
     updateIllness(s, true)
     updateIllness(off, false)
     expect(off.citizens[0]!.needs.health).toBe(80)

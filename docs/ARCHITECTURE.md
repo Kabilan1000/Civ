@@ -175,7 +175,7 @@ sets `immuneUntil` 0 and gives Rain to a spirit that had answered a prayer.
 
 Schema v23 (after the round-5 playtest: "broke or idle, and hardship never
 threatens"), no shape change: under the hardship rule `updateIllness` takes
-`ILLNESS_EXTRA_HEALTH_PER_DAY` more health from the ill (the needs-side drain
+`ILLNESS_EXTRA_HEALTH_PER_DAY` more health from the ill (from day `ILLNESS_EXTRA_FROM_DAY`, so the first fever teaches rather than kills) (the needs-side drain
 is unchanged so `NO_FAITH` replays stay exact), so an ignored illness can
 kill. An answered (not misread) act adds `THANKS_FAITH`, at most the omen cost − 1 and never past the vessel. A tribe sickness petition re-names its worst-off person each update. The winter-stores
 petition and the forecast both count `knownFood` (stockpile plus berries on
@@ -193,6 +193,15 @@ are not raised while the stockpile holds `HUNGER_PRAYER_FULL_STORE_PER_PERSON`
 per person. `checkGoals` pushes `ageReached` when an age opens. Migration 23
 sets `turnedAwayUntil` 0; genuine v23 fixture with a one-year `NO_FAITH`
 continuation fingerprint.
+
+Schema v25 (wishes; playtests: "quiet stretches; faith at the limit buys
+nothing"), no shape change: a new prayer kind `child`. When the relay finds no
+hardship to bring and Blessing is unlocked, `raiseWish` brings the first couple
+(lowest id) that `lifecycle.readyForChild` accepts (every birth condition but
+the daily chance, partners at peace), not within `WISH_COOLDOWN_DAYS` of their
+last prayer. Blessing either partner answers it and `bearWished` bears the child
+at once (no RNG drawn). A wish is kept while the couple stays ready; it passes
+at expiry with no belief lost and is never part of a dilemma.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

@@ -35,14 +35,18 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
 const CARD_MS = 12000
 
 /** Teaching cards (a first-time tip, a new omen) are sticky: they stay twice as long and are pushed out last. */
-const sticky = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => c.tip !== undefined || c.unlock !== undefined || c.moment?.kind === 'goalReached'
+const milestone = (c: { moment?: Moment }) => c.moment?.kind === 'goalReached' || c.moment?.kind === 'ageReached'
+const sticky = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => c.tip !== undefined || c.unlock !== undefined || milestone(c)
 const lifetime = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => (sticky(c) ? 2 * CARD_MS : CARD_MS)
 
 /** At most MAX_CARDS, newest kept — dropping the oldest ordinary cards before any sticky one. */
 function keepCards<T extends { tip?: string; unlock?: OmenKind; moment?: Moment }>(all: T[]): T[] {
   const out = [...all]
+  // Ordinary cards go first, then tips; a reached goal or a new age last (QA: a burst of first-time tips in the
+  // early days could push the first goal's card out before it was seen).
   while (out.length > MAX_CARDS) {
-    const i = out.findIndex((c) => !sticky(c))
+    let i = out.findIndex((c) => !sticky(c))
+    if (i === -1) i = out.findIndex((c) => !milestone(c))
     out.splice(i === -1 ? 0 : i, 1)
   }
   return out

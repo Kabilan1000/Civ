@@ -33,6 +33,7 @@ import {
   HARMONY_QUARREL_BELIEF,
   THANKS_FAITH,
   TURNED_AWAY_DAYS,
+  WISH_COOLDOWN_DAYS,
   HUNGER_PRAYER_FULL_STORE_PER_PERSON,
   HEAL_ANSWERS_TRIBE_MAX_SICK,
   RAIN_WINTER_COST_STEP,
@@ -92,6 +93,7 @@ import { lifeStage } from '../citizens/life.ts'
 import { pushEvent } from '../events.ts'
 import { manhattan } from '../grid.ts'
 import { nextInt } from '../rng.ts'
+import { bearWished, readyForChild } from './lifecycle.ts'
 import { announceMissedGoals, checkGoals, currentAge, GOALS } from './goals.ts'
 import type { Citizen, Domain, OmenKind, Personality, Prayer, PrayerKind, RngState, SpiritAct, SpiritState, WorldState } from '../types.ts'
 
@@ -182,6 +184,28 @@ function dawn(state: WorldState): void {
   checkGoals(state)
   const ageAfter = currentAge(state)
   announceMissedGoals(state, ageAfter < ageBefore ? ageAfter : ageBefore)
+}
+
+/** Quiet times (v25, playtests: "long stretches with nothing to do; faith at the limit buys nothing"): with no
+ *  hardship to bring, the prophet may bring a couple's wish for a child — only once Blessing can grant it, only
+ *  for a couple ready for one (lowest id first), and not again soon. */
+function raiseWish(state: WorldState, prophet: Citizen, expires: number): void {
+  const s = state.spirit
+  if (!s.unlocked.includes('blessing')) return
+  const cooldown = WISH_COOLDOWN_DAYS * TICKS_PER_DAY
+  for (const a of living(state)) {
+    const b = a.partnerId === null ? undefined : byId(state, a.partnerId)
+    if (!b || b.id < a.id) continue
+    if ([a, b].some((x) => x.lastPrayerTick !== null && state.tick - x.lastPrayerTick < cooldown)) continue
+    if (!readyForChild(state, a, b)) continue
+    s.prayers.push({ id: s.nextPrayerId++, scope: 'person', citizenId: a.id, otherId: b.id, kind: 'child', tick: state.tick, expiresTick: expires })
+    a.lastPrayerTick = state.tick
+    b.lastPrayerTick = state.tick
+    s.counters.prayers++
+    pushEvent(state, 'prayed', [a.id, b.id], { kind: 'child', scope: 'person', prophet: prophet.id })
+    s.lastRelayTick = state.tick
+    return
+  }
 }
 
 /** Enough in the stockpile that the hungry will simply eat: no one prays for food (v24, a playtest: "noise"). */
@@ -291,6 +315,12 @@ function prayers(state: WorldState): void {
       continue
     }
     const c = byId(state, p.citizenId)
+    if (p.kind === 'child') {
+      // A wish: kept while the couple could still have a child; one not granted simply passes (no belief lost).
+      const o = p.otherId === undefined ? undefined : byId(state, p.otherId)
+      if (c && o && state.tick < p.expiresTick && readyForChild(state, c, o)) keep.push(p)
+      continue
+    }
     const own = c ? prayerNeed(state, c) : null
     if (!c?.alive || !own || own.kind !== p.kind) continue
     if (state.tick >= p.expiresTick) {
@@ -329,7 +359,10 @@ function prayers(state: WorldState): void {
     if (!own || own.kind === tribeKind) continue
     wants.push({ c, ...own })
   }
-  if (wants.length === 0) return
+  if (wants.length === 0) {
+    raiseWish(state, prophet, expires)
+    return
+  }
   wants.sort((a, b) => a.urgency - b.urgency || a.c.id - b.c.id)
   // The most urgent — and, if someone else needs the spirit too (not their own quarrel partner), a dilemma:
   // the prophet brings both, and can carry only one sign back.
@@ -413,7 +446,7 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
   if (omen === 'dream' || omen === 'calm' || omen === 'healing' || omen === 'blessing') {
     if (!c?.alive) return 'choose a living person'
     if (c.turnedAwayUntil > state.tick) return 'they turned from the spirit today: you chose another'
-    if (omen === 'blessing' && c.blessed) return 'they are already blessed'
+    if (omen === 'blessing' && c.blessed && !s.prayers.some((w) => w.kind === 'child' && (w.citizenId === c.id || w.otherId === c.id))) return 'they are already blessed'
     if (omen === 'calm' && !quarrelPartner(state, c, target.otherId)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
     if (omen === 'healing' && c.sickUntil === null && c.needs.health >= HEALING_WELL_HEALTH) return 'they are well' // (a playtest: "100 → 100")
   }
@@ -542,7 +575,12 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       c!.blessed = true
       act.effect.diligenceTo = p.diligence
       act.effect.resilienceTo = p.resilience
-      answers = () => false
+      // A couple's wish for a child (v25): blessing either partner brings the child now.
+      const wish = s.prayers.find((w) => w.kind === 'child' && (w.citizenId === c!.id || w.otherId === c!.id))
+      const partner = wish ? byId(state, wish.citizenId === c!.id ? wish.otherId! : wish.citizenId) : undefined
+      const born = wish && partner ? bearWished(state, c!, partner) : false
+      if (born) act.effect.child = state.citizens[state.citizens.length - 1]!.id
+      answers = (w) => born && w === wish
       break
     }
     case 'rain':

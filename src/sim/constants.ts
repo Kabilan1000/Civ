@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 24
+export const SCHEMA_VERSION = 25
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -638,10 +638,14 @@ export const HEALING_WELL_HEALTH = 90
 export const ILLNESS_HEALTH_PER_DAY = 15
 /** Schema v23: more health an illness takes a day under the hardship rule (before resilience). */
 export const ILLNESS_EXTRA_HEALTH_PER_DAY = 8
+/** …but not before this day: the first fever (FIRST_FEVER_DAY) is a lesson, not a death sentence (v25: it killed a founder on day 9). */
+export const ILLNESS_EXTRA_FROM_DAY = 14
 /** Schema v23: faith the tribe offers back when a prayer is answered (once per act, not when misread). */
 export const THANKS_FAITH = 2
 /** Schema v24: a person passed over in a dilemma turns from the spirit for this long (no omen reaches them). */
 export const TURNED_AWAY_DAYS = 1
+/** Schema v25: a couple who wished for a child wishes again no sooner than this. */
+export const WISH_COOLDOWN_DAYS = 6
 /** Schema v24: no one prays for food while the stockpile holds this much per person (they will simply eat). */
 export const HUNGER_PRAYER_FULL_STORE_PER_PERSON = 2
 /** A tribe petition stays open at least this long, even if the need passes (so no one misses it). */
