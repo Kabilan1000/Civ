@@ -225,7 +225,7 @@ function Overview({ state, detail: d, onSelect }: { state: WorldState; detail: C
           {winters(d.age)} <span className="muted small">({STAGE_LABEL[d.stage].toLowerCase()}{d.stage === 'child' ? `; likely to work as a ${ROLE_LABEL[d.role].toLowerCase()} from ${d.adultAge}` : ''})</span>
         </dd>
         <dt>Born</dt>
-        <dd>{d.founder ? <span className="muted">a founder of the village</span> : <span title={formatCalendarTick(d.bornTick)}>{formatTick(d.bornTick)}</span>}</dd>
+        <dd>{d.founder ? <span className="muted">{d.tribeName ? `a founder of the ${d.tribeName} tribe` : 'a founder of the village'}</span> : <span title={formatCalendarTick(d.bornTick)}>{formatTick(d.bornTick)}</span>}</dd>
         <dt>Parents</dt>
         <dd>{d.parents.length ? joinPeople(d.parents, onSelect) : <span className="muted">—</span>}</dd>
         <dt>Partner</dt>

@@ -1,10 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { getPersonName, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
+import { omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
 import { answerFor, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
 import { newMoments, pausesFor, slowsDown, type Moment } from '../format/moments.ts'
+import { personLabel } from '../format/person.ts'
 import { describeEvent } from '../format/text.ts'
 
 // Moment cards (overhaul O1): births, deaths, new couples and comings of age
@@ -201,7 +202,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
   }
 
   const state = controller.state
-  const nameOf = (id: number) => getPersonName(state, id)
+  const nameOf = (id: number) => personLabel(state, id)
   return (
     <div className="moments" aria-live="polite" aria-label="Moments">
       {cards.filter((c) => liveInGame(c, state.tick)).map((c) =>
@@ -210,6 +211,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
             <div className="moment-head">
               <strong>A new omen: {OMEN_INFO[c.unlock].name}</strong>
               <span className="muted small num">{OMENS[c.unlock].cost} faith</span>
+              <button type="button" className="icon-button moment-close" aria-label="Close" onClick={() => setCards((old) => old.filter((x) => x !== c))}>×</button>
             </div>
             <p>{OMEN_INFO[c.unlock].does} Your people's growing belief has given you this power.</p>
           </div>
@@ -219,6 +221,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
               <div className="moment-head">
                 <strong>{c.moment.title}</strong>
                 <span className="muted small">{formatDate(c.moment.event.tick)}</span>
+                <button type="button" className="icon-button moment-close" aria-label="Close" onClick={() => setCards((old) => old.filter((x) => x !== c))}>×</button>
               </div>
               <p>{describeEvent(c.moment.event, nameOf).map((s) => (typeof s === 'string' ? s : s.name)).join('')}</p>
               {c.tip && <p className="moment-tip">{c.tip}</p>}

@@ -172,7 +172,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
             <div className="domain-confirm">
               <button
                 type="button"
-                className="primary"
+                className="btn primary-btn"
                 onClick={() => {
                   if (controller.chooseDomain(pickedDomain)) notify('ok', `You are the spirit of ${DOMAINS[pickedDomain].name}. ${DOMAINS[pickedDomain].blurb}`)
                   setPickedDomain(null)

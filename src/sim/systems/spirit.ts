@@ -23,6 +23,7 @@ import { seasonAt, seasonStartTickAt } from '../calendar.ts'
 import { affinityOf } from '../citizens/relationships.ts'
 import {
   ANSWERED_BELIEF,
+  ILLNESS_EXTRA_FROM_DAY,
   FEAR_DAYS,
   FIRST_FEVER_DAY,
   WITNESS_BELIEF,
@@ -243,6 +244,13 @@ function ailing(c: Citizen): boolean {
   return c.sickUntil !== null || c.needs.health < PRAY_HEALTH_BELOW
 }
 
+/** Ailing enough to pray about (a playtest: prayers for people at 95-100 health, "nothing at stake"): once illness
+ *  wears people down (from ILLNESS_EXTRA_FROM_DAY), only when health has fallen below HEALING_WELL_HEALTH. The first
+ *  weeks keep every illness a prayer, for the guided start's lessons. */
+function praysForHealth(state: WorldState, c: Citizen): boolean {
+  return ailing(c) && (c.needs.health < HEALING_WELL_HEALTH || state.tick < (ILLNESS_EXTRA_FROM_DAY - 1) * TICKS_PER_DAY)
+}
+
 /** A quarrel worth praying over: a real grudge, or partners at odds (it keeps them from having children). Two
  *  design reviews found quarrels between friends and housemates crowding out every other prayer. */
 function grudge(c: Citizen, other: Citizen): boolean {
@@ -253,7 +261,7 @@ function grudge(c: Citizen, other: Citizen): boolean {
 /** The need a person would pray about now, with its urgency (lower = more urgent), or null. */
 export function prayerNeed(state: WorldState, c: Citizen): { kind: PrayerKind; urgency: number; otherId?: number } | null {
   if (!c.alive) return null
-  if (ailing(c)) return { kind: 'sickness', urgency: c.needs.health }
+  if (praysForHealth(state, c)) return { kind: 'sickness', urgency: c.needs.health }
   if (c.needs.satiety < PRAY_SATIETY_BELOW && !storesFull(state)) return { kind: 'hunger', urgency: 100 + c.needs.satiety }
   if (c.needs.energy < PRAY_ENERGY_BELOW) return { kind: 'weariness', urgency: 200 + c.needs.energy }
   const fight = c.memories.findLast((m) => m.kind === 'argument' && state.tick - m.tick <= TICKS_PER_DAY)
@@ -269,7 +277,7 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
   const people = living(state)
   if (people.length === 0) return null
   const lowest = (xs: Citizen[], key: (c: Citizen) => number) => xs.reduce((a, b) => (key(b) < key(a) ? b : a)) // ties: lower id (first)
-  const sick = people.filter(ailing)
+  const sick = people.filter((c) => praysForHealth(state, c))
   if (sick.length > 0) {
     // Name someone an omen can reach (one passed over in a dilemma has turned away for the day).
     const reachable = sick.filter((c) => c.turnedAwayUntil <= state.tick)
@@ -299,7 +307,8 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
   if (pairs.length >= PETITION_QUARRELS) return { kind: 'quarrel', citizenId: pairs[0]![0], otherId: pairs[0]![1], count: pairs.length }
   // Strangers (V2): just after meeting another tribe the band is afraid. Names the most devout; count = the tribe's id.
   const met = strangersMet(state)
-  if (met !== null) return { kind: 'fear', citizenId: people.reduce((a, b) => (b.belief > a.belief ? b : a)).id, count: met }
+  const fearing = met !== null && (!state.tribes.find((t) => t.id === met)!.feared || state.spirit.prayers.some((p) => p.kind === 'fear' && p.count === met))
+  if (met !== null && fearing) return { kind: 'fear', citizenId: people.reduce((a, b) => (b.belief > a.belief ? b : a)).id, count: met }
   return null
 }
 
@@ -373,6 +382,7 @@ function prayers(state: WorldState): void {
   const sameRests = last !== null && last.kind === need?.kind && state.tick - last.tick < PETITION_SAME_KIND_REST_DAYS * TICKS_PER_DAY
   if (!petitionOpen && need && (rested || need.kind !== 'quarrel') && !sameRests) {
     const p: Prayer = { id: s.nextPrayerId++, scope: 'tribe', citizenId: need.citizenId, kind: need.kind, count: need.count, tick: state.tick, expiresTick: expires }
+    if (need.kind === 'fear') state.tribes.find((t) => t.id === need.count)!.feared = true // one petition per meeting (a playtest: daily)
     if (need.otherId !== undefined) p.otherId = need.otherId
     s.prayers.push(p)
     s.lastPetitionTick = state.tick
@@ -581,7 +591,8 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       break
     }
     case 'calm': {
-      const other = quarrelPartner(state, c!, target.otherId)
+      // Answering the fear of strangers (no pair named) steadies the band; it doesn't mend some quarrel instead.
+      const other = fearOpen(state) && target.otherId === undefined ? undefined : quarrelPartner(state, c!, target.otherId)
       if (!other) {
         // No quarrel: Calm eases the tribe's fear of strangers (omenBlocked allows this only while it is open).
         act.effect = { courage: 1 }

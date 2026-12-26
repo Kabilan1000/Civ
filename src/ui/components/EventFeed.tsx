@@ -1,8 +1,9 @@
 import { memo, useMemo, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { EVENT_CATEGORIES, MAX_EVENTS, getEvents, getPersonName, isListedCitizen, type EventCategory } from '../../sim/index.ts'
+import { EVENT_CATEGORIES, MAX_EVENTS, getEvents, isListedCitizen, type EventCategory } from '../../sim/index.ts'
 import { formatCalendarTick, withSeasonSeparators } from '../format/calendar.ts'
 import { CATEGORY_LABELS, describeEvent, formatTick } from '../format/text.ts'
+import { personLabel } from '../format/person.ts'
 import { CitizenLink } from './CitizenLink.tsx'
 
 const ORDER: EventCategory[] = ['faith', 'social', 'family', 'construction', 'exploration', 'survival', 'time']
@@ -23,7 +24,7 @@ export const EventFeed = memo(function EventFeed({ controller, lastEventId, worl
   const events = useMemo(() => getEvents(state, active).filter((e) => e.id <= lastEventId), [state, active, lastEventId])
   // Season separators are derived from the listed events' ticks; they are not stored events.
   const items = useMemo(() => withSeasonSeparators(events), [events])
-  const nameOf = (id: number) => getPersonName(state, id)
+  const nameOf = (id: number) => personLabel(state, id)
   const toggle = (c: EventCategory) => setActive((a) => (a.includes(c) ? a.filter((x) => x !== c) : [...a, c]))
 
   return (

@@ -566,3 +566,5 @@ kbd {
 .domain[aria-pressed='true'] { outline: 2px solid var(--accent, #7bd88f); }
 .domain-confirm { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
 .tribe-border { color: var(--cat-faith); }
+.moment-close { margin-left: auto; padding: 0 6px; min-height: 0; line-height: 1; }
+.tribe-relations { display: block; }

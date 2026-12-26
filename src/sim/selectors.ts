@@ -68,9 +68,33 @@ export interface RivalTribeSummary {
   /** Tiles of their land (V2 stage 2), and whether it meets the player's (side by side, or across a border line). */
   land: number
   meetsYours: boolean
+  /** Friendships between your people and theirs (either way, counted once per pair), and the last visit either way. */
+  friends: number
+  lastVisitTick: number | null
 }
 
 /** Rival tribes (schema v27), ascending id. */
+function relations(state: WorldState, tribe: number): { friends: number; lastVisitTick: number | null } {
+  const tribeOf = new Map(state.citizens.map((c) => [c.id, c.tribe]))
+  const fire = state.structures.find((s) => s.kind === 'campfire' && s.tribe === tribe)?.tile
+  const home = state.structures.find((s) => s.kind === 'campfire' && s.tribe === 0)?.tile
+  const pairs = new Set<string>()
+  let lastVisitTick: number | null = null
+  for (const c of state.citizens) {
+    if (!c.alive || (c.tribe !== 0 && c.tribe !== tribe)) continue
+    for (const [id, r] of Object.entries(c.relationships)) {
+      const o = tribeOf.get(Number(id))
+      if (o === undefined || o === c.tribe || (o !== 0 && o !== tribe) || r.affinity < FRIENDSHIP_AFFINITY) continue
+      pairs.add(c.id < Number(id) ? `${c.id}:${id}` : `${id}:${c.id}`)
+    }
+    for (const m of c.memories) {
+      if (m.kind !== 'visited' || (m.tile !== (c.tribe === 0 ? fire : home))) continue
+      if (lastVisitTick === null || m.tick > lastVisitTick) lastVisitTick = m.tick
+    }
+  }
+  return { friends: pairs.size, lastVisitTick }
+}
+
 export function getRivalTribes(state: WorldState): RivalTribeSummary[] {
   const land = territory(state)
   const w = state.map.width
@@ -91,6 +115,7 @@ export function getRivalTribes(state: WorldState): RivalTribeSummary[] {
     campTile: state.structures.find((s) => s.kind === 'campfire' && s.tribe === t.id)?.tile ?? null,
     land: land.reduce((n, o) => n + (o === t.id ? 1 : 0), 0),
     meetsYours: meets(t.id),
+    ...relations(state, t.id),
   }))
 }
 

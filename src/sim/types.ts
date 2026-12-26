@@ -632,6 +632,8 @@ export interface Tribe {
   discovered: (0 | 1)[]
   /** Tick the player's people first saw this tribe, or null. */
   metTick: number | null
+  /** Set once your tribe has prayed about fearing them (one petition per meeting; absent in earlier v27 saves). */
+  feared?: true
 }
 
 export interface WorldState {

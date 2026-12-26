@@ -256,11 +256,17 @@ export class WorldRenderer implements FrameRenderer {
     }
   }
 
+  private fitScale(): number {
+    return fitWorld(this.viewW, this.viewH, this.worldW, this.worldH).scale
+  }
+
   /** Centre the view on a tile at the starting zoom (e.g. a rival's camp); stops following. */
   showTile(tile: number): void {
     if (!this.mapRef) return
     const zoom = Math.max(this.cam.zoom, zoomForTiles(this.viewW, this.viewH, this.worldW, this.worldH, this.viewW < 720 ? 18 : 30, TILE_SIZE))
-    const cx = ((tile % this.mapRef.width) + 0.5) * TILE_SIZE
+    // Left of centre on wide screens: moment cards stack on the right of the map (a playtest: the camp landed under them).
+    const shift = this.viewW >= 720 ? (this.viewW * 0.15) / (zoom * this.fitScale()) : 0
+    const cx = ((tile % this.mapRef.width) + 0.5) * TILE_SIZE + shift
     const cy = (Math.floor(tile / this.mapRef.width) + 0.5) * TILE_SIZE
     this.free = clampCamera(this.viewW, this.viewH, this.worldW, this.worldH, { zoom, cx, cy }, this.maxZoom)
     if (this.followId !== null) {
@@ -629,10 +635,10 @@ export class WorldRenderer implements FrameRenderer {
       if (owner === -1 || discovered[i] !== 1) continue
       const x = (i % width) * TILE_SIZE
       const y = Math.floor(i / width) * TILE_SIZE
-      if (owner !== 0) g.rect(x, y, TILE_SIZE, TILE_SIZE).fill({ color: tribeColor(owner), alpha: 0.14 }) // their land, faintly
+      if (owner !== 0) g.rect(x, y, TILE_SIZE, TILE_SIZE).fill({ color: tribeColor(owner), alpha: 0.2 }) // their land, faintly (readable at World zoom and at night)
       const edge = (n: number, ok: boolean) => !ok || land[n] !== owner
-      const c = { color: colorOf(owner), alpha: 0.85 }
-      const w = 2
+      const c = { color: colorOf(owner), alpha: 1 }
+      const w = 3
       if (edge(i - width, i >= width)) g.rect(x, y, TILE_SIZE, w).fill(c)
       if (edge(i + width, i + width < width * height)) g.rect(x, y + TILE_SIZE - w, TILE_SIZE, w).fill(c)
       if (edge(i - 1, i % width !== 0)) g.rect(x, y, w, TILE_SIZE).fill(c)

@@ -37,6 +37,10 @@ export function TribesPanel({ controller, snapshot, onShowTile }: Props) {
                   · {t.living === 0 ? 'none left' : `${t.living} ${t.living === 1 ? 'person' : 'people'}`} · found {formatDate(t.metTick!)}
                   {t.meetsYours && <span className="tribe-border"> · their land meets yours</span>}
                 </span>
+                <span className="tribe-relations muted small">
+                  {t.friends === 0 ? 'No friends among your people yet' : `${t.friends} ${t.friends === 1 ? 'friendship' : 'friendships'} with your people`}
+                  {t.lastVisitTick !== null && ` · last visit ${formatDate(t.lastVisitTick)}`}
+                </span>
               </span>
               {t.campTile !== null && (
                 <button type="button" className="chip" onClick={() => onShowTile(t.campTile!)} title="Show their camp on the map">

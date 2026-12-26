@@ -239,3 +239,26 @@ describe('rival tribes: meetings at the edges (stage 2b)', () => {
     expect(e.data).toMatchObject({ from: 1, to: 0 })
   })
 })
+
+describe('rival tribes: fear of strangers, playtest 9', () => {
+  it('comes once per meeting, even when answered at once; Calm answers it rather than mending a quarrel', async () => {
+    const { castOmen } = await import('../systems/spirit.ts')
+    const s = big('fear-once')
+    s.spirit.faith = 40
+    let asked = 0
+    for (let i = 0; i < 40 * 10; i++) {
+      stepN(s, DAY / 10)
+      for (const c of s.citizens) if (c.tribe === 0) { c.sickUntil = null; c.needs.health = 100 }
+      const p = s.spirit.prayers.find((x) => x.kind === 'fear')
+      if (!p) continue
+      asked++
+      s.spirit.faith = 40
+      const r = castOmen(s, 'calm', { citizenId: p.citizenId })
+      expect(r.ok).toBe(true)
+      expect(r.ok && r.act.effect).toMatchObject({ courage: 1 })
+    }
+    const met = s.tribes.filter((t) => t.metTick !== null && t.metTick < 36 * DAY).length
+    expect(asked).toBeGreaterThan(0)
+    expect(asked).toBeLessThanOrEqual(met)
+  })
+})

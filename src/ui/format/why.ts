@@ -47,7 +47,7 @@ export function whyNow(state: WorldState, c: Citizen): string {
     case 'visit': {
       const fire = t.targetId === null ? undefined : state.structures.find((s) => s.id === t.targetId)
       const host = fire === undefined ? undefined : fire.tribe === 0 ? 'your people' : `the ${state.tribes.find((x) => x.id === fire.tribe)?.name ?? 'other'} tribe`
-      return `Visiting ${host ?? 'another tribe'}: curious about strangers, and glad of new company.`
+      return `Visiting ${host ?? 'another tribe'}${c.personality.curiosity >= 0.5 ? ': curious about strangers, and glad of new company.' : ': glad of new company.'}`
     }
     case 'idle':
       return 'Waiting.'

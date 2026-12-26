@@ -102,7 +102,7 @@ export function createWorld(overrides: Partial<WorldConfig> = {}): WorldState {
   placeRivals(state, campTile, createCampfire) // V2 (schema v27): own RNG stream, after everything above
   recordSample(state) // tick 0
   recordEcoSample(state) // tick 0 is a dawn
-  pushEvent(state, 'worldCreated', state.citizens.map((c) => c.id), {
+  pushEvent(state, 'worldCreated', state.citizens.filter((c) => c.tribe === 0).map((c) => c.id), { // your founders (rivals: V2)
     seed: config.seed,
     mapAttempt: attempt,
     mapRepairs: repairs,
