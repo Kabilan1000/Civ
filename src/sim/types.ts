@@ -220,7 +220,7 @@ export interface Prayer {
 }
 
 /** The spirit's acts (O2). Each is a recorded player input. */
-export type OmenKind = 'dream' | 'calm' | 'healing' | 'plenty' | 'rain' | 'blessing'
+export type OmenKind = 'dream' | 'calm' | 'healing' | 'plenty' | 'rain' | 'blessing' | 'grove' | 'wildwood' // grove, wildwood: shaping magic (V2)
 
 /** The spirit's nature (schema v17), chosen once: omens of its nature cost half. */
 export type Domain = 'harvest' | 'healing' | 'harmony'

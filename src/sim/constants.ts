@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 25
+export const SCHEMA_VERSION = 26
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -558,7 +558,16 @@ export const OMENS = {
   plenty: { cost: 5, unlock: 25 },
   rain: { cost: 6, unlock: 50 },
   blessing: { cost: 8, unlock: Infinity },
+  // Shaping magic (V2): new life on the land, unlocked by goals.
+  grove: { cost: 10, unlock: Infinity },
+  wildwood: { cost: 8, unlock: Infinity },
 } as const
+/** Grove: up to this many berry seedlings within this radius (they bear once young, in a few days). */
+export const GROVE_SEEDLINGS = 6
+export const GROVE_RADIUS = 3
+/** Wildwood: up to this many tree seedlings within this radius (timber once grown). */
+export const WILDWOOD_SEEDLINGS = 6
+export const WILDWOOD_RADIUS = 3
 export const DREAM_ENERGY = 30
 export const DREAM_SOCIAL = 20
 export const DREAM_BELIEF = 5
@@ -592,7 +601,7 @@ export const RELAY_COOLDOWN_DAYS = 1
 /** Omens of the spirit's nature cost this share (‰) of their price, rounded up. */
 export const DOMAIN_COST_PERMILLE = 500
 export const DOMAIN_OMENS = {
-  harvest: ['plenty', 'rain'],
+  harvest: ['plenty', 'rain', 'grove', 'wildwood'],
   healing: ['healing'],
   harmony: ['calm', 'blessing', 'dream'],
 } as const

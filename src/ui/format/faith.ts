@@ -22,9 +22,11 @@ export const OMEN_INFO: Record<OmenKind, { name: string; does: string; target: '
   plenty: { name: 'Plenty', does: 'Every fruiting bush near a person (3 tiles) bears fully at once.', target: 'place' },
   rain: { name: 'Rain', does: 'Berries everywhere regrow twice as fast for a day; in winter it wakes the sleeping bushes for two days (each Rain that winter costs more).', target: 'island' },
   blessing: { name: 'Blessing', does: 'Blesses one person for life: more diligent and more resilient. Their children are born blessed.', target: 'person' },
+  grove: { name: 'Grove', does: 'Shaping magic: up to 6 berry bushes sprout on open ground near a person or place. They bear in a few days and stay for years — more land to feed more people.', target: 'place' },
+  wildwood: { name: 'Wildwood', does: 'Shaping magic: up to 6 trees take root on open ground near a person or place. Timber for homes once they grow (about 20 days).', target: 'place' },
 }
 
-export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
+export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'grove', 'wildwood']
 
 export type Answer = { omen: OmenKind; target: OmenTarget; blocked: string | null; /** What it will do here, in plain words. */ will: string }
 
@@ -152,6 +154,12 @@ export function resultText(state: WorldState, act: SpiritAct): string {
         seasonAt(act.tick) === 'winter'
           ? 'Rain fell over the island: the sleeping bushes wake and bear for two days.'
           : 'Rain fell over the island: berries regrow twice as fast for a day.'
+      break
+    case 'grove':
+      what = `${e.seedlings} berry ${e.seedlings === 1 ? 'bush sprouts' : 'bushes sprout'} on open ground. In a few days ${e.seedlings === 1 ? 'it bears' : 'they bear'}, and the land can feed more.`
+      break
+    case 'wildwood':
+      what = `${e.seedlings} ${e.seedlings === 1 ? 'tree takes' : 'trees take'} root. In about 20 days there will be timber to build with.`
       break
     case 'blessing':
       what = e.diligenceFrom === e.diligenceTo && e.resilienceFrom === e.resilienceTo && e.child !== undefined

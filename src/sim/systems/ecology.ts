@@ -239,3 +239,44 @@ export function updateEcology(state: WorldState, rules: Readonly<EcologyRules> =
   if (food + wood > 0) changed = true
   if (changed) state.map.version++
 }
+
+/**
+ * Shaping magic (V2, the Grove and Wildwood omens): open ground for new `kind` seedlings within `radius`
+ * (Manhattan) of `center`, nearest first (then lower tile index) — the same rules as germination (known
+ * land, empty, outside the settlement clearing, suitable habitat, not crowded), checked as each is planted.
+ * With `plant` false nothing changes (a dry run for the UI). No randomness is drawn.
+ */
+export function sowSeedlings(state: WorldState, kind: ResourceKind, center: TileIndex, radius: number, max: number, plant = true): TileIndex[] {
+  const { map } = state
+  const cx = center % map.width
+  const cy = Math.floor(center / map.width)
+  const clearing = clearingMask(state)
+  const near: { tile: TileIndex; d: number }[] = []
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const d = Math.abs(dx) + Math.abs(dy)
+      const x = cx + dx
+      const y = cy + dy
+      if (d > radius || x < 0 || y < 0 || x >= map.width || y >= map.height) continue
+      near.push({ tile: y * map.width + x, d })
+    }
+  }
+  near.sort((a, b) => a.d - b.d || a.tile - b.tile)
+  const span = PLANT_LIFESPAN_DAYS[kind]
+  const planted: TileIndex[] = []
+  const trial: (ResourceNode | null)[] | null = plant ? null : [...map.resources]
+  const resources = trial ?? map.resources
+  const view = trial ? { ...map, resources: trial } : map
+  for (const { tile } of near) {
+    if (planted.length >= max) break
+    if (map.discovered[tile] !== 1 || resources[tile] !== null || clearing[tile] === 1) continue
+    if (suitability(view, kind, tile) <= 0 || crowded(view, kind, tile)) continue
+    resources[tile] = plantNode(kind, { stage: 'seedling', bornTick: state.tick, lifespanDays: Math.floor((span.min + span.max) / 2) })
+    planted.push(tile)
+  }
+  if (plant && planted.length > 0) {
+    state.ecology.counters.births[kind] += planted.length
+    map.version++
+  }
+  return planted
+}

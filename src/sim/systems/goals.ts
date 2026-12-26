@@ -63,7 +63,7 @@ export const GOALS: readonly Goal[] = [
     when: (s) => isSeasonStart(s.tick) && seasonAt(s.tick) === 'winter' && s.tick >= DAYS_PER_YEAR * TICKS_PER_DAY,
     reward: { faith: 15 },
   },
-  { id: 'grow16', age: 2, title: 'Grow to 16 people', progress: (s) => ({ have: living(s).length, need: 16 }), reward: { faith: 10 } },
+  { id: 'grow16', age: 2, title: 'Grow to 16 people', progress: (s) => ({ have: living(s).length, need: 16 }), reward: { unlock: 'grove' } },
   // Age 3 — A people
   { id: 'healer', age: 3, title: `Heal ${GOAL_HEALER} people`, progress: (s) => ({ have: s.spirit.counters.healed, need: GOAL_HEALER }), reward: { vessel: 5 } },
   {
@@ -76,7 +76,7 @@ export const GOALS: readonly Goal[] = [
     judged: (s) => isSeasonStart(s.tick) && seasonAt(s.tick) === 'spring' && s.tick > 0,
     reward: { faith: 15 },
   },
-  { id: 'grow24', age: 3, title: 'Grow to 24 people', progress: (s) => ({ have: living(s).length, need: 24 }), reward: { faith: 15 } },
+  { id: 'grow24', age: 3, title: 'Grow to 24 people', progress: (s) => ({ have: living(s).length, need: 24 }), reward: { unlock: 'wildwood' } },
   { id: 'bornBlessed', age: 3, title: 'A child is born blessed', progress: (s) => yes(s.spirit.counters.bornBlessed > 0), reward: { vessel: 5 } },
   {
     id: 'peacemaker',

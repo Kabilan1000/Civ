@@ -37,7 +37,7 @@ describe('v18 → v19: goals reworked; nothing else changes', () => {
     expect(w.spirit.goals).toEqual(raw.spirit.goals.filter((g: { id: string }) => known.has(g.id)))
     expect(w.spirit.goals.length).toBeLessThan(raw.spirit.goals.length) // 'winter' and/or 'devotion' were reached
     expect(w.spirit.counters.healed).toBe(raw.spirit.acts.filter((a: { omen: string }) => a.omen === 'healing').length)
-    expect(w.spirit.unlocked).toEqual(raw.spirit.unlocked)
+    expect(w.spirit.unlocked.filter((o) => o !== 'grove' && o !== 'wildwood')).toEqual(raw.spirit.unlocked) // (v26 adds shaping omens for growth goals)
     expect(w.hardship).toEqual(raw.hardship)
   })
 

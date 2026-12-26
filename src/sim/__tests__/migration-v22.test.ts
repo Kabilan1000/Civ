@@ -20,6 +20,8 @@ const canon = (v: unknown): string =>
       ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join(',')}}`
       : JSON.stringify(v)
 
+const v26 = (sp: { unlocked: string[] }) => ({ ...sp, unlocked: sp.unlocked.filter((o) => o !== 'grove' && o !== 'wildwood') }) // (v26: growth goals now bring shaping omens)
+
 describe('v21 → v22: nobody is immune yet; a spirit that has answered holds Rain', () => {
   const json = read('fast-save-v21.json')
   const raw = JSON.parse(json)
@@ -33,7 +35,7 @@ describe('v21 → v22: nobody is immune yet; a spirit that has answered holds Ra
     const w = deserialize(json)
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
     expect(w.citizens.every((c) => c.immuneUntil === 0)).toBe(true)
-    expect(JSON.parse(JSON.stringify(w.spirit))).toEqual(raw.spirit) // it already held Rain (from its prophet)
+    expect(v26(JSON.parse(JSON.stringify(w.spirit)))).toEqual(raw.spirit) // it already held Rain (from its prophet)
     expect(w.citizens.map((c) => { const { immuneUntil, turnedAwayUntil, ...rest } = c; void immuneUntil; void turnedAwayUntil; return rest })).toEqual(raw.citizens)
   })
 

@@ -44,6 +44,8 @@ describe('faith presentation', () => {
     expect(nextUnlock(s)).toEqual({ omen: 'rain', goal: "Answer the tribe's first prayer" })
     stepN(s, 2 * TICKS_PER_DAY)
     s.spirit.unlocked = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing']
+    expect(nextUnlock(s)).toEqual({ omen: 'grove', goal: 'Grow to 16 people' })
+    s.spirit.unlocked.push('grove', 'wildwood')
     expect(nextUnlock(s)).toBeNull()
     void castOmen
   })

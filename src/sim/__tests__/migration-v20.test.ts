@@ -20,6 +20,8 @@ const canon = (v: unknown): string =>
       ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join(',')}}`
       : JSON.stringify(v)
 
+const v26 = (sp: { unlocked: string[] }) => ({ ...sp, unlocked: sp.unlocked.filter((o) => o !== 'grove' && o !== 'wildwood') }) // (v26: growth goals now bring shaping omens)
+
 describe('v19 → v20: the last petition to close is unknown; nothing else changes', () => {
   const json = read('fast-save-v19.json')
   const raw = JSON.parse(json)
@@ -35,7 +37,7 @@ describe('v19 → v20: the last petition to close is unknown; nothing else chang
     expect(w.spirit.lastPetitionClosed).toBeNull()
     const { lastPetitionClosed: _, ...rest } = w.spirit
     void _
-    expect(JSON.parse(JSON.stringify(rest))).toEqual(raw.spirit)
+    expect(v26(JSON.parse(JSON.stringify(rest)))).toEqual(raw.spirit)
   })
 
   it('villagers continue for a world year exactly as the previous preview did (faith and hard times off)', () => {

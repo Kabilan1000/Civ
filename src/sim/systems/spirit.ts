@@ -34,6 +34,10 @@ import {
   THANKS_FAITH,
   TURNED_AWAY_DAYS,
   WISH_COOLDOWN_DAYS,
+  GROVE_RADIUS,
+  GROVE_SEEDLINGS,
+  WILDWOOD_RADIUS,
+  WILDWOOD_SEEDLINGS,
   HUNGER_PRAYER_FULL_STORE_PER_PERSON,
   HEAL_ANSWERS_TRIBE_MAX_SICK,
   RAIN_WINTER_COST_STEP,
@@ -94,6 +98,7 @@ import { pushEvent } from '../events.ts'
 import { manhattan } from '../grid.ts'
 import { nextInt } from '../rng.ts'
 import { bearWished, readyForChild } from './lifecycle.ts'
+import { sowSeedlings } from './ecology.ts'
 import { announceMissedGoals, checkGoals, currentAge, GOALS } from './goals.ts'
 import type { Citizen, Domain, OmenKind, Personality, Prayer, PrayerKind, RngState, SpiritAct, SpiritState, WorldState } from '../types.ts'
 
@@ -471,6 +476,12 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
     if (gain === 0) return 'the bushes there are already full'
     if (gain < PLENTY_MIN_GAIN) return 'the bushes there are nearly full' // (a playtest: Plenty for "+1 food")
   }
+  if (omen === 'grove' || omen === 'wildwood') {
+    const tile = plentyTile(state, target)
+    if (tile === null) return 'choose a person or a place'
+    const kind = omen === 'grove' ? 'berries' : 'wood'
+    if (sowSeedlings(state, kind, tile, omen === 'grove' ? GROVE_RADIUS : WILDWOOD_RADIUS, 1, false).length === 0) return 'no open ground there for new growth'
+  }
   if (omen === 'rain' && s.rainUntil > state.tick) return 'it is already raining'
   // A playtest made a prophet with four Dreams on someone wide awake.
   if (omen === 'dream' && c && c.needs.energy >= DREAM_MAX_ENERGY) return 'they are already rested'
@@ -576,6 +587,16 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       state.ledger.foodRegrown += grown // blessed growth is still growth: conservation holds
       state.map.version++
       answers = (p) => p.kind === 'hunger'
+      break
+    }
+    case 'grove':
+    case 'wildwood': {
+      const tile = plentyTile(state, target)!
+      act.tile = tile
+      at = { x: tile % state.map.width, y: Math.floor(tile / state.map.width) }
+      const planted = omen === 'grove' ? sowSeedlings(state, 'berries', tile, GROVE_RADIUS, GROVE_SEEDLINGS) : sowSeedlings(state, 'wood', tile, WILDWOOD_RADIUS, WILDWOOD_SEEDLINGS)
+      act.effect = { seedlings: planted.length }
+      answers = () => false // new life for the years ahead, not an answer to today's need
       break
     }
     case 'blessing': {

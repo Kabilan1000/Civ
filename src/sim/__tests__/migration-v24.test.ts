@@ -19,6 +19,8 @@ const canon = (v: unknown): string =>
       ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join(',')}}`
       : JSON.stringify(v)
 
+const v26 = (sp: { unlocked: string[] }) => ({ ...sp, unlocked: sp.unlocked.filter((o) => o !== 'grove' && o !== 'wildwood') }) // (v26: growth goals now bring shaping omens)
+
 describe('v23 → v24: nobody has turned away yet; nothing else changes', () => {
   const json = read('fast-save-v23.json')
   const raw = JSON.parse(json)
@@ -33,7 +35,7 @@ describe('v23 → v24: nobody has turned away yet; nothing else changes', () => 
     const w = deserialize(json)
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
     expect(w.citizens.every((c) => c.turnedAwayUntil === 0)).toBe(true)
-    expect(JSON.parse(JSON.stringify(w.spirit))).toEqual(raw.spirit)
+    expect(v26(JSON.parse(JSON.stringify(w.spirit)))).toEqual(raw.spirit)
     expect(w.citizens.map((c) => { const { turnedAwayUntil, ...rest } = c; void turnedAwayUntil; return rest })).toEqual(raw.citizens)
   })
 

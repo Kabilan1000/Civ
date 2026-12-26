@@ -218,6 +218,16 @@ const migrations: Record<number, Migration> = {
   22: (data) => data,
   // v24 → v25 (wishes): no shape change; a prayer may now be a couple's wish for a child ('child').
   // v23 → v24 (real dilemmas): nobody has turned away from the spirit yet.
+  // v25 → v26 (shaping magic): Grove now comes with 'grow16' and Wildwood with 'grow24'; a spirit that reached
+  // them holds the new omens.
+  25: (data) => {
+    const spirit = data.spirit as Record<string, unknown>
+    const reached = new Set((spirit.goals as { id: string }[]).map((g) => g.id))
+    const unlocked = [...(spirit.unlocked as string[])]
+    if (reached.has('grow16') && !unlocked.includes('grove')) unlocked.push('grove')
+    if (reached.has('grow24') && !unlocked.includes('wildwood')) unlocked.push('wildwood')
+    return { ...data, spirit: { ...spirit, unlocked } }
+  },
   24: (data) => data,
   23: (data) => ({ ...data, citizens: (data.citizens as Record<string, unknown>[]).map((c) => ({ ...c, turnedAwayUntil: 0 })) }),
   // v21 → v22 (immunity; Rain with the first answer): nobody is immune yet; a spirit that has answered a
@@ -450,7 +460,7 @@ const STRUCTURE_STAGES = ['planned', 'underConstruction', 'complete'] as const
 const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge', 'illness'] as const
 const LIFE_KINDS = ['arrived', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died', 'prophet', 'blessed', 'answered', 'passedOver'] as const
 const PRAYER_KINDS = ['hunger', 'sickness', 'weariness', 'quarrel', 'child'] as const
-const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing'] as const
+const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'grove', 'wildwood'] as const
 const DOMAINS = ['harvest', 'healing', 'harmony'] as const
 const MEMORY_KINDS = [
   'foundResource', 'resourceDepleted', 'chat', 'argument',

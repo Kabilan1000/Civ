@@ -108,7 +108,7 @@ export const GOAL_TEXT: Record<string, string> = {
   peacemaker: `peace made ${GOAL_PEACE} times`,
   faithful: "the tribe's belief reaches 60",
 }
-export const OMEN_NAME: Record<string, string> = { dream: 'Dream', calm: 'Calm', healing: 'Healing', plenty: 'Plenty', rain: 'Rain', blessing: 'Blessing' }
+export const OMEN_NAME: Record<string, string> = { dream: 'Dream', calm: 'Calm', healing: 'Healing', plenty: 'Plenty', rain: 'Rain', blessing: 'Blessing', grove: 'Grove', wildwood: 'Wildwood' }
 export const DOMAIN_TEXT: Record<string, string> = { harvest: 'the Harvest', healing: 'Healing', harmony: 'Harmony' }
 
 /** What a prayer asks for, and the omens' names (O2 Faith). */
@@ -126,6 +126,8 @@ export const OMEN_TEXT: Record<string, string> = {
   plenty: 'plenty',
   rain: 'rain',
   blessing: 'a blessing',
+  grove: 'a grove',
+  wildwood: 'a wildwood',
 }
 
 export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segment[] {

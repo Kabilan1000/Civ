@@ -21,6 +21,8 @@ const canon = (v: unknown): string =>
       ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join(',')}}`
       : JSON.stringify(v)
 
+const v26 = (sp: { unlocked: string[] }) => ({ ...sp, unlocked: sp.unlocked.filter((o) => o !== 'grove' && o !== 'wildwood') }) // (v26: growth goals now bring shaping omens)
+
 describe('v20 → v21: retired goals are dropped; nothing else changes', () => {
   const json = read('fast-save-v20.json')
   const raw = JSON.parse(json)
@@ -33,7 +35,7 @@ describe('v20 → v21: retired goals are dropped; nothing else changes', () => {
   it('the spirit loads as saved: every goal it reached still exists', () => {
     const w = deserialize(json)
     expect(w.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(JSON.parse(JSON.stringify(w.spirit))).toEqual(raw.spirit)
+    expect(v26(JSON.parse(JSON.stringify(w.spirit)))).toEqual(raw.spirit)
   })
 
   it('"grow32" (now "grow28") is dropped from a save that had reached it; the rest are kept in order', () => {
