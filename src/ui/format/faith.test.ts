@@ -68,7 +68,7 @@ describe('plain words for petitions, offers and results', () => {
     const c = s.citizens[0]!
     c.needs.health = 20
     const r = castOmen(s, 'healing', { citizenId: c.id })
-    expect(r.ok && resultText(s, r.act)).toBe(`${c.name} was healed: health 20 → 60. No one was praying for this, so belief barely changed.`)
+    expect(r.ok && resultText(s, r.act)).toBe(`${c.name} was healed: health 20 → 60. No one was praying for this: only those who saw it believe a little more.`)
     for (const r of s.map.resources) if (r?.kind === 'berries') r.amount = 0 // picked bare
     const p = castOmen(s, 'plenty', { citizenId: c.id })
     expect(p.ok && resultText(s, p.act)).toMatch(/^(The bushes around .+ filled up: \+\d+ food on the land\.|The bushes around .+ were already full\.)/)

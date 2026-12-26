@@ -28,6 +28,21 @@ describe('presentation text', () => {
     }
   })
 
+  it("a prophet's own prayer reads as theirs, not 'X brings you X's prayer' (round-5 playtest)", () => {
+    const name = (id: number) => (id === 3 ? 'Vale' : 'Abel')
+    const own: SimEvent = { id: 1, tick: 0, kind: 'prayed', citizenIds: [3], data: { kind: 'sickness', scope: 'person', prophet: 3 } }
+    expect(segmentsToText(describeEvent(own, name))).toMatch(/^Vale, your prophet, prays /)
+    const relayed: SimEvent = { id: 2, tick: 0, kind: 'prayed', citizenIds: [4], data: { kind: 'sickness', scope: 'person', prophet: 3 } }
+    expect(segmentsToText(describeEvent(relayed, name))).toMatch(/^Vale, your prophet, brings you Abel's prayer/)
+  })
+
+  it('a missed goal says how close it came', () => {
+    const stores: SimEvent = { id: 1, tick: 0, kind: 'goalMissed', citizenIds: [], data: { goal: 'stores', have: 98, need: 184 } }
+    expect(segmentsToText(describeEvent(stores, () => ''))).toBe('Winter came with 98 food stored, short of the 184 the goal asked. It will be judged again next winter.')
+    const lost: SimEvent = { id: 2, tick: 0, kind: 'goalMissed', citizenIds: [], data: { goal: 'hardWinter', have: 22, need: 20, lost: 2 } }
+    expect(segmentsToText(describeEvent(lost, () => ''))).toMatch(/^Spring came: 2 died this winter/)
+  })
+
   it('keeps direction in relationship events', () => {
     const e: SimEvent = { id: 1, tick: 0, kind: 'friendship', citizenIds: [7, 9] }
     expect(segmentsToText(describeEvent(e, (id) => (id === 7 ? 'Mira' : 'Theo')))).toBe('Mira now counts Theo as a friend.')

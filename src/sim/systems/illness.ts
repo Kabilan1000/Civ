@@ -6,6 +6,8 @@
 // With the hardship rule off, nobody falls ill and nothing is drawn.
 
 import {
+  HEALTH_RESILIENCE_FACTOR,
+  ILLNESS_EXTRA_HEALTH_PER_DAY,
   CONTAGION_PERMILLE,
   ILLNESS_DAYS,
   FIRST_FEVER_DAY,
@@ -18,6 +20,7 @@ import {
 } from '../constants.ts'
 import { dayOfSeasonAt, seasonAt, isSeasonStart } from '../calendar.ts'
 import { pushEvent } from '../events.ts'
+import { knownFood } from './spirit.ts'
 import { nextInt } from '../rng.ts'
 import type { Citizen, WorldState } from '../types.ts'
 import { tickOfDayAt } from './time.ts'
@@ -34,7 +37,15 @@ export function updateIllness(state: WorldState, hardship = true): void {
     }
   }
   // With the rule off (a replay of an older world) an illness still runs its course, but nothing new is drawn.
-  if (!hardship || tickOfDayAt(state.tick) !== 0) return
+  if (!hardship) return
+  // Schema v23 (a playtest: "illness never threatens anyone"): an illness wears a person down harder than the
+  // old needs-side drain alone (kept as it was so older worlds replay exactly). Left unanswered, it can kill.
+  for (const c of people) {
+    if (c.sickUntil === null) continue
+    const toughness = 1 - HEALTH_RESILIENCE_FACTOR * c.personality.resilience
+    c.needs.health = Math.max(0, c.needs.health - (ILLNESS_EXTRA_HEALTH_PER_DAY / TICKS_PER_DAY) * toughness)
+  }
+  if (tickOfDayAt(state.tick) !== 0) return
   // Winter bookkeeping: a new winter starts counting losses; the first dawn of spring judges the last one.
   if (isSeasonStart(state.tick)) {
     const season = seasonAt(state.tick)
@@ -43,13 +54,7 @@ export function updateIllness(state: WorldState, hardship = true): void {
   }
   // The forecast: a few days before winter, what the tribe has against what it will need.
   if (seasonAt(state.tick) === 'autumn' && dayOfSeasonAt(state.tick) === WINTER_FORECAST_DAY) {
-    let food = state.stockpile.food
-    const res = state.map.resources
-    for (let i = 0; i < res.length; i++) {
-      const r = res[i]
-      if (r && r.kind === 'berries' && state.map.discovered[i] === 1) food += r.amount
-    }
-    pushEvent(state, 'winterForecast', [], { food, need: WINTER_FOOD_PER_PERSON * people.length, rain: state.spirit.unlocked.includes('rain') ? 1 : 0 })
+    pushEvent(state, 'winterForecast', [], { food: knownFood(state), need: WINTER_FOOD_PER_PERSON * people.length, rain: state.spirit.unlocked.includes('rain') ? 1 : 0 })
   }
   const winter = seasonAt(state.tick) === 'winter'
   const fall = (c: Citizen, from?: Citizen) => {

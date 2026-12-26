@@ -26,9 +26,12 @@ import {
   WITNESS_BELIEF,
   PETITION_COOLDOWN_DAYS,
   PETITION_SAME_KIND_REST_DAYS,
+  HEALING_WELL_HEALTH,
+  PLENTY_MIN_GAIN,
   IMMUNE_DAYS,
   PARTNER_AFFINITY,
   HARMONY_QUARREL_BELIEF,
+  THANKS_FAITH,
   HEAL_ANSWERS_TRIBE_MAX_SICK,
   RAIN_WINTER_COST_STEP,
   PETITION_FOOD_PER_PERSON,
@@ -87,7 +90,7 @@ import { lifeStage } from '../citizens/life.ts'
 import { pushEvent } from '../events.ts'
 import { manhattan } from '../grid.ts'
 import { nextInt } from '../rng.ts'
-import { checkGoals, currentAge, GOALS } from './goals.ts'
+import { announceMissedGoals, checkGoals, currentAge, GOALS } from './goals.ts'
 import type { Citizen, Domain, OmenKind, Personality, Prayer, PrayerKind, RngState, SpiritAct, SpiritState, WorldState } from '../types.ts'
 
 /** A world's spirit before anyone has prayed. */
@@ -174,6 +177,18 @@ function dawn(state: WorldState): void {
   const cap = vesselCap(state)
   if (s.faith > cap) s.faith = cap
   checkGoals(state)
+  announceMissedGoals(state)
+}
+
+/** Food the tribe can count on: the stockpile and berries on bushes on known land (also the winter forecast's sum). */
+export function knownFood(state: WorldState): number {
+  let food = state.stockpile.food
+  const res = state.map.resources
+  for (let i = 0; i < res.length; i++) {
+    const r = res[i]
+    if (r && r.kind === 'berries' && state.map.discovered[i] === 1) food += r.amount
+  }
+  return food
 }
 
 /** Ill (schema v22: a playtest's illnesses rarely took health below the line, so most never raised a prayer), or weak. */
@@ -216,7 +231,8 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
   }
   // Famine ahead: in winter the bushes sleep, so thin stores are a warning before anyone starves.
   // (Only once Rain can answer it: a playtest saw four such petitions it had no way to answer, each costing belief.)
-  if (seasonAt(state.tick) === 'winter' && state.spirit.unlocked.includes('rain') && state.stockpile.food < WINTER_PETITION_FOOD_PER_PERSON * people.length) {
+  // Food still on the (dormant) bushes is food too: a playtest saw daily alarms while stores rose from it.
+  if (seasonAt(state.tick) === 'winter' && state.spirit.unlocked.includes('rain') && knownFood(state) < WINTER_PETITION_FOOD_PER_PERSON * people.length) {
     return { kind: 'hunger', citizenId: lowest(people, (c) => c.needs.satiety).id, count: hungry.length }
   }
   const pairs: [number, number][] = []
@@ -381,14 +397,16 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
     if (!c?.alive) return 'choose a living person'
     if (omen === 'blessing' && c.blessed) return 'they are already blessed'
     if (omen === 'calm' && !quarrelPartner(state, c, target.otherId)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
-    if (omen === 'healing' && c.needs.health >= 100) return 'they are not hurt'
+    if (omen === 'healing' && c.sickUntil === null && c.needs.health >= HEALING_WELL_HEALTH) return 'they are well' // (a playtest: "100 → 100")
   }
   if (omen === 'plenty') {
     const tile = plentyTile(state, target)
     if (tile === null) return 'choose a person or a place'
     const bushes = plentyBushes(state, tile)
     if (bushes.length === 0) return 'no fruiting bushes on known land nearby'
-    if (bushes.every((i) => state.map.resources[i]!.amount >= state.map.resources[i]!.max)) return 'the bushes there are already full'
+    const gain = bushes.reduce((n, i) => n + state.map.resources[i]!.max - state.map.resources[i]!.amount, 0)
+    if (gain === 0) return 'the bushes there are already full'
+    if (gain < PLENTY_MIN_GAIN) return 'the bushes there are nearly full' // (a playtest: Plenty for "+1 food")
   }
   if (omen === 'rain' && s.rainUntil > state.tick) return 'it is already raining'
   // A playtest made a prophet with four Dreams on someone wide awake.
@@ -543,6 +561,11 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   s.counters.answered += answered.length
   if (misread) s.counters.misread++
   const tribeAnswered = answered.some((p) => p.scope === 'tribe')
+  // Thanks (v23, a playtest: "broke most of the time"): an answered prayer brings an offering back.
+  if (!misread && answered.length > 0) {
+    s.faith += THANKS_FAITH
+    s.faithEarned += THANKS_FAITH
+  }
   // Harmony's gift: once per act that mends a quarrel or answers the tribe (one Calm may answer a personal prayer
   // and the tribe's petition at once). Widened in v22: with most prayers about illness, Harmony starved.
   if (!misread && s.domain === 'harmony' && answered.some((p) => p.kind === 'quarrel' || p.scope === 'tribe')) for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)

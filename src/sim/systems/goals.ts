@@ -17,6 +17,8 @@ export interface Goal {
   progress: (state: WorldState) => { have: number; need: number }
   /** Only reached at a dawn when this holds too (e.g. the first day of winter); absent = any dawn. */
   when?: (state: WorldState) => boolean
+  /** The day a `when` goal is judged, met or not (defaults to `when`): a miss on it is announced (v23). */
+  judged?: (state: WorldState) => boolean
   /** A new omen, faith now, and/or a bigger vessel (more faith held) for good. */
   reward: { unlock?: OmenKind; faith?: number; vessel?: number }
 }
@@ -71,6 +73,7 @@ export const GOALS: readonly Goal[] = [
     progress: (s) => ({ have: living(s).length, need: GOAL_WINTER_PEOPLE }),
     // Judged on spring's first dawn (systems/illness.ts has just counted the winter's losses).
     when: (s) => isSeasonStart(s.tick) && seasonAt(s.tick) === 'spring' && s.tick > 0 && s.hardship.winterLosses === 0,
+    judged: (s) => isSeasonStart(s.tick) && seasonAt(s.tick) === 'spring' && s.tick > 0,
     reward: { faith: 15 },
   },
   { id: 'grow24', age: 3, title: 'Grow to 24 people', progress: (s) => ({ have: living(s).length, need: 24 }), reward: { faith: 15 } },
@@ -114,6 +117,19 @@ export function currentAge(state: WorldState): 1 | 2 | 3 | 4 | 5 {
 }
 
 /** At dawn: reach every goal of the current and earlier ages that is met (in order), granting rewards. */
+/** Goals judged on a set day that were not met on it (once per dawn, after checkGoals): a playtest saw them
+ *  "fail silently". Structured; the UI says how close it came. */
+export function announceMissedGoals(state: WorldState): void {
+  const age = currentAge(state)
+  const done = new Set(state.spirit.goals.map((g) => g.id))
+  for (const g of GOALS) {
+    if (!g.when || g.age > age || done.has(g.id) || !(g.judged ?? g.when)(state)) continue
+    const { have, need } = g.progress(state)
+    const lost = g.id === 'hardWinter' ? state.hardship.winterLosses : 0
+    if (have < need || lost > 0) pushEvent(state, 'goalMissed', [], { goal: g.id, have, need, ...(lost ? { lost } : {}) })
+  }
+}
+
 export function checkGoals(state: WorldState): void {
   const s = state.spirit
   for (;;) {

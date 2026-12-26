@@ -213,6 +213,9 @@ const migrations: Record<number, Migration> = {
   // judged yet (the current one, if any, counts from now); goals that no
   // longer exist are dropped (reached goals that remain are kept). Faith
   // above the new vessel is lost at the next dawn.
+  // v22 → v23 (round-5 playtest): no shape change. A new event kind (goalMissed), a harder illness and the
+  // thanks offering are rules, not data; the bump marks that a v23 world may hold the new event.
+  22: (data) => data,
   // v21 → v22 (immunity; Rain with the first answer): nobody is immune yet; a spirit that has answered a
   // prayer holds Rain (the first answer now unlocks it).
   21: (data) => {
@@ -452,7 +455,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {

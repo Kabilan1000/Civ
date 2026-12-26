@@ -422,6 +422,7 @@ export type SimEventKind =
   | 'omen'
   | 'prophetChosen'
   | 'goalReached'
+  | 'goalMissed'
   | 'domainChosen'
   | 'fellIll'
   | 'recovered'

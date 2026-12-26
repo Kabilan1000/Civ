@@ -174,11 +174,18 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       if (d.scope === 'tribe') {
         if (d.kind === 'hunger')
           return n === 0
-            ? ['The tribe prays for food: the stores are nearly empty and the winter bushes bear nothing.']
+            ? ['The tribe prays for food: little is left in the stores or on the bushes, and winter is long.']
             : [`The tribe prays for food: ${n} ${n === 1 ? 'is' : 'are'} hungry, `, who(0), ' most of all.']
         if (d.kind === 'sickness') return n > 1 ? [`The tribe prays for the sick: ${n} are ill, `, who(0), ' worst of all.'] : ['The tribe prays for ', who(0), ', who is sick.']
         if (d.kind === 'quarrel') return [`The tribe prays for peace: ${n} quarrels split the band, among them `, who(0), ' and ', who(1), '.']
         return [`The tribe prays ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
+      }
+      const selfRelay = d.prophet !== undefined && Number(d.prophet) === e.citizenIds[0] && d.dilemma !== 1
+      if (selfRelay) {
+        // The prophet's own need (a playtest: "Vale brings you Vale's prayer").
+        const own = { citizenId: Number(d.prophet), name: nameOf(Number(d.prophet)) }
+        if (d.kind === 'quarrel') return [own, ', your prophet, prays for peace with ', who(1), '.']
+        return [own, `, your prophet, prays ${PRAYER_TEXT[String(d.kind)] ?? 'to the spirit'}.`]
       }
       const relay = d.prophet === undefined ? [] : [{ citizenId: Number(d.prophet), name: nameOf(Number(d.prophet)) }, d.dilemma === 1 ? ', your prophet, brings you two prayers — you can answer only one. One is ' : ', your prophet, brings you ']
       if (d.kind === 'quarrel') return [...relay, who(0), relay.length ? "'s prayer for peace with " : ' prayed for peace with ', who(1), '.']
@@ -205,6 +212,16 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [who(0), ' now speaks for the spirit: the band has a prophet.']
     case 'goalReached':
       return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}${d.vessel ? ` The spirit can hold ${String(d.vessel)} more faith.` : ''}`]
+    case 'goalMissed': {
+      const have = Number(d.have ?? 0)
+      const need = Number(d.need ?? 0)
+      if (d.goal === 'stores') return [`Winter came with ${have} food stored, short of the ${need} the goal asked. It will be judged again next winter.`]
+      if (d.goal === 'hardWinter')
+        return d.lost
+          ? [`Spring came: ${String(d.lost)} died this winter (not of old age), so the goal of bringing ${need} people safely through was missed. Next winter, try again.`]
+          : [`Spring came with ${have} people, short of the ${need} the goal asked to bring safely through the winter. Next winter, try again.`]
+      return [`A tribe goal was missed this time: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)} (${have} of ${need}).`]
+    }
     case 'domainChosen':
       return [`The spirit chose its nature: ${DOMAIN_TEXT[String(d.domain)] ?? String(d.domain)}.`]
     case 'winterForecast': {

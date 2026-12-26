@@ -18,7 +18,7 @@ export function whyNow(state: WorldState, c: Citizen): string {
       if (t.phase === 'eat') return hungry ? `Eating: hungry (satiety ${sat}).` : `Eating their fill (satiety ${sat}).`
       return `Going to eat: ${hungry ? 'hungry' : 'peckish'} (satiety ${sat}).`
     case 'rest':
-      if (t.phase !== 'sleep') return `Going to rest: tired (energy ${en}).`
+      if (t.phase !== 'sleep') return tired ? `Going to rest: tired (energy ${en}).` : `Going home to rest (energy ${en}).`
       if (tired) return `Sleeping: worn out (energy ${en}).`
       return dayPhaseAt(state.tick) === 'night' ? 'Sleeping through the night.' : `Resting (energy ${en}).`
     case 'forage':

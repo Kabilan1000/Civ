@@ -39,7 +39,14 @@ export function TribeGoals({ controller, snapshot }: { controller: SimulationCon
             <span>
               {g.title}
               {g.age < age && <span className="muted small"> · still open from age {g.age}</span>}
-              {need > 1 && !isDone && <span className="muted small num"> · {Math.min(have, need)}/{need}</span>}
+              {need > 1 && !isDone && (
+                <span className="muted small num">
+                  {' '}
+                  · {g.when ? 'now ' : ''}
+                  {Math.min(have, need)}/{need}
+                  {g.when ? ` · judged on the first day of ${g.id === 'stores' ? 'winter' : 'spring'}` : ''}
+                </span>
+              )}
               <span className="goal-reward"> · {rewardText(g.reward)}</span>
               {!isDone && <span className="goal-hint">{GOAL_HINTS[g.id]}</span>}
               {need > 1 && !isDone && (

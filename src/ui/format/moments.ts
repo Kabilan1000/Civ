@@ -4,9 +4,9 @@
 
 import type { SimEvent, SimEventKind } from '../../sim/index.ts'
 
-export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached'
+export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed'
 
-const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached'])
+const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed'])
 
 export interface Moment {
   event: SimEvent
@@ -24,13 +24,14 @@ const TITLES: Record<MomentKind, string> = {
   prayed: 'A prayer',
   prophetChosen: 'A prophet',
   goalReached: 'A tribe goal',
+  goalMissed: 'A goal missed',
 }
 
 /** Moments among `events` newer than `afterId`, oldest first, at most `limit` (the newest are kept). */
 export function newMoments(events: readonly SimEvent[], afterId: number, limit = 3): Moment[] {
   const out: Moment[] = []
   for (const e of events) {
-    if (e.id <= afterId || !MOMENTS.has(e.kind) || (e.citizenIds.length === 0 && e.kind !== 'goalReached')) continue
+    if (e.id <= afterId || !MOMENTS.has(e.kind) || (e.citizenIds.length === 0 && e.kind !== 'goalReached' && e.kind !== 'goalMissed')) continue
     const kind = e.kind as MomentKind
     out.push({ event: e, kind, subjectId: e.citizenIds[0] ?? -1, title: TITLES[kind] })
   }

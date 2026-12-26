@@ -36,6 +36,7 @@ describe('urgent petitions and the winter forecast', () => {
     const s = createWorld({ seed: 'stakes-famine' })
     s.spirit.unlocked.push('rain') // (only once Rain can answer it)
     for (const c of s.citizens) c.needs.satiety = 80
+    for (const r of s.map.resources) if (r?.kind === 'berries') r.amount = 0 // (berries on the bushes count too)
     s.stockpile.food = WINTER_PETITION_FOOD_PER_PERSON * living(s).length - 1
     s.tick = WINTER - DAY
     expect(tribeNeed(s)).toBeNull()
@@ -52,6 +53,7 @@ describe('urgent petitions and the winter forecast', () => {
     const s = createWorld({ seed: 'stakes-famine-save' })
     s.spirit.unlocked.push('rain')
     for (const c of s.citizens) c.needs.satiety = 80
+    for (const r of s.map.resources) if (r?.kind === 'berries') r.amount = 0 // (berries on the bushes count too)
     s.stockpile.food = WINTER_PETITION_FOOD_PER_PERSON * living(s).length - 1
     s.tick = WINTER + 24
     updateSpirit(s)

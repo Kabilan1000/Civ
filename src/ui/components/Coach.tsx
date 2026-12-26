@@ -107,8 +107,9 @@ export function Coach({ controller, snapshot, selected, step, onStep, onEnd }: P
       </div>
       <p>{s.text(state)}</p>
       <div className="coach-actions">
-        <button type="button" className="chip" onClick={onEnd}>
-          {last ? 'Close' : 'Skip guide'}
+        {/* The last card's own button is the primary one (a playtest closed a nearby toast instead and the card stayed). */}
+        <button type="button" className={last ? 'btn primary-btn' : 'chip'} onClick={onEnd}>
+          {last ? 'Play on' : 'Skip guide'}
         </button>
         {!s.doneWhen && !last && (
           <button

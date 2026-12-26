@@ -2,7 +2,7 @@
 // prayer, what each omen does, and the band's open stories — all read from
 // real state, never invented.
 
-import { affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
+import { knownFood, affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
   getCampTile,
   GOALS,
   omenBlocked,
@@ -133,7 +133,9 @@ export function resultText(state: WorldState, act: SpiritAct): string {
       what = `${name(act.targetId)} slept deeply: energy ${e.energyFrom} → ${e.energyTo}.`
       break
     case 'healing':
-      what = `${name(act.targetId)} was healed: health ${e.healthFrom} → ${e.healthTo}.`
+      what = e.cured
+        ? `${name(act.targetId)}'s illness is gone (health ${e.healthFrom} → ${e.healthTo}), and they won't catch it again for a while.`
+        : `${name(act.targetId)} was healed: health ${e.healthFrom} → ${e.healthTo}.`
       break
     case 'calm':
       what = `${name(act.targetId)} and ${name(e.otherId)} made peace: their feeling for each other went from ${e.affinityFrom} to ${e.affinityTo}.`
@@ -154,7 +156,7 @@ export function resultText(state: WorldState, act: SpiritAct): string {
   }
   if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`
   if (act.answered > 0) return `${what} A prayer was answered, and belief grew.`
-  return `${what} No one was praying for this, so belief barely changed.`
+  return `${what} No one was praying for this: only those who saw it believe a little more.`
 }
 
 /** A petition's headline and what is at stake, in plain words from the real state. */
@@ -168,7 +170,7 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
         title: n === 0 ? 'Winter stores are running out' : 'The tribe is hungry',
         stakes:
           n === 0
-            ? `Only ${state.stockpile.food} food is stored for ${living.length} people, and the winter bushes bear nothing. Soon people will go hungry; starving people die.`
+            ? `Only ${knownFood(state)} food is left in the stores and on the bushes for ${living.length} people, and the bushes grow nothing in winter unless it rains. Soon people will go hungry; starving people die.`
             : `${n} of ${living.length} are hungry and the stockpile holds ${state.stockpile.food} food. Hungry people work slowly; starving people die.`,
       }
     case 'sickness': {

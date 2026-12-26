@@ -173,6 +173,17 @@ winter-stores petition waits until Rain is unlocked. Partners raise quarrel
 prayers only while their affinity is below `PARTNER_AFFINITY`. Migration 21
 sets `immuneUntil` 0 and gives Rain to a spirit that had answered a prayer.
 
+Schema v23 (after the round-5 playtest: "broke or idle, and hardship never
+threatens"), no shape change: under the hardship rule `updateIllness` takes
+`ILLNESS_EXTRA_HEALTH_PER_DAY` more health from the ill (the needs-side drain
+is unchanged so `NO_FAITH` replays stay exact), so an ignored illness can
+kill. An answered (not misread) act adds `THANKS_FAITH`. The winter-stores
+petition and the forecast both count `knownFood` (stockpile plus berries on
+known bushes). Healing is refused for someone well (not ill, health ≥
+`HEALING_WELL_HEALTH`); Plenty where it would add under `PLENTY_MIN_GAIN`.
+Goals with a judging day (`when`, or `judged`) push a `goalMissed` event
+(have/need, and losses for the hard winter) when that day passes unmet.
+
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
 - Ages in world years (48 days) from `Citizen.bornTick` (a dawn tick).

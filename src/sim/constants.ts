@@ -2,7 +2,7 @@
 import type { Needs, Role, Stockpile, Terrain } from './types.ts'
 
 /** Bump whenever the serialized WorldState shape changes, and add a migration. */
-export const SCHEMA_VERSION = 22
+export const SCHEMA_VERSION = 23
 
 // ── Time ────────────────────────────────────────────────────────────────────
 
@@ -568,6 +568,8 @@ export const HEALING_HEALTH = 40
 export const CALM_AFFINITY = 25
 /** Plenty refills bearing bushes on known land within this many tiles (4-neighbour) of its target. */
 export const PLENTY_RADIUS = 5
+/** Plenty is refused where it would add less food than this (schema v23). */
+export const PLENTY_MIN_GAIN = 4
 export const RAIN_DAYS = 1
 export const SPIRIT_ACTS_MAX = 200
 
@@ -630,8 +632,14 @@ export const CONTAGION_PERMILLE = 150
 export const ILLNESS_DAYS = 5
 /** After an illness ends (or is healed) a person can't catch it again for this long (a playtest: one shelter passed it round forever). */
 export const IMMUNE_DAYS = 5
+/** Healing is refused for someone not ill with at least this much health (it would do nothing). */
+export const HEALING_WELL_HEALTH = 90
 /** Health lost per day while ill (scaled by resilience like other losses); halved while resting. */
 export const ILLNESS_HEALTH_PER_DAY = 15
+/** Schema v23: more health an illness takes a day under the hardship rule (before resilience). */
+export const ILLNESS_EXTRA_HEALTH_PER_DAY = 8
+/** Schema v23: faith the tribe offers back when a prayer is answered (once per act, not when misread). */
+export const THANKS_FAITH = 2
 /** A tribe petition stays open at least this long, even if the need passes (so no one misses it). */
 export const PETITION_MIN_OPEN_TICKS = 180
 /** Dilemmas: the one passed over loses belief and resents the one the spirit chose. */
