@@ -7,6 +7,7 @@ export { createWorld, step, stepN } from './world.ts'
 export { serialize, deserialize, SaveError } from './serialize.ts'
 export type { SaveErrorCode } from './serialize.ts'
 export * from './selectors.ts'
+export { foreignTo, territory, territoryKey, type Territory } from './territory.ts'
 export { dayIndexAt, dayNumberAt, dayPhaseAt, isDayStart, minuteOfDayAt, tickOfDayAt } from './systems/time.ts'
 export {
   calendarAt,

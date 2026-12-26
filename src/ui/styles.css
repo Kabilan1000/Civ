@@ -565,3 +565,4 @@ kbd {
 .tribe-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #f2f2f2; }
 .domain[aria-pressed='true'] { outline: 2px solid var(--accent, #7bd88f); }
 .domain-confirm { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.tribe-border { color: var(--cat-faith); }

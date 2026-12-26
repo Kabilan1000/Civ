@@ -608,6 +608,13 @@ export const PETITION_QUARRELS = 2
  *  prays for courage; Calm on any of them answers it. Longer than PRAYER_EXPIRE_DAYS, so ignoring it costs belief.
  *  Not before FIRST_FEVER_DAY + 1: the guided start's first prayer is the fever's (it needs no prayer before it). */
 export const FEAR_DAYS = 4
+/** Territory (V2 stage 2): land within a tribe's reach of its buildings, nearer than any other's. The reach grows
+ *  with the tribe: TERRITORY_BASE steps, one more per TERRITORY_PER_PEOPLE living people, at most TERRITORY_MAX. */
+export const TERRITORY_BASE = 6
+export const TERRITORY_PER_PEOPLE = 2
+export const TERRITORY_MAX = 16
+/** Foraging or chopping on another tribe's land feels this many steps farther (people prefer their own). */
+export const FOREIGN_FORAGE_STEPS = 12
 /** An answered petition lifts every person's belief by this; a petition left to fade lowers it by TRIBE_FADED_BELIEF. */
 export const TRIBE_ANSWERED_BELIEF = 7
 export const TRIBE_FADED_BELIEF = 3

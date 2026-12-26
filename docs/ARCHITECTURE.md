@@ -249,6 +249,21 @@ everyone tribe 0 with no rivals (genuine `fast-save-v26`). The renderer draws
 rivals in tribe colours with banners and pennants, only on the player's
 discovered land; the Other tribes panel lists those met, with Show.
 
+Territory (V2 stage 2, no schema change): `sim/territory.ts` derives each
+tribe's land from its buildings — a tile belongs to the tribe whose nearest
+building is strictly fewer land steps away, within its reach
+(`TERRITORY_BASE` + one per `TERRITORY_PER_PEOPLE` living, at most
+`TERRITORY_MAX`); ties are nobody's. Never stored: a derived cache compared
+field by field against every building's tribe and tile and each tribe's reach.
+Foraging and chopping targets on another tribe's land cost
+`FOREIGN_FORAGE_STEPS` extra in the target choice (only when rivals exist, so
+older worlds are unchanged). The renderer bakes border lines (and a faint fill
+for rival land) into the map texture on the player's discovered tiles,
+re-drawn only when the land or the fog changes; the Other tribes panel says
+when a tribe's land meets yours. A tribe petition `fear` (strangers met within
+`FEAR_DAYS`, never before the day after the first fever) is answered by Calm on
+anyone.
+
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
 - Ages in world years (48 days) from `Citizen.bornTick` (a dawn tick).

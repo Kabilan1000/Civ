@@ -1,6 +1,6 @@
 # Rival tribes (V2 phase 2) — design
 
-Status: stage 1 in progress. This note is the plan; `docs/ARCHITECTURE.md`
+Status: stage 1 built; stage 2a (borders, foraging on your own land) built; 2b (meetings at the edges) next. This note is the plan; `docs/ARCHITECTURE.md`
 describes only what is built.
 
 ## The idea

@@ -6,6 +6,7 @@ import { ageYears, lifeStage, type LifeStage } from './citizens/life.ts'
 import { FRESHNESS_STALE, freshnessOf } from './map/visibility.ts'
 import { revealGain } from './ai/actions/explore.ts'
 import { dayNumberAt, dayPhaseAt, minuteOfDayAt, tickOfDayAt } from './systems/time.ts'
+import { territory } from './territory.ts'
 import type {
   ActionKind,
   ActionScore,
@@ -64,16 +65,32 @@ export interface RivalTribeSummary {
   /** Tick the player's people first saw them, or null (unknown: the UI shows nothing about them). */
   metTick: number | null
   campTile: number | null
+  /** Tiles of their land (V2 stage 2), and whether it meets the player's (side by side, or across a border line). */
+  land: number
+  meetsYours: boolean
 }
 
 /** Rival tribes (schema v27), ascending id. */
 export function getRivalTribes(state: WorldState): RivalTribeSummary[] {
+  const land = territory(state)
+  const w = state.map.width
+  const near = (i: number, owner: number) =>
+    (i >= w && land[i - w] === owner) || (i + w < land.length && land[i + w] === owner) || (i % w !== 0 && land[i - 1] === owner) || ((i + 1) % w !== 0 && land[i + 1] === owner)
+  const meets = (tribe: number) => {
+    for (let i = 0; i < land.length; i++) {
+      if (land[i] === tribe && near(i, 0)) return true
+      if (land[i] === -1 && near(i, tribe) && near(i, 0)) return true
+    }
+    return false
+  }
   return state.tribes.map((t) => ({
     id: t.id,
     name: t.name,
     living: state.citizens.reduce((n, c) => n + (c.alive && c.tribe === t.id ? 1 : 0), 0),
     metTick: t.metTick,
     campTile: state.structures.find((s) => s.kind === 'campfire' && s.tribe === t.id)?.tile ?? null,
+    land: land.reduce((n, o) => n + (o === t.id ? 1 : 0), 0),
+    meetsYours: meets(t.id),
   }))
 }
 

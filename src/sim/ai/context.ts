@@ -2,7 +2,7 @@
 // Built once per decision; cheap (one BFS over the 36x24 map).
 
 import { recentMemories } from '../citizens/memory.ts'
-import { REST_RADIUS } from '../constants.ts'
+import { FOREIGN_FORAGE_STEPS, REST_RADIUS } from '../constants.ts'
 
 /** A remembered productive node is treated as this many steps closer. */
 export const REMEMBERED_DISCOUNT = 3
@@ -10,6 +10,7 @@ import { isPassable, manhattan, toIndex, toPoint } from '../grid.ts'
 import { distanceFieldMask } from '../path/flood.ts'
 import { baseWalkMask, getHome, getOpenSite, solidTiles, stockOf, workTiles } from '../structures.ts'
 import { dayPhaseAt } from '../systems/time.ts'
+import { foreignTo, territory } from '../territory.ts'
 import type { Citizen, ResourceKind, Stockpile, Structure, TileIndex, WorldState } from '../types.ts'
 
 export interface Target {
@@ -83,13 +84,15 @@ export function buildContext(state: WorldState, c: Citizen): DecisionContext {
 
   // Remembered good spots (recent 'foundResource' memories) feel REMEMBERED_DISCOUNT steps closer.
   const remembered = new Set(recentMemories(state, c, 'foundResource').map((m) => m.tile))
+  // Another tribe's land feels farther (V2 stage 2). Without rivals there is none: nothing changes.
+  const land = state.tribes.length > 0 ? territory(state) : null
   const resource = (kind: ResourceKind): Target | null => {
     let best: (Target & { cost: number }) | null = null
     for (let t = 0; t < steps.length; t++) {
       const d = steps[t]!
       const node = map.resources[t]
       if (d < 0 || !node || node.kind !== kind || node.amount <= 0 || reserved.has(t)) continue
-      const cost = remembered.has(t) ? Math.max(0, d - REMEMBERED_DISCOUNT) : d
+      const cost = (remembered.has(t) ? Math.max(0, d - REMEMBERED_DISCOUNT) : d) + (land && foreignTo(land, t, c.tribe) ? FOREIGN_FORAGE_STEPS : 0)
       if (!best || cost < best.cost) best = { tile: t, steps: d, cost }
     }
     return best && { tile: best.tile, steps: best.steps }

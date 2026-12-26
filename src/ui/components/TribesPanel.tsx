@@ -35,6 +35,7 @@ export function TribesPanel({ controller, snapshot, onShowTile }: Props) {
                 <span className="muted small">
                   {' '}
                   · {t.living === 0 ? 'none left' : `${t.living} ${t.living === 1 ? 'person' : 'people'}`} · found {formatDate(t.metTick!)}
+                  {t.meetsYours && <span className="tribe-border"> · their land meets yours</span>}
                 </span>
               </span>
               {t.campTile !== null && (
@@ -46,7 +47,7 @@ export function TribesPanel({ controller, snapshot, onShowTile }: Props) {
           ))}
         </ul>
       )}
-      <p className="muted small">They follow their own gods and do not pray to you.</p>
+      <p className="muted small">They follow their own gods and do not pray to you. Lines on the map mark each tribe’s land; people forage on their own.</p>
     </section>
   )
 }

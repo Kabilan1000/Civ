@@ -47,6 +47,8 @@ import {
   OBSERVE_INTERVAL,
   PLENTY_RADIUS,
   type LifeStage,
+  territory,
+  territoryKey,
 } from '../sim/index.ts'
 import { FOG_ALPHA } from './fogLevels.ts'
 import type { FrameRenderer } from '../app/SimulationController.ts'
@@ -158,6 +160,11 @@ export class WorldRenderer implements FrameRenderer {
   private readonly mapLayer = new BakedLayer()
   private readonly terrain = new Graphics()
   private readonly fog = new Graphics()
+  /** Territory borders (V2): baked with the map, re-drawn when the land or the fog changes. */
+  private readonly borders = new Graphics()
+  private bordersKey = ''
+  /** Bumped whenever the drawn fog (what the player knows) changes. */
+  private fogSerial = 0
   private readonly resources = new ResourceSprites()
   private bakedScale = 0
   private readonly structures = new Container()
@@ -209,7 +216,7 @@ export class WorldRenderer implements FrameRenderer {
 
   constructor(parent: HTMLElement) {
     this.parent = parent
-    this.mapLayer.source.addChild(this.terrain, this.fog)
+    this.mapLayer.source.addChild(this.terrain, this.borders, this.fog)
     this.lights.blendMode = 'add'
     this.selectionRing
       .circle(0, 0, 10.5)
@@ -525,6 +532,7 @@ export class WorldRenderer implements FrameRenderer {
     this.citizenViews.clear()
     this.renderedCitizens.length = 0
     this.structuresKey = ''
+    this.bordersKey = ''
     this.resources.clear()
     this.mapRef = null
     this.mapVersion = -1
@@ -545,6 +553,7 @@ export class WorldRenderer implements FrameRenderer {
       this.campTile = state.structures.find((x) => x.kind === 'campfire')?.tile ?? null
       this.mapVersion = state.map.version
       this.snapshotMap(state.map)
+      this.fogSerial++
       this.drawTerrain(state.map)
       this.freshness = freshnessMap(state.map, state.tick)
       this.fogTick = state.tick
@@ -560,6 +569,7 @@ export class WorldRenderer implements FrameRenderer {
         this.snapshotMap(state.map)
         if (terrainChanged) this.drawTerrain(state.map)
         if (fogChanged) {
+          this.fogSerial++
           this.freshness = freshnessMap(state.map, state.tick)
           this.drawFog(state.map)
         }
@@ -568,6 +578,7 @@ export class WorldRenderer implements FrameRenderer {
       this.resources.sync(state.map, this.freshness)
     }
     if (state.map === this.mapRef) this.refreshFog(state)
+    if (state.tribes.length > 0) this.refreshBorders(state)
 
     const key = state.structures.map((s) => `${s.id}:${s.kind}:${s.tile}:${s.stage}:${s.woodDelivered}:${Math.floor((s.buildProgress / Math.max(1, s.buildCost)) * 4)}${s.tribe === 0 ? '' : `:${state.map.discovered[s.tile]}`}`).join('|')
     if (key !== this.structuresKey) {
@@ -604,6 +615,32 @@ export class WorldRenderer implements FrameRenderer {
   }
 
   /** Fog by freshness (schema v9): clear where observed, thickening where unseen, full where never discovered. */
+  /** Borders only where the player's people know the land; re-baked only when the land or the fog changes. */
+  private refreshBorders(state: WorldState): void {
+    const key = `${territoryKey(state)}#${this.fogSerial}`
+    if (key === this.bordersKey) return
+    this.bordersKey = key
+    const land = territory(state)
+    const { width, height, discovered } = state.map
+    const g = this.borders.clear()
+    const colorOf = (t: number) => (t === 0 ? COLORS.prayer : tribeColor(t))
+    for (let i = 0; i < land.length; i++) {
+      const owner = land[i]!
+      if (owner === -1 || discovered[i] !== 1) continue
+      const x = (i % width) * TILE_SIZE
+      const y = Math.floor(i / width) * TILE_SIZE
+      if (owner !== 0) g.rect(x, y, TILE_SIZE, TILE_SIZE).fill({ color: tribeColor(owner), alpha: 0.14 }) // their land, faintly
+      const edge = (n: number, ok: boolean) => !ok || land[n] !== owner
+      const c = { color: colorOf(owner), alpha: 0.85 }
+      const w = 2
+      if (edge(i - width, i >= width)) g.rect(x, y, TILE_SIZE, w).fill(c)
+      if (edge(i + width, i + width < width * height)) g.rect(x, y + TILE_SIZE - w, TILE_SIZE, w).fill(c)
+      if (edge(i - 1, i % width !== 0)) g.rect(x, y, w, TILE_SIZE).fill(c)
+      if (edge(i + 1, (i + 1) % width !== 0)) g.rect(x + TILE_SIZE - w, y, w, TILE_SIZE).fill(c)
+    }
+    this.bakeMap()
+  }
+
   private drawFog(map: TileMap): void {
     const g = this.fog.clear()
     this.freshness.forEach((f, i) => {
