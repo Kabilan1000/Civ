@@ -99,6 +99,13 @@ function readTipsSeen(): Set<string> {
 
 export const MomentCards = memo(function MomentCards({ controller, lastEventId, worldId, speed, paused, guided = false, onFollow }: Props) {
   const [cards, setCards] = useState<Card[]>([])
+  // Said out loud when a moment drops the speed (a playtest: "speed silently drops to 3x").
+  const [slowedFor, setSlowedFor] = useState<string | null>(null)
+  useEffect(() => {
+    if (slowedFor === null) return
+    const t = window.setTimeout(() => setSlowedFor(null), 5000)
+    return () => window.clearTimeout(t)
+  }, [slowedFor])
   const [slow, setSlow] = useState(readSlow)
   const seen = useRef({ worldId, eventId: lastEventId, faithEarned: controller.state.spirit.faithEarned })
   const [tipsSeen] = useState(readTipsSeen) // mutated in place: which kinds have had their first-time tip
@@ -149,7 +156,11 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
     if (slow && !guided && answerable && pausesFor(fresh, paused)) {
       controller.setPaused(true)
       pausedForPrayer.current = true
-    } else if (slow && slowsDown(fresh, speed, paused)) controller.setSpeed(3)
+    } else if (slow && slowsDown(fresh, speed, paused)) {
+      controller.setSpeed(3)
+      const why = fresh.find((m) => m.kind === 'died') ? 'a death' : fresh.find((m) => m.kind === 'born') ? 'a birth' : 'a prayer'
+      setSlowedFor(why)
+    }
   }, [controller, lastEventId, worldId, slow, speed, paused, tipsSeen, guided])
 
   // Paused for a prayer: once every prayer is answered (or gone), play on by itself. A manual resume ends it.
@@ -226,7 +237,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
         ),
       )}
       <button type="button" className="chip moments-slow" aria-pressed={slow} onClick={toggleSlow} title="Pause when someone prays (play resumes once no prayer can be answered); at 10× or 100×, drop to 3× when someone is born or dies">
-        Pause for prayers
+        {slowedFor ? `Slowed to 3× for ${slowedFor}` : 'Pause for prayers'}
       </button>
     </div>
   )
