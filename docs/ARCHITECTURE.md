@@ -312,6 +312,12 @@ lists a world's goals); reaching the last goal pushes `legacy` once, and the UI
 opens the island's story (Legacy.tsx). Child wishes wait
 `WISH_AFTER_PARTNERED_DAYS` after a couple pairs. A visit names the host who
 greets the visitor (`citizenIds[1]`) and is a `visited` life entry in both lives.
+Playtest 11: with no prophet, after `UNHEARD_QUIET_DAYS` without any prayer the
+neediest person prays for themselves (no `prophet` in the event), or in quiet
+times a couple wishes for a child. Strangers believe only in help they needed:
+Healing on the ailing, Blessing as a couple's wish (with Dream on the exhausted
+and Calm on a live quarrel). Winter losses count only your own people. Children
+never greet visitors.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

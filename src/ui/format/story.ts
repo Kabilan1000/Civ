@@ -163,6 +163,13 @@ export function lifeStory(state: WorldState, c: Citizen): LifeStory {
       if (other && kinOf(c, other) !== null) continue
       told.add(key)
     }
+    // Said once (playtest 11): an answered prayer already names the omen sent that moment, and a second new home
+    // tells nothing the first didn't.
+    if (e.kind === 'blessed' && c.life.some((x) => x.kind === 'answered' && x.tick === e.tick)) continue
+    if (e.kind === 'movedIn') {
+      if (told.has('movedIn')) continue
+      told.add('movedIn')
+    }
     const l = entryLine(state, c, e)
     if (l) lines.push(l)
   }

@@ -80,4 +80,29 @@ describe('playtest 10', () => {
     expect(castOmen(s, 'dream', { citizenId: r.id }).ok).toBe(true)
     expect(r.belief - afterRested).toBeGreaterThanOrEqual(STRANGER_MIRACLE_BELIEF)
   })
+
+  it('playtest 11: Healing a healthy stranger or Blessing one with no wish wins no belief; healing the ill does', async () => {
+    const { STRANGER_MIRACLE_BELIEF } = await import('../constants.ts')
+    const s = createWorld({ seed: 'pt11-bless', width: 72, height: 48, rivals: 2 })
+    stepN(s, 2 * DAY)
+    if (!s.spirit.unlocked.includes('blessing')) s.spirit.unlocked.push('blessing')
+    const prophet = s.citizens.find((c) => c.alive && c.tribe === 0)!
+    prophet.belief = 100
+    s.spirit.prophetId = prophet.id
+    s.spirit.faith = 60
+    const r = s.citizens.find((c) => c.alive && c.tribe === 1 && c.partnerId === null)!
+    r.belief = 0
+    r.sickUntil = null
+    r.needs.health = 100
+    const healed = castOmen(s, 'healing', { citizenId: r.id })
+    if (healed.ok) expect(r.belief).toBeLessThan(STRANGER_MIRACLE_BELIEF)
+    const before = r.belief
+    if (castOmen(s, 'blessing', { citizenId: r.id }).ok) expect(r.belief - before).toBeLessThan(STRANGER_MIRACLE_BELIEF)
+    const ill = s.citizens.find((c) => c.alive && c.tribe === 1 && c.id !== r.id)!
+    ill.belief = 0
+    ill.sickUntil = s.tick + 3 * DAY
+    ill.needs.health = 50
+    expect(castOmen(s, 'healing', { citizenId: ill.id }).ok).toBe(true)
+    expect(ill.belief).toBeGreaterThanOrEqual(STRANGER_MIRACLE_BELIEF)
+  })
 })

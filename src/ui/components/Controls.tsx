@@ -91,8 +91,11 @@ export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, o
   return (
     <div className="controls" aria-label="Simulation controls">
       <span className="clock" aria-live="off" data-testid="clock" title={calendarHint(snapshot.tick)}>
+        {/* A day runs dawn to dawn, so the small hours still belong to it: say so (playtest 11: "Spring 4 · 03:54" after
+            "Spring 4 · 06:06" read as time going backwards). */}
+        {snapshot.hour < 6 && 'Night of '}
         <span data-testid="clock-date">{formatDate(snapshot.tick)}</span> · {pad(snapshot.hour)}:{pad(snapshot.minute)} ·{' '}
-        {snapshot.hour < 6 ? 'Late night' : PHASE_LABEL[snapshot.phase]}
+        {snapshot.hour < 6 ? 'before dawn' : PHASE_LABEL[snapshot.phase]}
         <span className="clock-day" data-testid="clock-day">Day {snapshot.day}</span>
       </span>
       <button

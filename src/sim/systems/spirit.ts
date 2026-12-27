@@ -26,6 +26,7 @@ import {
   STRANGER_MIRACLE_BELIEF,
   STRANGER_WITNESS_BELIEF,
   TURN_BELIEF,
+  UNHEARD_QUIET_DAYS,
   WISH_AFTER_PARTNERED_DAYS,
   BELIEF_PER_FAITH_EARLY,
   EARLY_FAITH_DAYS,
@@ -215,7 +216,7 @@ function dawn(state: WorldState): void {
 /** Quiet times (v25, playtests: "long stretches with nothing to do; faith at the limit buys nothing"): with no
  *  hardship to bring, the prophet may bring a couple's wish for a child — only once Blessing can grant it, only
  *  for a couple ready for one (lowest id first), and not again soon. */
-function raiseWish(state: WorldState, prophet: Citizen, expires: number): void {
+function raiseWish(state: WorldState, prophet: Citizen | null, expires: number): void {
   const s = state.spirit
   if (!s.unlocked.includes('blessing')) return
   const cooldown = WISH_COOLDOWN_DAYS * TICKS_PER_DAY
@@ -231,7 +232,8 @@ function raiseWish(state: WorldState, prophet: Citizen, expires: number): void {
     a.lastPrayerTick = state.tick
     b.lastPrayerTick = state.tick
     s.counters.prayers++
-    pushEvent(state, 'prayed', [a.id, b.id], { kind: 'child', scope: 'person', prophet: prophet.id })
+    pushEvent(state, 'prayed', [a.id, b.id], { kind: 'child', scope: 'person', ...(prophet ? { prophet: prophet.id } : {}) })
+    if (!prophet) s.lastRelayTick = state.tick
     return // (no relay cooldown: a real need may follow at the next check)
   }
 }
@@ -452,7 +454,32 @@ function prayers(state: WorldState): void {
   // A personal prayer only once there is a prophet to relay it — one at a time, never the tribe's own need again.
   const prophet = s.prophetId === null ? undefined : byId(state, s.prophetId)
   // One relay (single or a pair) at a time — a wish gives way to a real need (a review: it held them back two days).
-  if (!prophet?.alive || s.prayers.some((p) => p.scope === 'person' && p.kind !== 'child')) return
+  if (s.prayers.some((p) => p.scope === 'person' && p.kind !== 'child')) return
+  if (!prophet?.alive) {
+    // No prophet yet: after a quiet spell, the one in greatest need prays for themselves (playtest 11: on a small
+    // island, two prayers in fifty days, so belief faded and no prophet ever rose).
+    const lastHeard = Math.max(s.lastRelayTick, s.lastPetitionTick)
+    if (s.prayers.length > 0 || (lastHeard >= 0 && state.tick - lastHeard < UNHEARD_QUIET_DAYS * TICKS_PER_DAY)) return
+    const cooldownAlone = PRAYER_COOLDOWN_DAYS * TICKS_PER_DAY
+    let best: { c: Citizen; kind: PrayerKind; urgency: number; otherId?: number } | null = null
+    for (const c of people) {
+      if (c.lastPrayerTick !== null && state.tick - c.lastPrayerTick < cooldownAlone) continue
+      const own = prayerNeed(state, c)
+      if (own && (!best || own.urgency < best.urgency)) best = { c, ...own } // ties: lower id (scanned first)
+    }
+    if (!best) {
+      if (!s.prayers.some((p) => p.scope === 'tribe') && tribeNeed(state) === null) raiseWish(state, null, expires) // a couple's wish, in quiet times
+      return
+    }
+    const p: Prayer = { id: s.nextPrayerId++, scope: 'person', citizenId: best.c.id, kind: best.kind, tick: state.tick, expiresTick: expires }
+    if (best.otherId !== undefined) p.otherId = best.otherId
+    s.prayers.push(p)
+    best.c.lastPrayerTick = state.tick
+    s.counters.prayers++
+    s.lastRelayTick = state.tick
+    pushEvent(state, 'prayed', best.otherId === undefined ? [best.c.id] : [best.c.id, best.otherId], { kind: best.kind, scope: 'person' })
+    return
+  }
   if (s.lastRelayTick >= 0 && state.tick - s.lastRelayTick < RELAY_COOLDOWN_DAYS * TICKS_PER_DAY) return
   const tribeKind = s.prayers.find((p) => p.scope === 'tribe')?.kind
   const cooldown = PRAYER_COOLDOWN_DAYS * TICKS_PER_DAY
@@ -626,7 +653,15 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   if (c) act.targetId = c.id
   // Other tribes believe only in miracles that met a real need (playtest 10: a tribe was won in one paused moment with
   // Dreams on the rested and Calms on friends): healing the ailing, a live quarrel mended, the truly exhausted, the land.
-  const metNeed = omen === 'dream' ? (c?.needs.energy ?? 100) < PRAY_ENERGY_BELOW : omen === 'calm' ? c !== undefined && quarrelPartner(state, c, target.otherId) !== undefined : true
+  // Strangers believe in help they needed (playtest 11: four Blessings on anyone turned a tribe in ten days, while
+  // the panel promised healing and mending): Healing on the ailing, Blessing only as a couple's wish for a child.
+  const partnerOf = c?.partnerId == null ? undefined : byId(state, c.partnerId)
+  const metNeed =
+    omen === 'dream' ? (c?.needs.energy ?? 100) < PRAY_ENERGY_BELOW
+    : omen === 'calm' ? c !== undefined && quarrelPartner(state, c, target.otherId) !== undefined
+    : omen === 'healing' ? c !== undefined && ailing(c)
+    : omen === 'blessing' ? c !== undefined && partnerOf !== undefined && readyForChild(state, c, partnerOf)
+    : true
   // ── The effect: real changes to the world, misread or not.
   let answers: (p: Prayer) => boolean
   switch (omen) {

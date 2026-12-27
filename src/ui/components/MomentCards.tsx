@@ -23,6 +23,7 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
   }
   const a = answerFor(state, prayer)
   return (
+    <>
     <button
       type="button"
       className="chip answer-chip"
@@ -34,6 +35,10 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
     >
       Answer: {OMEN_INFO[a.omen].name} · {omenCost(state, a.omen)}
     </button>
+    {/* Shown, not only as a hover title: on a tablet the reason was invisible, and an unanswerable prayer doesn't
+        stop time (playtest 11: "a prayer did not pause the game"). */}
+    {a.blocked !== null && <span className="muted small answer-blocked">{a.blocked} Time goes on meanwhile.</span>}
+    </>
   )
 }
 
@@ -149,9 +154,13 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
       : e.kind === 'tribeLost' ? { kicker: 'A people is gone', title: `The ${String(d.name ?? '')} are no more` }
       : { kicker: 'Goal reached', title: GOALS.find((g) => g.id === d.goal)?.title ?? '' }
     setBanner({ key: e.id, ...next })
-    const t = window.setTimeout(() => setBanner((b) => (b?.key === e.id ? null : b)), 4200)
-    return () => window.clearTimeout(t)
   }, [controller, lastEventId, worldId])
+  // Its own timer: one tied to the effect above was cleared by the next event, so the banner never left (playtest 11).
+  useEffect(() => {
+    if (!banner) return
+    const t = window.setTimeout(() => setBanner((b) => (b?.key === banner.key ? null : b)), 4200)
+    return () => window.clearTimeout(t)
+  }, [banner])
 
   // New moments since the last look. A different world starts from its current events (no backlog).
   useEffect(() => {
@@ -265,10 +274,14 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
               {c.tip && <p className="moment-tip">{c.tip}</p>}
               <div className="moment-actions">
                 {c.moment.kind === 'prayed' && (
-                  <AnswerButton controller={controller} prayerOf={c.moment.event} onAnswered={() => setCards((old) => old.filter((x) => x !== c))} />
+                  <AnswerButton controller={controller} prayerOf={c.moment.event} onAnswered={() => {
+                    setCards((old) => old.filter((x) => x !== c))
+                    // Show the miracle where it lands (playtest 11: the heal happened off-camera, "only text").
+                    if (state.citizens.some((x) => x.id === c.moment!.subjectId && x.alive)) onFollow(c.moment!.subjectId)
+                  }} />
                 )}
                 {state.citizens.some((x) => x.id === c.moment!.subjectId && x.alive) && (
-                  <button type="button" className="chip" onClick={() => onFollow(c.moment!.subjectId)}>
+                  <button type="button" className="chip" onClick={() => { onFollow(c.moment!.subjectId); setCards((old) => old.filter((x) => x !== c)) }}>
                     Follow {nameOf(c.moment.subjectId)}
                   </button>
                 )}
@@ -278,7 +291,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
         ),
       )}
       <button type="button" className="chip moments-slow" aria-pressed={slow} onClick={toggleSlow} title="Pause when someone prays (play resumes once no prayer can be answered); at 10× or 100×, drop to 3× when someone is born or dies">
-        {slowedFor ? `Slowed to 3× for ${slowedFor}` : slow ? '✓ Pause for prayers: on' : 'Pause for prayers: off'}
+        {slowedFor ? `Slowed to 3× for ${slowedFor}` : slow ? '✓ Stop time when someone prays' : 'Time keeps going when someone prays'}
       </button>
     </div>
     </>

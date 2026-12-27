@@ -111,8 +111,10 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
             </>
           ) : devout ? (
             <span className="muted">
-              No prophet yet. <CitizenLink id={devout.id} name={devout.name} onSelect={onSelect} /> believes most ({devout.belief}/{PROPHET_MIN_BELIEF}): answer the tribe's prayers and
-              someone will rise to speak for you.
+              No prophet yet. <CitizenLink id={devout.id} name={devout.name} onSelect={onSelect} /> believes most ({devout.belief}/{PROPHET_MIN_BELIEF})
+              {devout.belief >= PROPHET_MIN_BELIEF
+                ? ': they will rise as your prophet at dawn.' // (playtest 11: "39/35 and no prophet" — it comes at dawn)
+                : ": answer the tribe's prayers and someone will rise to speak for you."}
             </span>
           ) : null}
         </p>

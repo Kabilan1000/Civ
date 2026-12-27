@@ -602,6 +602,12 @@ export class WorldRenderer implements FrameRenderer {
     }
     if (state.map === this.mapRef) this.refreshFog(state)
     if (state.tribes.length > 0) this.refreshBorders(state)
+    else if (this.bordersKey !== 'none') {
+      // No borders in a world without other tribes, and none left over from the last world (playtest 11).
+      this.bordersKey = 'none'
+      this.borders.clear()
+      this.bakeMap()
+    }
 
     const key = state.structures.map((s) => `${s.id}:${s.kind}:${s.tile}:${s.stage}:${s.woodDelivered}:${Math.floor((s.buildProgress / Math.max(1, s.buildCost)) * 4)}${s.tribe === 0 ? '' : `:${state.map.discovered[s.tile]}:${state.tribes.find((t) => t.id === s.tribe)?.turnedTick ?? ''}`}`).join('|')
     if (key !== this.structuresKey) {

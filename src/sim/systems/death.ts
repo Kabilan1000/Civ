@@ -36,7 +36,8 @@ export function killCitizen(state: WorldState, c: Citizen, cause: DeathCause): v
   c.sickUntil = null
   c.immuneUntil = 0
   c.turnedAwayUntil = 0
-  if (cause !== 'oldAge') state.hardship.winterLosses++ // judged at the end of winter (systems/illness.ts)
+  // Your people only (playtest 11: other tribes' starved counted as "4 died this winter" with none of yours lost).
+  if (cause !== 'oldAge' && c.tribe === 0) state.hardship.winterLosses++ // judged at the end of winter (systems/illness.ts)
   clearPath(c)
   c.lastScores = []
   if (c.carrying) {

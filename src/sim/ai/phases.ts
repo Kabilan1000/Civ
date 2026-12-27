@@ -18,6 +18,7 @@ import { findPath } from '../path/astar.ts'
 import { getCampfire, knownOf } from '../structures.ts'
 import { isAvailableForChat } from '../systems/social.ts'
 import { beginTask } from './travel.ts'
+import { isChild } from '../citizens/life.ts'
 import { remember } from '../citizens/memory.ts'
 import { pushEvent } from '../events.ts'
 import { nextInt } from '../rng.ts'
@@ -74,7 +75,7 @@ export function enterArrivalPhase(state: WorldState, c: Citizen): void {
         // lives (playtest 10: "Kira visits the camp…" said nothing of whom she met).
         let greet: Citizen | null = null
         for (const o of state.citizens) {
-          if (o.tribe !== fire.tribe || !isAvailableForChat(o) || manhattan(o.pos, c.pos) > VISIT_GREET_RADIUS) continue
+          if (o.tribe !== fire.tribe || !isAvailableForChat(o) || isChild(state, o) || manhattan(o.pos, c.pos) > VISIT_GREET_RADIUS) continue // (no babies at the door: playtest 11)
           if (!greet || manhattan(o.pos, c.pos) < manhattan(greet.pos, c.pos)) greet = o
         }
         pushEvent(state, 'visited', greet ? [c.id, greet.id] : [c.id], { tribe: fire.tribe, name: state.tribes.find((t) => t.id === host)?.name ?? '' })

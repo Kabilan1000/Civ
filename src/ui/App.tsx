@@ -27,6 +27,7 @@ import { shortcutFor } from './shortcuts.ts'
 import { prayerWaiting } from './format/waiting.ts'
 import { Legacy } from './components/Legacy.tsx'
 import { TOUCH } from './format/touch.ts'
+import { PersonPeek } from './components/PersonPeek.tsx'
 import type { Speed } from '../sim/index.ts'
 
 interface Toast {
@@ -105,8 +106,11 @@ export default function App() {
   const learned = new Set<StepId>([...learnedStored, ...shownByWorld])
   useEffect(() => {
     // Keep what the world showed, so a new world doesn't un-learn it (storage only).
-    const all = new Set([...readJson<StepId[]>(LEARNED_KEY, []), ...stepsShownByWorld(controller.state)])
+    // Also into memory: a restart used to un-tick steps until the page reloaded (playtest 10).
+    const shown = stepsShownByWorld(controller.state)
+    const all = new Set([...readJson<StepId[]>(LEARNED_KEY, []), ...shown])
     writeJson(LEARNED_KEY, [...all])
+    setLearnedStored((old) => (shown.every((id) => old.has(id)) ? old : new Set([...old, ...shown]))) // eslint-disable-line react-hooks/set-state-in-effect -- mirrors storage
   }, [controller, snapshot.tick, snapshot.worldId])
   const [simple, setSimple] = useState(() => readJson<boolean>(SIMPLE_KEY, readJson<string>(INTRO_KEY_JSON, '') !== 'seen'))
   const toggleSimple = useCallback(() => {
@@ -288,18 +292,28 @@ export default function App() {
       }
       if (action === 'togglePause' || action.startsWith('speed')) learn('pace')
       else if (action === 'deselect') {
-        if (followingRef.current) setFollowing(null)
-        else setSelection(null)
+        if (followingRef.current) {
+          setFollowing(null)
+          rendererRef.current?.resetView('camp') // "Esc zooms back out", as the guide says (playtest 11)
+        } else setSelection(null)
       } else if (action === 'follow') {
         if (followingRef.current) setFollowing(null)
         else if (selectedRef.current !== null) follow(selectedRef.current)
       }
     }
+    // A button clicked with the mouse or a finger gives focus back, so Space plays/pauses instead of pressing it again
+    // (playtest 11: Space re-pressed the last clicked button). Outside dialogs only: a dialog keeps its focus.
+    const onClick = (e: MouseEvent) => {
+      const b = (e.target as HTMLElement | null)?.closest?.('button')
+      if (e.detail > 0 && b && !b.closest('.modal') && document.activeElement === b) b.blur()
+    }
     window.addEventListener('keydown', onKey)
     window.addEventListener('pointerdown', onPointer, true)
+    window.addEventListener('click', onClick)
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointerdown', onPointer, true)
+      window.removeEventListener('click', onClick)
     }
   }, [controller, dialogOpen, follow, learn, notify])
 
@@ -325,6 +339,7 @@ export default function App() {
       <main className="layout">
         <div className="world-col">
           <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={pick} followId={followId} onFollow={follow} onRenderer={(r) => (rendererRef.current = r)}>
+            {selectedId !== null && <PersonPeek controller={controller} citizenId={selectedId} following={followId === selectedId} onFollow={follow} onClose={() => { follow(null); select(null) }} />}
             {/* Until the first tap on a person, the map says how (playtest 10: a phone player tapped nothing, then left). */}
             {!everPicked && !intro && (tutorial === null || tutorial === 'done') && (
               <div className="tap-hint" aria-hidden>

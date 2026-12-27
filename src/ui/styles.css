@@ -596,8 +596,17 @@ kbd {
 .map-banner-kicker { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cat-faith); }
 @keyframes banner-in { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .map-banner { animation: none; } }
-.tap-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; pointer-events: none; padding: 6px 14px; border-radius: 999px;
+.tap-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 4; pointer-events: none; padding: 6px 14px; border-radius: 999px;
   background: rgb(16 20 26 / 0.85); border: 1px solid var(--cat-faith); color: #fff3c4; font-size: 0.85rem; animation: tap-pulse 2s ease-in-out infinite; }
 @keyframes tap-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(242 193 78 / 0.5); } 50% { box-shadow: 0 0 0 8px rgb(242 193 78 / 0); } }
 @media (prefers-reduced-motion: reduce) { .tap-hint { animation: none; } }
 .tribe-hint { color: var(--cat-faith); }
+.person-peek { display: none; }
+@media (max-width: 1000px) {
+  .person-peek { display: grid; gap: 4px; position: absolute; left: 8px; top: 8px; z-index: 5; width: min(240px, calc(100% - 150px)); padding: 8px 10px;
+    border-radius: 10px; background: rgb(16 20 26 / 0.92); border: 1px solid var(--border); }
+  .person-peek p { margin: 0; }
+  .map:has(.person-peek) .follow-chip { display: none; } /* Follow lives in the person card while it is open */
+  .person-peek-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .person-peek-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+}

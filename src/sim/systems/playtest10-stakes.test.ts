@@ -118,4 +118,18 @@ describe('stakes', () => {
       if (paired) expect(w.tick - paired.tick).toBeGreaterThanOrEqual(WISH_AFTER_PARTNERED_DAYS * DAY)
     }
   }, 120000)
+
+  it('with no prophet yet, someone in need prays for themselves after a quiet spell (playtest 11)', async () => {
+    const { UNHEARD_QUIET_DAYS } = await import('../constants.ts')
+    const s = createWorld({ seed: 'little-worlds', width: 36, height: 24 })
+    stepN(s, 30 * DAY)
+    const own = s.events.filter((e) => e.kind === 'prayed' && e.data?.scope === 'person' && e.data?.prophet === undefined)
+    expect(own.length).toBeGreaterThan(0)
+    // never on top of another open prayer, and only after the quiet spell since the last one
+    const heard = s.events.filter((e) => e.kind === 'prayed')
+    for (const e of own) {
+      const before = heard.filter((x) => x.tick < e.tick).at(-1)
+      if (before) expect(e.tick - before.tick).toBeGreaterThanOrEqual(UNHEARD_QUIET_DAYS * DAY)
+    }
+  }, 60000)
 })

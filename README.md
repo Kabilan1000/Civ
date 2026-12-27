@@ -111,8 +111,10 @@ their prayers — and life on the island is not easy.
   and only the omens that would help, each saying what it will do. Answer it
   and everyone's belief grows; let it fade and it shrinks. A petition stays
   open at least 18 hours, and the same need rests a day after it closes.
-  With **Pause for prayers** on (the default) the game pauses when someone
-  prays and plays on once every prayer is answered or gone. Healing one
+  With **Stop time when someone prays** on (the default) the game pauses when someone
+  prays and plays on once every prayer is answered or gone. A prayer you can't afford
+  to answer yet says why, and doesn't stop time. Before you have a prophet,
+  someone in need prays to you directly after a few quiet days. Healing one
   person answers the tribe's sickness petition only while two or fewer are
   sick.
 - **Faith** grows each dawn from your people's belief, and you can only
@@ -214,7 +216,7 @@ for the dead, **Why?**: the recorded cause and what the village was like
 that day.
 
 **Moments** — births, deaths, new couples and comings of age — pop up over
-the map as they happen, each with **Follow**. With **Pause for prayers** on,
+the map as they happen, each with **Follow**. With **Stop time when someone prays** on,
 a new prayer pauses the game, and a birth or death drops 10× or 100× to 3×.
 
 ## Living land

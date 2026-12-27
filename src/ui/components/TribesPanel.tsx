@@ -107,7 +107,7 @@ export function TribesPanel({ controller, snapshot, onShowTile, notify }: Props)
       {tribes.every((t) => t.turnedTick !== null) ? (
         <p className="muted small">Every tribe on the island follows you. Their sick pray to you with your own people's.</p>
       ) : (
-        <p className="muted small">Until they turn to you they follow their own gods, but they see your miracles. Heal their sick or mend their quarrels: the one you help and everyone who sees it believe more. At {TURN_BELIEF} a tribe turns to you.</p>
+        <p className="muted small">Until they turn to you they follow their own gods, but they see your miracles. Heal their sick, mend their quarrels, grant a couple's wish: the one you help and everyone who sees it believe more. Help nobody needed wins nothing. At {TURN_BELIEF} a tribe turns to you.</p>
       )}
     </section>
   )

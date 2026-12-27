@@ -176,7 +176,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return ['The ', String(d.name ?? ''), ' tribe turns to you. They have seen enough of your miracles: their belief now feeds your faith.']
     case 'visited':
       return Number(d.tribe) === 0
-        ? [who(0), ' of the ', String(d.name ?? ''), ' tribe comes to visit your camp', ...(e.citizenIds[1] !== undefined ? [', and ', who(1), ' goes to greet them.'] : ['.'])]
+        ? [who(0), ' comes to visit your camp', ...(e.citizenIds[1] !== undefined ? [', and ', who(1), ' goes to greet them.'] : ['.'])]
         : [who(0), ' visits the camp of the ', String(d.name ?? ''), ' tribe', ...(e.citizenIds[1] !== undefined ? [' and sits down with ', who(1), '.'] : ['.'])]
     case 'joinedTribe':
       return Number(d.to) === 0
@@ -260,7 +260,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       if (d.goal === 'stores') return [`Winter came with ${have} food stored, short of the ${need} the goal asked. It will be judged again next winter.`]
       if (d.goal === 'hardWinter')
         return d.lost
-          ? [`Spring came: ${String(d.lost)} died this winter (not of old age), so the goal of bringing ${need} people safely through was missed. Next winter, try again.`]
+          ? [`Spring came: ${String(d.lost)} of your people died this winter (not of old age), so the goal of bringing ${need} people safely through was missed. Next winter, try again.`]
           : [`Spring came with ${have} people, short of the ${need} the goal asked to bring safely through the winter. Next winter, try again.`]
       return [`A tribe goal was missed this time: ${GOAL_TEXT[String(d.goal) as GoalId] ?? String(d.goal)} (${have} of ${need}).`]
     }

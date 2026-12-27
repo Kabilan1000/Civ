@@ -3,7 +3,7 @@
 // one-line tip the first time each kind of moment happens, and a card when a
 // new omen unlocks. Pure: storage and rendering live in the components.
 
-import type { WorldState } from '../../sim/index.ts'
+import { PROPHET_MIN_BELIEF, type WorldState } from '../../sim/index.ts'
 import type { MomentKind } from './moments.ts'
 
 export type StepId = 'pace' | 'follow' | 'answer' | 'story' | 'prophet'
@@ -21,7 +21,7 @@ export const FIRST_STEPS: readonly Step[] = [
   { id: 'follow', title: 'Follow someone', hint: 'Click a person on the map, then Follow (or press F). Esc zooms back out.', touchHint: 'Tap a person on the map, then Follow. Stop, or the Camp button, zooms back out.' },
   { id: 'answer', title: 'Answer a prayer', hint: 'When someone glows gold, they are praying. Press Answer on their card, or in the Spirit panel.' },
   { id: 'story', title: 'Read a life story', hint: "Select anyone and open the Story tab: their life, as it really happened." },
-  { id: 'prophet', title: 'Raise a prophet', hint: 'Answered prayers build belief. When someone reaches 40, they will speak for you.' },
+  { id: 'prophet', title: 'Raise a prophet', hint: `Answered prayers build belief. When someone reaches ${PROPHET_MIN_BELIEF}, they will speak for you.` },
 ]
 
 /** Steps the world itself shows are done (the rest are recorded when the player does them). */

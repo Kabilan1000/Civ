@@ -639,6 +639,8 @@ export const TURN_BELIEF = 20
 export const RIVAL_BELIEF_FADE_DAYS = 3
 /** A couple's wish for a child comes no sooner than this many days after they become partners. */
 export const WISH_AFTER_PARTNERED_DAYS = 8
+/** With no prophet yet, someone in need prays for themselves after this many days without any prayer. */
+export const UNHEARD_QUIET_DAYS = 3
 /** A known tribe down to this many people sends word that it is dying out (once, until it recovers). */
 export const TRIBE_DWINDLING_PEOPLE = 4
 /** Calm eases a quarrel only while the pair's average feeling is below this (a mended pair can't be calmed again). */
