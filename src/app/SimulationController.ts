@@ -14,6 +14,7 @@ import {
   BASE_TICKS_PER_SECOND,
   castOmen,
   chooseDomain,
+  declinePrayer,
   createWorld,
   getCivStats,
   getClockTime,
@@ -168,6 +169,14 @@ export class SimulationController {
   /** Choose the spirit's nature, once (a recorded input). */
   chooseDomain(domain: Domain): boolean {
     const r = chooseDomain(this.world, domain)
+    if (r.ok) this.actedSinceSave = true
+    this.publish()
+    return r.ok
+  }
+
+  /** Let a prayer pass on purpose (a recorded input): its belief cost is paid now. */
+  declinePrayer(prayerId: number): boolean {
+    const r = declinePrayer(this.world, prayerId)
     if (r.ok) this.actedSinceSave = true
     this.publish()
     return r.ok

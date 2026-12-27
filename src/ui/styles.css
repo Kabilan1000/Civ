@@ -133,8 +133,8 @@ button { font: inherit; color: inherit; }
 .details-chip { margin-left: auto; }
 .below-map.simple { grid-template-columns: minmax(0, 1fr); }
 .moment-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.answer-chip { background: var(--cat-faith); color: #1d1606; border-color: var(--cat-faith); font-weight: 600; }
-.answer-chip:disabled { background: var(--panel-2); color: var(--muted); border-color: var(--border); font-weight: 400; cursor: not-allowed; }
+.chip.answer-chip { background: var(--cat-faith); color: #1d1606; border-color: var(--cat-faith); font-weight: 600; }
+.chip.answer-chip:disabled { background: var(--panel-2); color: var(--muted); border-color: var(--border); font-weight: 400; cursor: not-allowed; }
 
 /* Nature (domain) and tribe goals (v17) */
 .domain-choice { border: 1px solid var(--cat-faith); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; background: #2c2510; }
@@ -615,4 +615,45 @@ kbd {
   .map-banner { top: 6px; padding: 6px 14px; z-index: 7; }
   .map-banner strong { font-size: 1rem; }
   .map-banner-kicker { font-size: 0.65rem; }
+}
+/* Letting a prayer pass (the user: no way to skip, no visible consequence). */
+.choice-stakes { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 2px; }
+.stake-answer { color: var(--cat-faith); }
+.stake-pass { color: #e7a38f; }
+.stake-line { flex-basis: 100%; display: block; line-height: 1.35; }
+.pass-btn, .pass-chip { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 36px; }
+.pass-btn { margin-top: 2px; }
+.faith-howto { margin: 6px 0 8px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--panel-2); }
+.faith-howto summary { cursor: pointer; font-weight: 600; color: var(--cat-faith); min-height: 28px; display: list-item; }
+.faith-howto ol { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 6px; line-height: 1.4; }
+.howto-now { color: var(--cat-faith); }
+.faith[role='button'] { cursor: pointer; }
+/* Phones (the user: "the mobile version kind of sucks"): a slim header so the map gets the screen, the prayer card
+   compact over the map's lower edge, hints clear of the view buttons. */
+.phone-only { display: none !important; }
+@media (max-width: 720px) {
+  .topbar { padding: 4px 8px; gap: 4px; }
+  .topbar > .details-chip { display: none; }
+  .controls .world-tools.open .phone-only { display: inline-block !important; }
+  .controls { gap: 4px; width: 100%; justify-content: space-between; }
+  .controls .clock { border: 0; background: none; padding: 0 2px; font-size: 0.78rem; color: var(--text-2); text-align: left; min-height: 0; }
+  .controls button, .segmented button { min-height: 38px; padding: 6px 9px; }
+  .controls .world-tools.open { top: 56px; }
+  .map-view-buttons .chip, .follow-chip { padding: 6px 10px; font-size: 0.8rem; min-height: 32px; }
+  .tap-hint { top: auto; bottom: 52px; font-size: 0.8rem; white-space: nowrap; }
+  .moments { max-width: calc(100% - 12px); right: 6px; bottom: 6px; gap: 4px; }
+  .moment { padding: 6px 9px; font-size: 0.78rem; }
+  .moment p { margin: 1px 0 4px; }
+  .moment-tip { font-size: 0.72rem; }
+  .moment .chip { min-height: 34px; padding: 4px 10px; font-size: 0.8rem; }
+  .stake-line { font-size: 0.72rem; }
+  .moments-slow { min-height: 30px; padding: 4px 10px; font-size: 0.7rem; }
+}
+.map:has(.moment) .tap-hint { display: none; }
+@media (max-width: 720px) {
+  /* The spirit's nature, a one-time choice, rises over the map instead of hiding 1000px down the page (playtest 12),
+     but not over the guide or an open prayer. */
+  .domain-choice { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40; max-height: 62svh; overflow-y: auto;
+    box-shadow: 0 -8px 30px rgb(0 0 0 / 0.55); padding: 10px 12px; }
+  body:has(.coach) .domain-choice, body:has(.moment-prayed) .domain-choice { position: static; box-shadow: none; max-height: none; }
 }

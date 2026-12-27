@@ -1,0 +1,60 @@
+import {
+  ANSWERED_BELIEF,
+  BELIEF_BASELINE,
+  FADED_BELIEF,
+  PROPHET_CHAT_BELIEF,
+  TRIBE_ANSWERED_BELIEF,
+  TRIBE_FADED_BELIEF,
+  VESSEL_PER_AGE,
+  VESSEL_PROPHET,
+  WITNESS_BELIEF,
+  beliefPerFaith,
+  believers,
+  vesselCap,
+  type WorldState,
+} from '../../sim/index.ts'
+
+// How faith works, with this world's own numbers (the user: "we don't know how faith is accumulated and how it
+// works"). Open until the player has answered a few prayers; a tap away after that.
+
+export function FaithHowTo({ state, open, onToggle }: { state: WorldState; open: boolean; onToggle: (open: boolean) => void }) {
+  const s = state.spirit
+  const people = believers(state)
+  const sum = people.reduce((n, c) => n + c.belief, 0)
+  const per = beliefPerFaith(state)
+  const atDawn = Math.floor((s.faithCarry + sum) / per)
+  const cap = vesselCap(state)
+  return (
+    <details className="faith-howto" open={open} onToggle={(e) => onToggle((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>How faith works</summary>
+      <ol className="small">
+        <li>
+          <strong>Belief becomes faith at dawn.</strong> Each of your people holds some belief (0–100). Every dawn, all of it
+          together turns into faith: {per} belief = 1 faith, and the rest carries over to the next dawn.
+          <span className="howto-now">
+            {' '}
+            Now: {people.length} {people.length === 1 ? 'person holds' : 'people hold'} {sum} belief → <strong>+{atDawn}</strong> at the next dawn
+            {atDawn === 0 ? ` (${s.faithCarry + sum}/${per} toward the next point)` : ''}.
+          </span>
+        </li>
+        <li>
+          <strong>Raise belief by answering prayers.</strong> The one who prayed +{ANSWERED_BELIEF}, each of your people who sees the
+          miracle +{WITNESS_BELIEF}; a whole-tribe prayer +{TRIBE_ANSWERED_BELIEF} for everyone. Your prophet adds +{PROPHET_CHAT_BELIEF} a day to whoever they talk with.
+          More people, believing more, means more faith.
+        </li>
+        <li>
+          <strong>Belief falls when prayers go unanswered</strong>, whether they run out or you let them pass: −{FADED_BELIEF} for the
+          one who prayed, −{TRIBE_FADED_BELIEF} for everyone on a whole-tribe prayer. And every dawn, everyone's belief drifts 1 point
+          back toward {BELIEF_BASELINE}, so a spirit that stays silent slowly fades.
+        </li>
+        <li>
+          <strong>Spend it on omens.</strong> Each answer costs faith; reaching a tribe goal can also grant faith or a new omen.
+        </li>
+        <li>
+          <strong>Your faith has a limit: {cap}.</strong> It grows by {VESSEL_PER_AGE} with each new age, and by {VESSEL_PROPHET} while you
+          have a prophet. Faith beyond it is lost at dawn, so spend it rather than hoard it.
+        </li>
+      </ol>
+    </details>
+  )
+}

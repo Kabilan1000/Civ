@@ -329,6 +329,12 @@ world at Age 3+): each of your people and every person of a met tribe gains
 `SIGN_BELIEF` unless misread; it answers the fear petition. The renderer draws a
 heart over the target of an answered omen; the UI pans to a tribe's camp when it
 turns.
+Letting a prayer pass (playtest 12, the user): `declinePrayer` is a recorded act
+that closes a prayer at once and pays the unanswered cost now (`FADED_BELIEF` for
+a person, `TRIBE_FADED_BELIEF` for each believer on a tribe prayer; a wish costs
+nothing); `declineCost` gives the UI the numbers to show before the choice. The
+prophet is chosen on belief as it stood before the dawn drift, so "will rise at
+dawn" holds. A peace prayer closes with its own quarrel.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

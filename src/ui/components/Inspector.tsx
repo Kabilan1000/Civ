@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
 import {
   explainDecision,
@@ -61,6 +61,16 @@ interface Props {
 
 export function Inspector({ controller, snapshot, selectedId, onSelect, onTab }: Props) {
   const [tab, setTab] = useState<Tab>('overview')
+  // "Life story ↓" on the map card opens the Story tab (playtest 12).
+  useEffect(() => {
+    const open = (e: Event) => {
+      const t = (e as CustomEvent<Tab>).detail
+      setTab(t)
+      onTab?.(t)
+    }
+    window.addEventListener('little-worlds:open-tab', open)
+    return () => window.removeEventListener('little-worlds:open-tab', open)
+  }, [onTab])
   const state = controller.state
   void snapshot.tick // re-read the world whenever a new snapshot is published
   const detail = selectedId === null ? null : getCitizenDetail(state, selectedId)

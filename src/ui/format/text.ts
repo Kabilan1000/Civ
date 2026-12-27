@@ -239,6 +239,11 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
         ? [who(0), `'s prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'} — but the prophet misread the sign, and no one thanked the spirit.`]
         : [who(0), `'s prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'}.`]
     case 'prayerFaded':
+      if (d.declined === 1) {
+        if (d.kind === 'child') return [who(0), ' and ', who(1), "'s wish passes for now."]
+        if (d.scope === 'tribe') return [`You let the tribe's prayer ${PRAYER_TEXT[String(d.kind)] ?? ''} pass; their faith wavers.`]
+        return ['You let ', who(0), `'s prayer ${PRAYER_TEXT[String(d.kind)] ?? ''} pass; their faith wavers.`]
+      }
       if (d.scope === 'tribe') return [`The tribe's prayer ${PRAYER_TEXT[String(d.kind)] ?? ''} went unanswered; their faith wavers.`]
       return [who(0), `'s prayer ${PRAYER_TEXT[String(d.kind)] ?? ''} went unanswered; their faith wavers.`]
     case 'omen': {

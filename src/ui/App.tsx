@@ -331,7 +331,19 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <h1>Little Worlds</h1>
-        <Controls controller={controller} snapshot={snapshot} onOpenSaves={setSaves} confirm={setConfirmRequest} notify={notify} onSpeed={() => learn('pace')} />
+        <Controls
+          controller={controller}
+          snapshot={snapshot}
+          onOpenSaves={setSaves}
+          confirm={setConfirmRequest}
+          notify={notify}
+          onSpeed={() => learn('pace')}
+          extraTools={
+            <button type="button" className="phone-only" aria-pressed={!simple} onClick={toggleSimple}>
+              {simple ? 'Show village details' : 'Hide village details'}
+            </button>
+          }
+        />
         <button type="button" className="chip details-chip" aria-pressed={!simple} onClick={toggleSimple} title="Show or hide the village's history and land charts">
           Village details
         </button>
@@ -340,7 +352,7 @@ export default function App() {
       <main className="layout">
         <div className="world-col">
           <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={pick} followId={followId} onFollow={follow} onRenderer={(r) => (rendererRef.current = r)}>
-            {selectedId !== null && <PersonPeek controller={controller} citizenId={selectedId} following={followId === selectedId} onFollow={follow} onClose={() => { follow(null); select(null) }} />}
+            {selectedId !== null && <PersonPeek controller={controller} citizenId={selectedId} following={followId === selectedId} onFollow={follow} onStop={() => { follow(null); rendererRef.current?.resetView('camp') }} onClose={() => { follow(null); select(null) }} />}
             {/* Until the first tap on a person, the map says how (playtest 10: a phone player tapped nothing, then left). */}
             {!everPicked && !intro && (tutorial === null || tutorial === 'done') && (
               <div className="tap-hint" aria-hidden>

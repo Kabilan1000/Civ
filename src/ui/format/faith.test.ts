@@ -88,3 +88,20 @@ describe('plain words for petitions, offers and results', () => {
     expect(whyNow(s, c)).toBe('Deciding what to do next.')
   })
 })
+
+describe('choiceStakes (the user: "no clear consequence for skipping")', () => {
+  it('says what answering and letting pass do, with the numbers the sim uses', async () => {
+    const { choiceStakes } = await import('./faith.ts')
+    const { createWorld, stepN, TRIBE_ANSWERED_BELIEF, TRIBE_FADED_BELIEF, FADED_BELIEF } = await import('../../sim/index.ts')
+    const s = createWorld({ seed: 'stakes-ui' })
+    stepN(s, 160)
+    const tribe = s.spirit.prayers.find((p) => p.scope === 'tribe')!
+    const t = choiceStakes(s, tribe)
+    expect(t.answer).toContain(`+${TRIBE_ANSWERED_BELIEF} each`)
+    expect(t.pass).toContain(`−${TRIBE_FADED_BELIEF} each`)
+    const c = s.citizens.find((x) => x.alive && x.tribe === 0)!
+    const own = choiceStakes(s, { id: 1, scope: 'person', citizenId: c.id, kind: 'weariness', tick: s.tick, expiresTick: s.tick + 10 })
+    expect(own.pass).toContain(`−${FADED_BELIEF}`)
+    expect(choiceStakes(s, { id: 2, scope: 'person', citizenId: c.id, otherId: c.id, kind: 'child', tick: s.tick, expiresTick: s.tick + 10 }).pass).toContain('costs nothing')
+  })
+})

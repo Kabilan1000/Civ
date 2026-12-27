@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
 import { SPEEDS, TICKS_PER_DAY } from '../../sim/index.ts'
 import { calendarHint, formatDate } from '../format/calendar.ts'
@@ -23,6 +23,8 @@ interface Props {
   notify: (kind: 'ok' | 'error', text: string) => void
   /** Told when the player changes speed (the learning curve notes it). */
   onSpeed?: () => void
+  /** Phones: more tools that live in the World menu (desktop shows them elsewhere). */
+  extraTools?: ReactNode
 }
 
 /** A fresh random seed (UI only — the simulation itself never uses Math.random). */
@@ -87,7 +89,7 @@ function SeedRestart({ controller, unsaved, initialSeed, confirm, notify }: { co
   )
 }
 
-export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, onSpeed }: Props) {
+export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, onSpeed, extraTools }: Props) {
   // On phones the world tools (seed, size, restart, save, load) fold into one menu so the speed row fits on screen
   // (playtest 10: 3×/10× were off the edge of a sideways-scrolling header). On wider screens they stay inline.
   const [worldOpen, setWorldOpen] = useState(false)
@@ -133,6 +135,7 @@ export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, o
         World ▾
       </button>
       <div className={`world-tools${worldOpen ? ' open' : ''}`}>
+      {extraTools}
       {/* Re-mounted per world so the field shows the loaded/restarted world's seed. */}
       <SeedRestart key={snapshot.worldId} controller={controller} unsaved={snapshot.unsaved} initialSeed={snapshot.seed} confirm={confirm} notify={notify} />
       <button onClick={() => onOpenSaves('save')} title="Save the current world to a slot">

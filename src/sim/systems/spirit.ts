@@ -174,6 +174,16 @@ function dawn(state: WorldState): void {
   const people = believers(state)
   // Talking with the prophet yesterday strengthens belief.
   const prophet = s.prophetId === null ? undefined : byId(state, s.prophetId)
+  // Who would rise as prophet is judged on belief as it stood at nightfall, before the dawn drift (playtest 12: the
+  // panel promised "35/35: they will rise at dawn", then the drift took a point and no one rose).
+  let heir: Citizen | null = null
+  if (!prophet?.alive) {
+    for (const c of living(state)) {
+      if (lifeStage(state, c) === 'child' || (c.belief < PROPHET_MIN_BELIEF && s.counters.answered < PROPHET_AFTER_ANSWERS)) continue
+      if (!heir || c.belief > heir.belief) heir = c // ties: lower id (scanned first)
+    }
+  }
+  const heirBelief = heir?.belief ?? 0
   for (const c of people) {
     if (prophet?.alive && c !== prophet && c.memories.some((m) => m.kind === 'chat' && m.subjectId === prophet.id && state.tick - m.tick <= TICKS_PER_DAY)) {
       c.belief = clampBelief(c.belief + PROPHET_CHAT_BELIEF)
@@ -192,15 +202,10 @@ function dawn(state: WorldState): void {
   // A prophet when there is none (or they died).
   if (!prophet?.alive) {
     s.prophetId = null
-    let best: Citizen | null = null
-    for (const c of living(state)) {
-      if (lifeStage(state, c) === 'child' || (c.belief < PROPHET_MIN_BELIEF && s.counters.answered < PROPHET_AFTER_ANSWERS)) continue
-      if (!best || c.belief > best.belief) best = c // ties: lower id (scanned first)
-    }
-    if (best) {
-      s.prophetId = best.id
+    if (heir) {
+      s.prophetId = heir.id
       s.counters.prophets++
-      pushEvent(state, 'prophetChosen', [best.id], { belief: best.belief })
+      pushEvent(state, 'prophetChosen', [heir.id], { belief: heirBelief })
     }
   }
   // The vessel: faith beyond what the spirit can hold is lost at dawn — measured after a successor prophet
@@ -428,6 +433,8 @@ function prayers(state: WorldState): void {
     }
     const own = c ? prayerNeed(state, c) : null
     if (!c?.alive || !own || own.kind !== p.kind) continue
+    // A prayer for peace closes with its own quarrel (playtest 12: "Calm: they have not quarrelled" on an open one).
+    if (p.kind === 'quarrel' && quarrelPartner(state, c, p.otherId) === undefined) continue
     if (state.tick >= p.expiresTick) {
       c.belief = clampBelief(c.belief - FADED_BELIEF)
       s.counters.faded++
@@ -524,6 +531,42 @@ function prayers(state: WorldState): void {
 }
 
 // ── The player's acts ───────────────────────────────────────────────────────
+
+/** What letting a prayer pass costs, now (the UI shows it before the choice). A wish costs nothing. */
+export function declineCost(state: WorldState, p: Prayer): { perPerson: number; people: number } {
+  if (p.kind === 'child') return { perPerson: 0, people: 0 }
+  if (p.scope === 'tribe') return { perPerson: TRIBE_FADED_BELIEF, people: believers(state).length }
+  return { perPerson: FADED_BELIEF, people: 1 }
+}
+
+/**
+ * Let a prayer pass, on purpose (a recorded input; the user: "there's no clear consequence for skipping, nor is it
+ * possible to skip"). The cost is the one an unanswered prayer pays when it runs out, paid now; the need itself goes on.
+ */
+export function declinePrayer(state: WorldState, prayerId: number): { ok: true } | { ok: false; reason: string } {
+  const s = state.spirit
+  const p = s.prayers.find((x) => x.id === prayerId)
+  if (!p) return { ok: false, reason: 'that prayer is no longer open' }
+  s.prayers = s.prayers.filter((x) => x !== p)
+  for (const x of s.prayers) if (x.rivalId === p.id) delete x.rivalId // the other of a dilemma is simply open now
+  const { perPerson } = declineCost(state, p)
+  if (p.scope === 'tribe') {
+    s.lastPetitionClosed = { kind: p.kind, tick: state.tick }
+    s.lastPetitionTick = state.tick
+    for (const c of believers(state)) c.belief = clampBelief(c.belief - perPerson)
+    s.counters.faded++
+    pushEvent(state, 'prayerFaded', [], { kind: p.kind, scope: 'tribe', declined: 1 })
+    return { ok: true }
+  }
+  const c = byId(state, p.citizenId)
+  if (c?.alive && perPerson > 0) {
+    c.belief = clampBelief(c.belief - perPerson)
+    s.counters.faded++
+  }
+  s.lastRelayTick = state.tick
+  pushEvent(state, 'prayerFaded', p.otherId === undefined ? [p.citizenId] : [p.citizenId, p.otherId], { kind: p.kind, scope: 'person', declined: 1 })
+  return { ok: true }
+}
 
 export interface OmenTarget {
   citizenId?: number

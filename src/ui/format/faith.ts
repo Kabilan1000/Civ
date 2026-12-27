@@ -4,8 +4,12 @@
 
 import { personLabel } from './person.ts'
 import { knownFood, affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
+  ANSWERED_BELIEF,
+  declineCost,
   getCampTile,
   GOALS,
+  TRIBE_ANSWERED_BELIEF,
+  WITNESS_BELIEF,
   omenBlocked,
   PRAY_SATIETY_BELOW,
   toPoint,
@@ -232,5 +236,27 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
         title: `${name(p.citizenId)} and ${name(p.otherId)} wish for a child`,
         stakes: 'They have a home, food enough and each other. Unanswered, a child may still come in time; answered, it comes now. Nothing is lost if you let it pass.',
       }
+  }
+}
+
+/** What each side of the choice does to belief, said before the player chooses (the user: "no clear consequence for
+ *  skipping"). Belief is what becomes faith at dawn, so both lines end there. */
+export function choiceStakes(state: WorldState, p: Prayer): { answer: string; pass: string } {
+  const name = personLabel(state, p.citizenId)
+  if (p.kind === 'child') {
+    return { answer: 'Answering: a child is born now, and the couple believes more.', pass: 'Letting it pass costs nothing; they may wish again another day.' }
+  }
+  const goesOn =
+    p.kind === 'sickness' ? 'The sickness goes on.' : p.kind === 'hunger' ? 'The hunger goes on.' : p.kind === 'quarrel' ? 'The quarrel goes on.' : p.kind === 'weariness' ? 'The weariness goes on.' : 'The fear goes on.'
+  if (p.scope === 'tribe') {
+    const { perPerson, people } = declineCost(state, p)
+    return {
+      answer: `Answering: everyone believes more (+${TRIBE_ANSWERED_BELIEF} each), so more faith comes at dawn.`,
+      pass: `Letting it pass: everyone believes less (−${perPerson} each, ${people} people), so less faith comes at dawn. ${goesOn}`,
+    }
+  }
+  return {
+    answer: `Answering: ${name} believes more (+${ANSWERED_BELIEF}), and each of your people who sees it (+${WITNESS_BELIEF}).`,
+    pass: `Letting it pass: ${name} believes less (−${declineCost(state, p).perPerson}). ${goesOn}`,
   }
 }

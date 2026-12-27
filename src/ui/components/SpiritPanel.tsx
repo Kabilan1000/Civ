@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
 import { isChild, believers, beliefPerFaith, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
-import { answersFor, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
+import { FaithHowTo } from './FaithHowTo.tsx'
+import { answersFor, choiceStakes, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
 import { PRAYER_TEXT } from '../format/text.ts'
 import { CitizenLink } from './CitizenLink.tsx'
 
@@ -32,8 +33,10 @@ const DOMAINS: Record<Domain, { name: string; blurb: string }> = {
 }
 
 /** The omens that would answer a prayer, each saying what it will do here. */
-function Offer({ state, p, cast }: { state: WorldState; p: Prayer; cast: (omen: OmenKind, target: OmenTarget) => void }) {
+function Offer({ state, p, cast, decline }: { state: WorldState; p: Prayer; cast: (omen: OmenKind, target: OmenTarget) => void; decline?: (id: number) => void }) {
+  const stakes = choiceStakes(state, p)
   return (
+    <>
     <div className="offers">
       {answersFor(state, p).map((a) => (
         <button key={a.omen} type="button" className="offer" disabled={a.blocked !== null} onClick={() => cast(a.omen, a.target)} title={a.blocked ?? undefined}>
@@ -44,6 +47,16 @@ function Offer({ state, p, cast }: { state: WorldState; p: Prayer; cast: (omen: 
         </button>
       ))}
     </div>
+    <ul className="choice-stakes small">
+      <li className="stake-answer">{stakes.answer}</li>
+      <li className="stake-pass">{stakes.pass}</li>
+    </ul>
+    {decline && (
+      <button type="button" className="pass-btn" onClick={() => decline(p.id)}>
+        Let it pass
+      </button>
+    )}
+    </>
   )
 }
 
@@ -52,6 +65,8 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
   void snapshot.tick // re-read the world on every published snapshot
   const s = state.spirit
   const [pickedDomain, setPickedDomain] = useState<Domain | null>(null)
+  const [howTo, setHowTo] = useState<boolean | null>(null) // null: open until a few prayers are answered
+  const howToOpen = howTo ?? s.counters.answered < 3
   const living = state.citizens.filter((c) => c.alive && c.tribe === 0)
   const beliefSum = believers(state).reduce((n, c) => n + c.belief, 0)
   const per = beliefPerFaith(state)
@@ -75,6 +90,13 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
   const unlock = nextUnlock(state)
   const stories = openStories(state)
 
+  const decline = (id: number) => {
+    const p = s.prayers.find((x) => x.id === id)
+    if (!p) return
+    const said = p.kind === 'child' ? 'You let the wish pass. It cost nothing.' : choiceStakes(state, p).pass.replace('Letting it pass: ', 'You let it pass: ')
+    if (controller.declinePrayer(id)) notify('ok', said)
+  }
+
   const cast = (omen: OmenKind, target: OmenTarget) => {
     const r = controller.castOmen(omen, target)
     if (!r.ok) return notify('error', `${OMEN_INFO[omen].name}: ${r.reason}.`)
@@ -85,11 +107,12 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
     <section className="panel spirit" aria-label="The spirit">
       <div className="panel-title-row">
         <h2>The Spirit</h2>
-        <span className="faith num" title={`Faith comes each dawn from everyone's belief (one point per ${per}). ${s.faithEarned} earned so far.`}>
+        <span className="faith num" role="button" tabIndex={0} onClick={() => setHowTo(!howToOpen)} onKeyDown={(e) => { if (e.key === 'Enter') setHowTo(!howToOpen) }} title={`Faith comes each dawn from everyone's belief (one point per ${per}). ${s.faithEarned} earned so far.`}>
           <span className="faith-value">{s.faith}</span>
           <span className="muted small">/{cap}</span> faith <span className="muted small">· {s.faith >= cap ? 'at the limit: spend it' : nextDawn > 0 ? `+${nextDawn} at dawn` : `+1 in ${daysToNext} day${daysToNext === 1 ? '' : 's'}`}</span>
         </span>
       </div>
+      <FaithHowTo state={state} open={howToOpen} onToggle={(o) => { if (o !== howToOpen) setHowTo(o) }} />
       {full && <p className="small vessel-full">Your vessel is full: faith beyond {cap} is lost at dawn. Spend it — or let it go.</p>}
       {season === 'winter' && <p className="small winter-note">Winter: the bushes lie dormant until spring. Only Rain wakes them.</p>}
 
@@ -127,19 +150,21 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
             <span className="muted small">fades in {timeLeft(petition.expiresTick - state.tick)}</span>
           </div>
           <p className="small">{petitionText(state, petition).stakes}</p>
-          <Offer state={state} p={petition} cast={cast} />
+          <Offer state={state} p={petition} cast={cast} decline={decline} />
         </div>
       ) : requests.length === 0 ? (
         <p className="empty">The tribe is not praying. They will, when hardship comes: sickness, hunger or quarrels.</p>
       ) : null}
 
-      {requests.length > 0 && prophet && (
+      {requests.length > 0 && (
         <div className={`petition request${dilemma ? ' dilemma' : ''}`}>
           <div className="petition-head">
             <strong>
               {dilemma
-                ? `${prophet.name} brings two prayers — you can answer only one`
-                : requestHeading(prophet, requests[0]!, nameOf)}
+                ? `${prophet?.name ?? 'Two of your people'} ${prophet ? 'brings' : 'bring'} two prayers — you can answer only one`
+                : prophet
+                  ? requestHeading(prophet, requests[0]!, nameOf)
+                  : `${nameOf(requests[0]!.citizenId)} prays to you ${PRAYER_TEXT[requests[0]!.kind] ?? ''}`}
             </strong>
             <span className="muted small">fades in {timeLeft(requests[0]!.expiresTick - state.tick)}</span>
           </div>
@@ -152,7 +177,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
                   {r.otherId !== undefined && <> (with {nameOf(r.otherId)})</>}.
                 </p>
               )}
-              <Offer state={state} p={r} cast={cast} />
+              <Offer state={state} p={r} cast={cast} decline={dilemma ? undefined : decline} />
             </div>
           ))}
         </div>

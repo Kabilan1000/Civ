@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
 import { AGES, GOALS, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
-import { answerFor, OMEN_INFO } from '../format/faith.ts'
+import { answerFor, choiceStakes, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
 import { newMoments, pausesFor, slowsDown, type Moment } from '../format/moments.ts'
 import { personLabel } from '../format/person.ts'
@@ -13,15 +13,17 @@ import { describeEvent } from '../format/text.ts'
 // game slows to 3× for births and deaths so they aren't missed at speed.
 
 /** Answer a prayer straight from its card, if it is still open (O2). */
-function AnswerButton({ controller, prayerOf, onAnswered }: { controller: SimulationController; prayerOf: SimEvent; onAnswered: () => void }) {
+function AnswerButton({ controller, prayerOf, onAnswered, onPassed }: { controller: SimulationController; prayerOf: SimEvent; onAnswered: () => void; onPassed: () => void }) {
   const state = controller.state
   const prayer = state.spirit.prayers.find((p) => p.citizenId === prayerOf.citizenIds[0] && p.tick === prayerOf.tick)
   if (!prayer) {
     // Answered (an act after the prayer that answered something for them), or it passed.
     const answered = state.spirit.acts.some((x) => x.tick >= prayerOf.tick && x.answered > 0 && !x.misread && (x.targetId === prayerOf.citizenIds[0] || x.targetId === undefined))
-    return <span className="muted small">{answered ? 'Answered ✓' : 'No longer praying.'}</span>
+    const passed = state.events.some((e) => e.kind === 'prayerFaded' && e.data?.declined === 1 && e.tick >= prayerOf.tick && (e.data?.scope === 'tribe' || e.citizenIds[0] === prayerOf.citizenIds[0]))
+    return <span className="muted small">{answered ? 'Answered ✓' : passed ? 'You let it pass.' : 'No longer praying.'}</span>
   }
   const a = answerFor(state, prayer)
+  const stakes = choiceStakes(state, prayer)
   return (
     <>
     <button
@@ -38,6 +40,14 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
     {/* Shown, not only as a hover title: on a tablet the reason was invisible, and an unanswerable prayer doesn't
         stop time (playtest 11: "a prayer did not pause the game"). */}
     {a.blocked !== null && <span className="muted small answer-blocked">{a.blocked} Time goes on meanwhile.</span>}
+    <button type="button" className="chip pass-chip" title={stakes.pass} onClick={() => { if (controller.declinePrayer(prayer.id)) onPassed() }}>
+      Let it pass
+    </button>
+    {/* The consequence of each choice, before choosing (the user: "no clear consequence for skipping"). */}
+    <span className="small stake-line">
+      <span className="stake-answer">{stakes.answer.replace('Answering: ', 'Answer: ')}</span>{' '}
+      <span className="stake-pass">{stakes.pass.replace('Letting it pass: ', 'Pass: ')}</span>
+    </span>
     </>
   )
 }
@@ -281,7 +291,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
               {c.tip && <p className="moment-tip">{c.tip}</p>}
               <div className="moment-actions">
                 {c.moment.kind === 'prayed' && (
-                  <AnswerButton controller={controller} prayerOf={c.moment.event} onAnswered={() => {
+                  <AnswerButton controller={controller} prayerOf={c.moment.event} onPassed={() => setCards((old) => old.filter((x) => x !== c))} onAnswered={() => {
                     setCards((old) => old.filter((x) => x !== c))
                     // Show the miracle where it lands (playtest 11: the heal happened off-camera, "only text").
                     if (state.citizens.some((x) => x.id === c.moment!.subjectId && x.alive)) onFollow(c.moment!.subjectId)
