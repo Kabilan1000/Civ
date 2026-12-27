@@ -37,6 +37,11 @@ export function recordLife(state: WorldState, e: SimEvent): void {
     case 'movedIn':
       add(byId(state, first!), { tick: at, kind: e.kind, ...(e.data ? { data: { ...e.data } } : {}) })
       return
+    case 'visited':
+      // citizenIds = [visitor, host who greeted them?]; data.tribe = whose camp (V2, playtest 10)
+      add(byId(state, first!), { tick: at, kind: 'visited', ...(second !== undefined ? { otherIds: [second] } : {}), data: { tribe: Number(e.data?.tribe ?? 0) } })
+      if (second !== undefined) add(byId(state, second), { tick: at, kind: 'visited', otherIds: [first!], data: { tribe: Number(e.data?.tribe ?? 0), hosted: 1 } })
+      return
     case 'partnered':
     case 'friendship':
     case 'rivalry':

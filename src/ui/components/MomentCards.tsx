@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
+import { AGES, GOALS, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
 import { answerFor, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
@@ -40,7 +40,7 @@ function AnswerButton({ controller, prayerOf, onAnswered }: { controller: Simula
 const CARD_MS = 12000
 
 /** Teaching cards (a first-time tip, a new omen) are sticky: they stay twice as long and are pushed out last. */
-const milestone = (c: { moment?: Moment }) => c.moment?.kind === 'goalReached' || c.moment?.kind === 'ageReached' || c.moment?.kind === 'tribeMet' || c.moment?.kind === 'tribeTurned'
+const milestone = (c: { moment?: Moment }) => c.moment?.kind === 'goalReached' || c.moment?.kind === 'ageReached' || c.moment?.kind === 'tribeMet' || c.moment?.kind === 'tribeTurned' || c.moment?.kind === 'tribeDwindling' || c.moment?.kind === 'tribeLost'
 const sticky = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => c.tip !== undefined || c.unlock !== undefined || milestone(c)
 const lifetime = (c: { tip?: string; unlock?: OmenKind; moment?: Moment }) => (sticky(c) ? 2 * CARD_MS : CARD_MS)
 
@@ -127,6 +127,32 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
   const pausedForPrayer = useRef(false)
   const ageOf = (c: Card, now: number) => now - c.shownAt - (pausedTotal.current - c.pausedBase) - (pauseStart.current === null ? 0 : now - pauseStart.current)
 
+  // A fanfare over the map for the big turns of the story (playtest 10: "ages and goals are lines in the log, with no
+  // fanfare"). UI only; the newest wins; it fades by itself.
+  const [banner, setBanner] = useState<{ key: number; kicker: string; title: string } | null>(null)
+  const bannerSeen = useRef<{ worldId: number; eventId: number }>({ worldId: -1, eventId: 0 })
+  useEffect(() => {
+    const state = controller.state
+    if (bannerSeen.current.worldId !== worldId) {
+      bannerSeen.current = { worldId, eventId: lastEventId }
+      return
+    }
+    const big = state.events.filter((e) => e.id > bannerSeen.current.eventId && (e.kind === 'ageReached' || e.kind === 'tribeTurned' || e.kind === 'legacy' || e.kind === 'goalReached' || e.kind === 'tribeLost'))
+    bannerSeen.current.eventId = lastEventId
+    const e = big.at(-1)
+    if (!e) return
+    const d = e.data ?? {}
+    const next =
+      e.kind === 'ageReached' ? { kicker: `Age ${d.age}`, title: AGES[Number(d.age) as 1 | 2 | 3 | 4] ?? 'A new age' }
+      : e.kind === 'tribeTurned' ? { kicker: 'A tribe turns to you', title: `The ${String(d.name ?? '')} follow you` }
+      : e.kind === 'legacy' ? { kicker: 'Every goal reached', title: "The island's story is told" }
+      : e.kind === 'tribeLost' ? { kicker: 'A people is gone', title: `The ${String(d.name ?? '')} are no more` }
+      : { kicker: 'Goal reached', title: GOALS.find((g) => g.id === d.goal)?.title ?? '' }
+    setBanner({ key: e.id, ...next })
+    const t = window.setTimeout(() => setBanner((b) => (b?.key === e.id ? null : b)), 4200)
+    return () => window.clearTimeout(t)
+  }, [controller, lastEventId, worldId])
+
   // New moments since the last look. A different world starts from its current events (no backlog).
   useEffect(() => {
     const state = controller.state
@@ -209,6 +235,13 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
   const state = controller.state
   const nameOf = (id: number) => personLabel(state, id)
   return (
+    <>
+    {banner && (
+      <div key={banner.key} className="map-banner" role="status">
+        <span className="map-banner-kicker">{banner.kicker}</span>
+        <strong>{banner.title}</strong>
+      </div>
+    )}
     <div className="moments" aria-live="polite" aria-label="Moments">
       {cards.filter((c) => liveInGame(c, state.tick)).map((c) =>
         c.unlock ? (
@@ -248,5 +281,6 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
         {slowedFor ? `Slowed to 3× for ${slowedFor}` : slow ? '✓ Pause for prayers: on' : 'Pause for prayers: off'}
       </button>
     </div>
+    </>
   )
 })

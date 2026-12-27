@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+import { ILLNESS_EXTRA_HEALTH_PER_DAY, ILLNESS_WINTER_EXTRA_PER_DAY, TICKS_PER_DAY, TRIBE_DWINDLING_PEOPLE, TURN_BELIEF } from '../constants.ts'
+import { createWorld, stepN } from '../world.ts'
+import { killCitizen } from './death.ts'
+import { checkGoals, currentAge, GOALS, goalsFor } from './goals.ts'
+import { updateIllness } from './illness.ts'
+import { castOmen, tribeNeed } from './spirit.ts'
+
+// The stakes update (after playtest 10: "nobody died in 260 days; prayers don't matter; a tribe that follows you gives
+// you nothing to do; no way to finish").
+
+const DAY = TICKS_PER_DAY
+const WINTER = 36 * DAY
+const big = (seed: string) => createWorld({ seed, width: 72, height: 48, rivals: 2 })
+
+describe('stakes', () => {
+  it('untreated illness wears people down harder in winter', () => {
+    const summer = createWorld({ seed: 'stakes-winter' })
+    const c = summer.citizens.find((x) => x.alive && x.parentIds === null)!
+    c.sickUntil = 10 * DAY + WINTER
+    c.needs.health = 80
+    const winter = structuredClone(summer)
+    summer.tick = 20 * DAY + 1
+    winter.tick = WINTER + 1
+    updateIllness(summer, true)
+    updateIllness(winter, true)
+    const lost = (w: typeof summer) => 80 - w.citizens.find((x) => x.id === c.id)!.needs.health
+    expect(lost(winter)).toBeGreaterThan(lost(summer))
+    expect(lost(winter)).toBeLessThanOrEqual((ILLNESS_EXTRA_HEALTH_PER_DAY + ILLNESS_WINTER_EXTRA_PER_DAY) / DAY + 1e-9)
+  })
+
+  it("the sick of a tribe that follows you pray to you, and healing them answers it", () => {
+    const s = big('stakes-followers')
+    stepN(s, 20 * DAY)
+    for (const c of s.citizens) if (c.alive) { c.sickUntil = null; c.needs.health = 100 }
+    expect(tribeNeed(s)?.kind).not.toBe('sickness')
+    const reed = s.citizens.find((c) => c.alive && c.tribe === 1)!
+    reed.sickUntil = s.tick + 3 * DAY
+    reed.needs.health = 40
+    expect(tribeNeed(s)?.kind).not.toBe('sickness') // not yet: they follow their own gods
+    s.tribes[0]!.turnedTick = s.tick
+    const need = tribeNeed(s)
+    expect(need?.kind).toBe('sickness')
+    expect(need?.citizenId).toBe(reed.id)
+    s.spirit.prayers.push({ id: s.spirit.nextPrayerId++, scope: 'tribe', kind: 'sickness', citizenId: reed.id, count: 1, tick: s.tick, expiresTick: s.tick + 2 * DAY })
+    const prophet = s.citizens.find((c) => c.alive && c.tribe === 0)!
+    prophet.belief = 100
+    s.spirit.prophetId = prophet.id
+    s.spirit.faith = 30
+    const r = castOmen(s, 'healing', { citizenId: reed.id })
+    expect(r.ok && r.act.answered).toBe(1)
+  })
+
+  it('a known tribe dying out says so once; its end is told', () => {
+    const s = big('stakes-dwindle')
+    stepN(s, DAY)
+    s.tribes[0]!.metTick = s.tick
+    const reed = () => s.citizens.filter((c) => c.alive && c.tribe === 1)
+    while (reed().length > TRIBE_DWINDLING_PEOPLE) killCitizen(s, reed()[0]!, 'illness')
+    stepN(s, 2 * DAY)
+    expect(s.events.filter((e) => e.kind === 'tribeDwindling' && e.data?.tribe === 1)).toHaveLength(1)
+    expect(s.tribes[0]!.dwindling).toBe(true)
+    while (reed().length > 0) killCitizen(s, reed()[0]!, 'illness')
+    stepN(s, DAY)
+    expect(s.events.filter((e) => e.kind === 'tribeLost' && e.data?.tribe === 1)).toHaveLength(1)
+    expect(s.tribes[0]!.lostTick).toBeGreaterThan(0)
+  })
+
+  it('"One island" belongs only to worlds with other tribes; reaching every goal tells the legacy once', () => {
+    const lone = createWorld({ seed: 'stakes-lone' })
+    expect(goalsFor(lone).some((g) => g.id === 'oneIsland')).toBe(false)
+    expect(goalsFor(lone)).toHaveLength(GOALS.length - 1)
+    const s = big('stakes-legacy')
+    stepN(s, DAY)
+    for (const g of goalsFor(s)) if (g.id !== 'oneIsland') s.spirit.goals.push({ id: g.id, tick: s.tick })
+    checkGoals(s)
+    expect(s.events.some((e) => e.kind === 'legacy')).toBe(false) // the tribes don't follow you yet
+    s.tribes[0]!.turnedTick = s.tick
+    for (const c of s.citizens) if (c.alive && c.tribe === 2) killCitizen(s, c, 'illness')
+    s.tribes[1]!.lostTick = s.tick // gone: no longer counts against you
+    checkGoals(s)
+    expect(s.spirit.goals.some((g) => g.id === 'oneIsland')).toBe(true)
+    expect(s.events.filter((e) => e.kind === 'legacy')).toHaveLength(1)
+    expect(currentAge(s)).toBe(5)
+    checkGoals(s)
+    expect(s.events.filter((e) => e.kind === 'legacy')).toHaveLength(1)
+  })
+
+  it('a young spirit gathers faith faster than an old one', async () => {
+    const { beliefPerFaith } = await import('./spirit.ts')
+    const s = big('stakes-faith')
+    expect(beliefPerFaith(s)).toBeLessThan(TURN_BELIEF * 1000)
+    const early = beliefPerFaith(s)
+    s.tick = 200 * DAY
+    expect(beliefPerFaith(s)).toBeGreaterThan(early)
+  })
+
+  it('a visit is told in the life of the visitor and of the host who greeted them', () => {
+    const s = big('x-a')
+    stepN(s, 120 * DAY)
+    const visit = s.events.find((e) => e.kind === 'visited' && e.citizenIds.length === 2)
+    expect(visit).toBeDefined()
+    const [visitor, host] = visit!.citizenIds
+    const v = s.citizens.find((c) => c.id === visitor)!
+    const h = s.citizens.find((c) => c.id === host)!
+    expect(v.life.some((e) => e.kind === 'visited' && e.otherIds?.[0] === host)).toBe(true)
+    expect(h.life.some((e) => e.kind === 'visited' && e.otherIds?.[0] === visitor && e.data?.hosted === 1)).toBe(true)
+  }, 120000)
+
+  it('a wish for a child waits some days after a couple pairs', async () => {
+    const { WISH_AFTER_PARTNERED_DAYS } = await import('../constants.ts')
+    const s = createWorld({ seed: 'stakes-wish' })
+    stepN(s, 200 * DAY)
+    const wishes = s.events.filter((e) => e.kind === 'prayed' && e.data?.kind === 'child')
+    for (const w of wishes) {
+      const a = s.citizens.find((c) => c.id === w.citizenIds[0])
+      const paired = a?.life.find((e) => e.kind === 'partnered' && e.otherIds?.[0] === w.citizenIds[1])
+      if (paired) expect(w.tick - paired.tick).toBeGreaterThanOrEqual(WISH_AFTER_PARTNERED_DAYS * DAY)
+    }
+  }, 120000)
+})

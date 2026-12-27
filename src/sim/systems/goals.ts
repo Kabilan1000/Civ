@@ -19,6 +19,8 @@ export interface Goal {
   when?: (state: WorldState) => boolean
   /** The day a `when` goal is judged, met or not (defaults to `when`): a miss on it is announced (v23). */
   judged?: (state: WorldState) => boolean
+  /** Only part of worlds where this holds (e.g. with other tribes); absent = every world. */
+  applies?: (state: WorldState) => boolean
   /** A new omen, faith now, and/or a bigger vessel (more faith held) for good. */
   reward: { unlock?: OmenKind; faith?: number; vessel?: number }
 }
@@ -105,13 +107,31 @@ export const GOALS: readonly Goal[] = [
   },
   { id: 'grow28', age: 4, title: 'Grow to 28 people', progress: (s) => ({ have: living(s).length, need: 28 }), reward: { faith: 25 } },
   { id: 'faithful', age: 4, title: "Raise the tribe's belief to 60", progress: (s) => ({ have: averageBelief(s), need: 60 }), reward: { faith: 25 } },
+  // The ending (playtest 10: "a win/legacy screen so a player who wants to beat the game can finish"): every tribe on
+  // the island follows you. A tribe that died out no longer counts against it, but at least one must have turned.
+  {
+    id: 'oneIsland',
+    age: 4,
+    title: 'One island: every other tribe follows you',
+    applies: (s) => s.config.rivals > 0,
+    progress: (s) => {
+      const left = s.tribes.filter((t) => t.lostTick === undefined)
+      return { have: left.filter((t) => t.turnedTick !== undefined).length, need: Math.max(1, left.length) }
+    },
+    reward: { vessel: 10 },
+  },
 ]
+
+/** The goals of this world (some need other tribes). */
+export function goalsFor(state: WorldState): readonly Goal[] {
+  return GOALS.filter((g) => g.applies?.(state) ?? true)
+}
 
 /** The age the tribe is in: the first with more than AGE_GOALS_LEFT_OPEN goals left (later ages wait). */
 export function currentAge(state: WorldState): 1 | 2 | 3 | 4 | 5 {
   const done = new Set(state.spirit.goals.map((g) => g.id))
   for (const age of [1, 2, 3, 4] as const) {
-    if (GOALS.filter((g) => g.age === age && !done.has(g.id)).length > AGE_GOALS_LEFT_OPEN) return age
+    if (goalsFor(state).filter((g) => g.age === age && !done.has(g.id)).length > AGE_GOALS_LEFT_OPEN) return age
   }
   return 5
 }
@@ -121,7 +141,7 @@ export function currentAge(state: WorldState): 1 | 2 | 3 | 4 | 5 {
  *  "fail silently". Structured; the UI says how close it came. */
 export function announceMissedGoals(state: WorldState, age = currentAge(state)): void {
   const done = new Set(state.spirit.goals.map((g) => g.id))
-  for (const g of GOALS) {
+  for (const g of goalsFor(state)) {
     if (!g.when || g.age > age || done.has(g.id) || !(g.judged ?? g.when)(state)) continue
     const { have, need } = g.progress(state)
     const lost = g.id === 'hardWinter' ? state.hardship.winterLosses : 0
@@ -135,11 +155,12 @@ export function checkGoals(state: WorldState): void {
   for (;;) {
     const age = currentAge(state)
     const done = new Set(s.goals.map((g) => g.id))
-    const ready = GOALS.filter(
+    const ready = goalsFor(state).filter(
       (g) => g.age <= age && !done.has(g.id) && (g.when?.(state) ?? true) && (({ have, need }) => have >= need)(g.progress(state)),
     )
     if (ready.length === 0) return
     for (const g of ready) {
+      // (the legacy is announced once, when the last goal of this world is reached: below)
       s.goals.push({ id: g.id, tick: state.tick })
       // An omen already held (an older save unlocked it by faith) is worth faith instead.
       const unlock = g.reward.unlock && !s.unlocked.includes(g.reward.unlock) ? g.reward.unlock : undefined
@@ -156,5 +177,8 @@ export function checkGoals(state: WorldState): void {
     const now = currentAge(state)
     for (let a = announced + 1; a <= now; a++) pushEvent(state, 'ageReached', [], { age: a })
     if (now > announced) announced = now
+    // Every goal of this world reached: the island's story is told (the UI shows the legacy).
+    const all = goalsFor(state)
+    if (ready.length > 0 && all.every((g) => s.goals.some((x) => x.id === g.id))) pushEvent(state, 'legacy', [], { goals: all.length })
   }
 }

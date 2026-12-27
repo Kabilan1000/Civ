@@ -25,6 +25,8 @@ import { SaveDialog } from './components/SaveDialog.tsx'
 import { selectedIn, type Selection } from './selection.ts'
 import { shortcutFor } from './shortcuts.ts'
 import { prayerWaiting } from './format/waiting.ts'
+import { Legacy } from './components/Legacy.tsx'
+import { TOUCH } from './format/touch.ts'
 import type { Speed } from '../sim/index.ts'
 
 interface Toast {
@@ -35,6 +37,7 @@ interface Toast {
 
 const INTRO_KEY = 'little-worlds:intro-seen'
 const INTRO_KEY_JSON = INTRO_KEY // stored as '1' when seen
+const PICKED_KEY = 'little-worlds:picked-someone'
 const LEARNED_KEY = 'little-worlds:learned'
 const SIMPLE_KEY = 'little-worlds:simple-view'
 const GUIDE_HIDDEN_KEY = 'little-worlds:guide-hidden'
@@ -73,6 +76,16 @@ export default function App() {
   // UI-only state: which citizen is inspected, tied to the world it belongs to.
   const [selection, setSelection] = useState<Selection | null>(null)
   const selectedId = selectedIn(selection, snapshot.worldId)
+  const [everPicked, setEverPicked] = useState(() => readJson<boolean>(PICKED_KEY, false))
+  useEffect(() => {
+    if (selectedId === null || everPicked) return
+    setEverPicked(true) // eslint-disable-line react-hooks/set-state-in-effect -- remembered once, per browser
+    try {
+      localStorage.setItem(PICKED_KEY, 'true')
+    } catch {
+      /* preference only */
+    }
+  }, [selectedId, everPicked])
   const select = useCallback(
     (id: number | null) => setSelection(id === null ? null : { worldId: controller.currentWorldId, citizenId: id }),
     [controller],
@@ -170,6 +183,21 @@ export default function App() {
   }, [tutorialTo])
 
   const [saves, setSaves] = useState<'save' | 'load' | null>(null)
+  // The legacy screen: opens by itself when the world's last goal is reached (a 'legacy' event), or from the goals panel.
+  const [legacyOpen, setLegacyOpen] = useState(false)
+  const legacySeen = useRef(-1)
+  useEffect(() => {
+    const e = controller.state.events.findLast((x) => x.kind === 'legacy')
+    if (legacySeen.current === -1) legacySeen.current = e?.id ?? 0 // a loaded world that already reached it: don't pop up
+    else if (e && e.id > legacySeen.current) {
+      legacySeen.current = e.id
+      controller.setPaused(true)
+      setLegacyOpen(true)
+    }
+  }, [controller, snapshot.lastEventId])
+  useEffect(() => {
+    legacySeen.current = -1
+  }, [snapshot.worldId])
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const spaceWarned = useRef(0)
@@ -297,6 +325,12 @@ export default function App() {
       <main className="layout">
         <div className="world-col">
           <MapView controller={controller} aspect={`${width} / ${height}`} selectedId={selectedId} onSelect={pick} followId={followId} onFollow={follow} onRenderer={(r) => (rendererRef.current = r)}>
+            {/* Until the first tap on a person, the map says how (playtest 10: a phone player tapped nothing, then left). */}
+            {!everPicked && !intro && (tutorial === null || tutorial === 'done') && (
+              <div className="tap-hint" aria-hidden>
+                {TOUCH ? 'Tap a person to meet them' : 'Click a person to meet them'}
+              </div>
+            )}
             <MomentCards controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} speed={snapshot.speed} paused={snapshot.paused} guided={tutorial !== null && tutorial !== 'done' && !intro} onFollow={follow} />
           </MapView>
           <div className={`below-map${simple ? ' simple' : ''}`}>
@@ -311,7 +345,7 @@ export default function App() {
           <TribesPanel controller={controller} snapshot={snapshot} onShowTile={(tile) => rendererRef.current?.showTile(tile)} notify={notify} />
           {/* The person you picked comes first (a playtest found the inspector below the fold). */}
           {selectedId !== null && inspector}
-          <TribeGoals controller={controller} snapshot={snapshot} />
+          <TribeGoals controller={controller} snapshot={snapshot} onLegacy={() => setLegacyOpen(true)} />
           <Dashboard snapshot={snapshot} />
           {selectedId === null && inspector}
         </aside>
@@ -373,6 +407,17 @@ export default function App() {
           onClose={() => setSaves(null)}
           confirm={setConfirmRequest}
           notify={notify}
+        />
+      )}
+      {legacyOpen && (
+        <Legacy
+          state={controller.state}
+          onClose={() => setLegacyOpen(false)}
+          onNewIsland={() => {
+            setLegacyOpen(false)
+            const { width, height, rivals } = controller.state.config
+            controller.restart({ seed: `isle-${Math.floor(Math.random() * 9000 + 1000)}`, width, height, rivals }) // UI-only randomness
+          }}
         />
       )}
       {confirmRequest && <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />}

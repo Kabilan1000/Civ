@@ -299,6 +299,19 @@ below `CALM_MENDED_AFFINITY`), and its courage branch is for your own people
 only. No fear prayer for a tribe that has turned. A visit that tells your tribe a
 route home stamps those tiles as seen (`observeAround`); `deserialize` repairs
 v27 saves written before that fix (known tiles with lastSeen −1 become 0).
+Stakes update (playtest 10 remedies, hardship/faith only, so old saves replay
+under NO_FAITH): untreated illness drains `ILLNESS_EXTRA_HEALTH_PER_DAY` plus
+`ILLNESS_WINTER_EXTRA_PER_DAY` in winter and `ILLNESS_OLD_EXTRA_PER_DAY` for
+elders; faith comes at `BELIEF_PER_FAITH_EARLY` for the first `EARLY_FAITH_DAYS`
+(`beliefPerFaith`, `believers`). Turned tribes are among `faithful(state)`: their
+sick join the sickness petition, and healing them answers it. A met tribe at
+`TRIBE_DWINDLING_PEOPLE` or fewer raises `tribeDwindling` once (`Tribe.dwindling`),
+and at none `tribeLost` (`Tribe.lostTick`). Worlds with rivals add goal
+`oneIsland` (age 4; every tribe still standing follows you; `goalsFor(state)`
+lists a world's goals); reaching the last goal pushes `legacy` once, and the UI
+opens the island's story (Legacy.tsx). Child wishes wait
+`WISH_AFTER_PARTNERED_DAYS` after a couple pairs. A visit names the host who
+greets the visitor (`citizenIds[1]`) and is a `visited` life entry in both lives.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

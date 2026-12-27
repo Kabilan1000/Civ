@@ -539,6 +539,10 @@ export const CHILD_BELIEF_PERMILLE = 600
 export const BELIEF_BASELINE = 10
 /** Faith earned at dawn: one point per this much belief summed over the living (the rest carries over). */
 export const BELIEF_PER_FAITH = 600
+/** …but a young spirit gathers faith faster: this much belief per point in the first EARLY_FAITH_DAYS (playtest 10:
+ *  "faith comes in at +1 every 2-3 days while omens cost 2-8"; later, faith already piles up). */
+export const BELIEF_PER_FAITH_EARLY = 450
+export const EARLY_FAITH_DAYS = 40
 /** Prayers: checked every PRAYER_INTERVAL ticks; at most MAX_OPEN_PRAYERS open; one per person per PRAYER_COOLDOWN_DAYS. */
 export const PRAYER_INTERVAL = 24
 /** Open at once: one tribe petition and one personal prayer relayed by the prophet (schema v16). */
@@ -633,6 +637,10 @@ export const STRANGER_WITNESS_BELIEF = 8
 export const TURN_BELIEF = 20
 /** (Balance: at one a day no tribe ever turned in a year of healing their sick.) */
 export const RIVAL_BELIEF_FADE_DAYS = 3
+/** A couple's wish for a child comes no sooner than this many days after they become partners. */
+export const WISH_AFTER_PARTNERED_DAYS = 8
+/** A known tribe down to this many people sends word that it is dying out (once, until it recovers). */
+export const TRIBE_DWINDLING_PEOPLE = 4
 /** Calm eases a quarrel only while the pair's average feeling is below this (a mended pair can't be calmed again). */
 export const CALM_MENDED_AFFINITY = 30
 /** Word of mouth: a rival who chats with one of your people (or a follower) believing at least SPREAD_MIN_BELIEF
@@ -695,7 +703,11 @@ export const HEALING_WELL_HEALTH = 90
 /** Health lost per day while ill (scaled by resilience like other losses); halved while resting. */
 export const ILLNESS_HEALTH_PER_DAY = 15
 /** Schema v23: more health an illness takes a day under the hardship rule (before resilience). */
-export const ILLNESS_EXTRA_HEALTH_PER_DAY = 8
+export const ILLNESS_EXTRA_HEALTH_PER_DAY = 9
+/** Stakes (playtest 10: in 260 days nobody died; untreated illness left people at 1 health and then passed): winter
+ *  illness wears people down by this much more a day, and so does old age (elders). */
+export const ILLNESS_WINTER_EXTRA_PER_DAY = 3
+export const ILLNESS_OLD_EXTRA_PER_DAY = 4 // (elders)
 /** …but not before this day: the first fever (FIRST_FEVER_DAY) is a lesson, not a death sentence (v25: it killed a founder on day 9). */
 export const ILLNESS_EXTRA_FROM_DAY = 14
 /** Schema v23: faith the tribe offers back when a prayer is answered (once per act, not when misread). */

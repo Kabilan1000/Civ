@@ -232,6 +232,7 @@ export type Domain = 'harvest' | 'healing' | 'harmony'
 /** Tribe goals (schema v17): milestones that unlock omens and grant faith (systems/goals.ts). */
 export type GoalId =
   | 'firstAnswer'
+  | 'oneIsland'
   | 'prophet'
   | 'firstBirth'
   | 'homes'
@@ -303,6 +304,7 @@ export interface SpiritState {
 
 export type LifeEntryKind =
   | 'arrived'
+  | 'visited'
   | 'born'
   | 'childBorn'
   | 'cameOfAge'
@@ -410,6 +412,9 @@ export type SimEventKind =
   | 'tribeMet'
   | 'joinedTribe'
   | 'tribeTurned'
+  | 'tribeDwindling'
+  | 'tribeLost'
+  | 'legacy'
   | 'visited' // schema v27: the player's people first see a rival tribe
   | 'dayStarted'
   | 'shelterStarted'
@@ -637,6 +642,10 @@ export interface Tribe {
   feared?: true
   /** Tick this tribe turned to your spirit (V2 stage 3), or absent. */
   turnedTick?: number
+  /** Set while a known tribe is down to TRIBE_DWINDLING_PEOPLE or fewer (it has said so); absent otherwise. */
+  dwindling?: true
+  /** Tick a known tribe's last person died, or absent. */
+  lostTick?: number
 }
 
 export interface WorldState {

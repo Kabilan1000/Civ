@@ -70,7 +70,14 @@ export function enterArrivalPhase(state: WorldState, c: Citizen): void {
       if (fire && fire.tribe !== c.tribe) {
         remember(state, c, 'visited', 0.4, { tile: fire.tile })
         const host = fire.tribe === 0 ? c.tribe : fire.tribe
-        pushEvent(state, 'visited', [c.id], { tribe: fire.tribe, name: state.tribes.find((t) => t.id === host)?.name ?? '' })
+        // Who greets them: the nearest free host (ties: lower id). Named in the event, so the visit is a story in both
+        // lives (playtest 10: "Kira visits the camp…" said nothing of whom she met).
+        let greet: Citizen | null = null
+        for (const o of state.citizens) {
+          if (o.tribe !== fire.tribe || !isAvailableForChat(o) || manhattan(o.pos, c.pos) > VISIT_GREET_RADIUS) continue
+          if (!greet || manhattan(o.pos, c.pos) < manhattan(greet.pos, c.pos)) greet = o
+        }
+        pushEvent(state, 'visited', greet ? [c.id, greet.id] : [c.id], { tribe: fire.tribe, name: state.tribes.find((t) => t.id === host)?.name ?? '' })
         // The visitor tells their hosts the way back to their own camp: the route (by land the visitor knows) joins
         // the hosts' map, so they can return the visit.
         const home = getCampfire(state, c.tribe)
@@ -84,12 +91,7 @@ export function enterArrivalPhase(state: WorldState, c: Citizen): void {
             if (fire.tribe === 0) observeAround(state.map, t, 1, state.tick)
           }
         }
-        // Go up to the nearest free host and talk (ties: lower id); the conversation itself is the usual one.
-        let greet: Citizen | null = null
-        for (const o of state.citizens) {
-          if (o.tribe !== fire.tribe || !isAvailableForChat(o) || manhattan(o.pos, c.pos) > VISIT_GREET_RADIUS) continue
-          if (!greet || manhattan(o.pos, c.pos) < manhattan(greet.pos, c.pos)) greet = o
-        }
+        // Go up to that host and talk; the conversation itself is the usual one.
         if (greet && beginTask(state, c, 'socialize', greet.pos.y * state.map.width + greet.pos.x, greet.id)) break
       }
       task.phase = 'linger'

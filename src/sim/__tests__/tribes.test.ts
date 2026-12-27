@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RIVAL_CITIZENS, RIVAL_MIN_STEPS, TICKS_PER_DAY } from '../constants.ts'
+import { BELIEF_PER_FAITH, RIVAL_CITIZENS, RIVAL_MIN_STEPS, TICKS_PER_DAY } from '../constants.ts'
 import { isPassable } from '../grid.ts'
 import { distanceField } from '../path/flood.ts'
 import { deserialize, SaveError, serialize } from '../serialize.ts'
@@ -307,10 +307,10 @@ describe('rival tribes: turning to you (stage 3)', () => {
     expect(heron.filter((c) => c.alive).every((c) => c.belief < 10)).toBe(true)
     expect(s.events.some((e) => e.kind === 'tribeTurned' && e.data?.tribe === 1)).toBe(true)
     // Their belief now counts in the faith you earn at dawn.
-    const carry = s.spirit.faithCarry + s.spirit.faithEarned * 600
+    const carry = s.spirit.faithCarry + s.spirit.faithEarned * BELIEF_PER_FAITH
     const yours = getLivingCitizens(s).reduce((n, c) => n + c.belief, 0)
     stepN(s, DAY)
-    const gained = s.spirit.faithCarry + s.spirit.faithEarned * 600 - carry
+    const gained = s.spirit.faithCarry + s.spirit.faithEarned * BELIEF_PER_FAITH - carry
     expect(gained).toBeGreaterThan(yours) // more than your own people's belief alone
   })
 })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { isChild, BELIEF_PER_FAITH, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
+import { isChild, believers, beliefPerFaith, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
 import { answersFor, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
 import { PRAYER_TEXT } from '../format/text.ts'
 import { CitizenLink } from './CitizenLink.tsx'
@@ -53,10 +53,11 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
   const s = state.spirit
   const [pickedDomain, setPickedDomain] = useState<Domain | null>(null)
   const living = state.citizens.filter((c) => c.alive && c.tribe === 0)
-  const beliefSum = living.reduce((n, c) => n + c.belief, 0)
-  const nextDawn = Math.floor((s.faithCarry + beliefSum) / BELIEF_PER_FAITH)
+  const beliefSum = believers(state).reduce((n, c) => n + c.belief, 0)
+  const per = beliefPerFaith(state)
+  const nextDawn = Math.floor((s.faithCarry + beliefSum) / per)
   // Below one point a day: when the next point comes (belief builds faith over several dawns).
-  const daysToNext = nextDawn > 0 || beliefSum === 0 ? 0 : Math.ceil((BELIEF_PER_FAITH - s.faithCarry) / beliefSum)
+  const daysToNext = nextDawn > 0 || beliefSum === 0 ? 0 : Math.ceil((per - s.faithCarry) / beliefSum)
   const average = living.length ? Math.round(living.reduce((n, c) => n + c.belief, 0) / living.length) : 0
   const prophet = s.prophetId === null ? undefined : state.citizens.find((c) => c.id === s.prophetId && c.alive)
   // Who is closest to becoming prophet: as at dawn, children can't be chosen.
@@ -84,7 +85,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
     <section className="panel spirit" aria-label="The spirit">
       <div className="panel-title-row">
         <h2>The Spirit</h2>
-        <span className="faith num" title={`Faith comes each dawn from everyone's belief (one point per ${BELIEF_PER_FAITH}). ${s.faithEarned} earned so far.`}>
+        <span className="faith num" title={`Faith comes each dawn from everyone's belief (one point per ${per}). ${s.faithEarned} earned so far.`}>
           <span className="faith-value">{s.faith}</span>
           <span className="muted small">/{cap}</span> faith <span className="muted small">· {s.faith >= cap ? 'at the limit: spend it' : nextDawn > 0 ? `+${nextDawn} at dawn` : `+1 in ${daysToNext} day${daysToNext === 1 ? '' : 's'}`}</span>
         </span>

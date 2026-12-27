@@ -476,7 +476,7 @@ const ACTION_KINDS = ['eat', 'forage', 'chop', 'deliver', 'share', 'build', 'res
 const STRUCTURE_KINDS = ['campfire', 'shelter'] as const
 const STRUCTURE_STAGES = ['planned', 'underConstruction', 'complete'] as const
 const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge', 'illness'] as const
-const LIFE_KINDS = ['arrived', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died', 'prophet', 'blessed', 'answered', 'passedOver'] as const
+const LIFE_KINDS = ['arrived', 'visited', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died', 'prophet', 'blessed', 'answered', 'passedOver'] as const
 const PRAYER_KINDS = ['hunger', 'sickness', 'weariness', 'quarrel', 'child', 'fear'] as const
 const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'grove', 'wildwood'] as const
 const DOMAINS = ['harvest', 'healing', 'harmony'] as const
@@ -487,7 +487,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet', 'joinedTribe', 'visited', 'tribeTurned',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet', 'joinedTribe', 'visited', 'tribeTurned', 'tribeDwindling', 'tribeLost', 'legacy',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {
@@ -515,6 +515,8 @@ function validateWorld(d: Record<string, unknown>): asserts d is Record<string, 
     known.forEach((v, j) => v !== 0 && v !== 1 && fail(`${p}.discovered[${j}]`, '0 or 1'))
     nullable(t.metTick, `${p}.metTick`, (v, q) => int(v, q, 0, d.tick as number))
     if (t.turnedTick !== undefined) int(t.turnedTick, `${p}.turnedTick`, 0, d.tick as number)
+    if (t.lostTick !== undefined) int(t.lostTick, `${p}.lostTick`, 0, d.tick as number)
+    if (t.dwindling !== undefined && t.dwindling !== true) throw new SaveError('invalid-data', `Invalid save data at ${p}.dwindling: expected true or absent`)
     if (t.feared !== undefined && t.feared !== true) throw new SaveError('invalid-data', `Invalid save data at ${p}.feared: expected true or absent`)
   })
   const tribeOf = (v: unknown, path: string) => {

@@ -9,6 +9,8 @@ import {
   HEALTH_RESILIENCE_FACTOR,
   ILLNESS_EXTRA_FROM_DAY,
   ILLNESS_EXTRA_HEALTH_PER_DAY,
+  ILLNESS_WINTER_EXTRA_PER_DAY,
+  ILLNESS_OLD_EXTRA_PER_DAY,
   CONTAGION_PERMILLE,
   ILLNESS_DAYS,
   FIRST_FEVER_DAY,
@@ -22,6 +24,7 @@ import {
 import { dayOfSeasonAt, seasonAt, isSeasonStart } from '../calendar.ts'
 import { pushEvent } from '../events.ts'
 import { knownFood } from './spirit.ts'
+import { lifeStage } from '../citizens/life.ts'
 import { nextInt } from '../rng.ts'
 import type { Citizen, WorldState } from '../types.ts'
 import { tickOfDayAt } from './time.ts'
@@ -44,7 +47,8 @@ export function updateIllness(state: WorldState, hardship = true): void {
   for (const c of people) {
     if (c.sickUntil === null || state.tick < (ILLNESS_EXTRA_FROM_DAY - 1) * TICKS_PER_DAY) continue
     const toughness = 1 - HEALTH_RESILIENCE_FACTOR * c.personality.resilience
-    c.needs.health = Math.max(0, c.needs.health - (ILLNESS_EXTRA_HEALTH_PER_DAY / TICKS_PER_DAY) * toughness)
+    const perDay = ILLNESS_EXTRA_HEALTH_PER_DAY + (seasonAt(state.tick) === 'winter' ? ILLNESS_WINTER_EXTRA_PER_DAY : 0) + (lifeStage(state, c) === 'elder' ? ILLNESS_OLD_EXTRA_PER_DAY : 0)
+    c.needs.health = Math.max(0, c.needs.health - (perDay / TICKS_PER_DAY) * toughness)
   }
   if (tickOfDayAt(state.tick) !== 0) return
   // Winter bookkeeping: a new winter starts counting losses; the first dawn of spring judges the last one.

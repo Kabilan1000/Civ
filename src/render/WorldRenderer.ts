@@ -233,6 +233,7 @@ export class WorldRenderer implements FrameRenderer {
       .stroke({ width: 1, color: COLORS.selection, alpha: 0.45 })
     this.selectionRing.visible = false
     this.nameTag.anchor.set(0.5, 1)
+    this.nameTag.resolution = 4 // crisp when the camera zooms in (playtest 10: the name read blurry)
     this.nameTag.visible = false
     this.world.addChild(
       this.mapLayer.sprite, this.resources.container, this.structures, this.selectionRing, this.citizens, this.fx, this.lights, this.nameTag,
@@ -371,6 +372,10 @@ export class WorldRenderer implements FrameRenderer {
     this.moveFree(zoomAround(this.viewW, this.viewH, this.worldW, this.worldH, this.cam, factor, p.x, p.y, this.maxZoom))
   }
 
+  private readonly handlePointerLeave = (): void => {
+    this.hoverId = null
+  }
+
   private readonly handlePointerMove = (event: PointerEvent): void => {
     const prev = this.pointers.get(event.pointerId)
     if (prev && this.canvas && this.mapRef) {
@@ -416,6 +421,7 @@ export class WorldRenderer implements FrameRenderer {
     this.canvas = app.canvas
     app.canvas.addEventListener('pointerdown', this.handlePointerDown)
     app.canvas.addEventListener('pointermove', this.handlePointerMove)
+    app.canvas.addEventListener('pointerleave', this.handlePointerLeave)
     app.canvas.addEventListener('pointerup', this.handlePointerUp)
     app.canvas.addEventListener('pointercancel', this.handlePointerUp)
     app.canvas.addEventListener('wheel', this.handleWheel, { passive: false })
@@ -436,6 +442,7 @@ export class WorldRenderer implements FrameRenderer {
     this.resizeObserver = null
     this.canvas?.removeEventListener('pointerdown', this.handlePointerDown)
     this.canvas?.removeEventListener('pointermove', this.handlePointerMove)
+    this.canvas?.removeEventListener('pointerleave', this.handlePointerLeave)
     this.canvas?.removeEventListener('pointerup', this.handlePointerUp)
     this.canvas?.removeEventListener('pointercancel', this.handlePointerUp)
     this.canvas?.removeEventListener('wheel', this.handleWheel)
@@ -880,6 +887,8 @@ export class WorldRenderer implements FrameRenderer {
     this.renderedCitizens.length = 0
     let ring: { x: number; y: number } | null = null
     let followed: { x: number; y: number } | null = null
+    const labelId = this.hoverId ?? this.followId ?? this.selectedId
+    let labelled = false
     const zoomed = this.view.scale * TILE_SIZE > 40 // tiles big on screen, whatever the world size
     const praying = new Set(state.spirit.prayers.map((p) => p.citizenId))
     const pulse = 0.75 + 0.25 * Math.sin(performance.now() / 260) // visual only
@@ -953,13 +962,18 @@ export class WorldRenderer implements FrameRenderer {
         view.thought.visible = kind !== null
         if (kind) drawThought(view.thought.clear(), kind)
       }
-      if (c.id === this.followId) {
-        followed = { x: px, y: py }
-        if (this.nameTag.text !== c.name) this.nameTag.text = c.name
+      if (c.id === this.followId) followed = { x: px, y: py }
+      // A name over whoever the pointer rests on, else the followed, else the selected (playtest 10: "people are
+      // identical circles; only the followed one has a name").
+      if (c.id === labelId) {
+        const tribe = c.tribe === 0 ? undefined : state.tribes.find((t) => t.id === c.tribe)?.name
+        const text = tribe ? `${c.name} · ${tribe}` : c.name
+        if (this.nameTag.text !== text) this.nameTag.text = text
         this.nameTag.position.set(px, py - (stage === 'child' ? 13 : 18))
+        labelled = true
       }
     }
-    this.nameTag.visible = followed !== null
+    this.nameTag.visible = labelled
     this.selectionRing.visible = ring !== null
     if (ring) this.selectionRing.position.set(ring.x, ring.y)
     for (const [id, view] of this.citizenViews) {

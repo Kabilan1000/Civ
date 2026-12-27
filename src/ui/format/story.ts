@@ -50,6 +50,14 @@ function entryLine(state: WorldState, c: Citizen, e: LifeEntry): StoryLine | nul
       return line(e, ['A child was born: ', o(0), ', with ', o(1), '.'], 'joy')
     case 'cameOfAge':
       return line(e, [`Came of age at ${e.data?.age ?? ageYears(c, e.tick)} and took up ${ROLE[(e.data?.role as keyof typeof ROLE) ?? c.role] ?? 'work'}.`])
+    case 'visited': {
+      // V2, playtest 10: a visit across a border is a story in both lives.
+      const tribeName = (id: number) => state.tribes.find((t) => t.id === id)?.name ?? 'other'
+      const where = Number(e.data?.tribe ?? 0)
+      if (e.data?.hosted === 1) return line(e, ['Welcomed ', o(0), where === 0 ? ` of the ${tribeName(state.citizens.find((x) => x.id === e.otherIds![0])?.tribe ?? 0)} tribe` : '', ' to the camp, and sat by the fire with them.'], 'joy')
+      const camp = where === 0 ? 'your people’s camp' : `the camp of the ${tribeName(where)} tribe`
+      return e.otherIds?.length ? line(e, [`Walked to ${camp} and met `, o(0), '.'], 'joy') : line(e, [`Walked to ${camp}.`])
+    }
     case 'partnered':
       return line(e, ['Became partners with ', o(0), '.'], 'joy')
     case 'friendship':

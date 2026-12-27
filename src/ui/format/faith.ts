@@ -2,6 +2,7 @@
 // prayer, what each omen does, and the band's open stories — all read from
 // real state, never invented.
 
+import { personLabel } from './person.ts'
 import { knownFood, affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
   getCampTile,
   GOALS,
@@ -202,8 +203,8 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
     case 'sickness': {
       const who = state.citizens.find((c) => c.id === p.citizenId)
       return {
-        title: n > 1 ? 'Sickness in the tribe' : `${name(p.citizenId)} is ${who?.sickUntil != null ? 'sick' : 'weak'}`,
-        stakes: `${n > 1 ? `${n} are ill; ` : ''}${name(p.citizenId)} has ${Math.round(who?.needs.health ?? 0)} health left${(who?.needs.health ?? 0) >= 60 ? ': still strong, but illness wears people down' : (who?.needs.health ?? 0) >= 30 ? ' and is weakening' : ', dangerously weak: at 0 a person dies'}.`,
+        title: n > 1 ? (who && who.tribe !== 0 ? 'Sickness among your faithful' : 'Sickness in the tribe') : `${personLabel(state, p.citizenId)} is ${who?.sickUntil != null ? 'sick' : 'weak'}`,
+        stakes: `${n > 1 ? `${n} are ill; ` : ''}${personLabel(state, p.citizenId)}${who && who.tribe !== 0 ? ', of a tribe that follows you,' : ''} has ${Math.round(who?.needs.health ?? 0)} health left${(who?.needs.health ?? 0) >= 60 ? ': still strong, but illness wears people down' : (who?.needs.health ?? 0) >= 30 ? ' and is weakening' : ', dangerously weak: at 0 a person dies'}.`,
       }
     }
     case 'quarrel':

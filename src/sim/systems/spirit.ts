@@ -26,6 +26,10 @@ import {
   STRANGER_MIRACLE_BELIEF,
   STRANGER_WITNESS_BELIEF,
   TURN_BELIEF,
+  WISH_AFTER_PARTNERED_DAYS,
+  BELIEF_PER_FAITH_EARLY,
+  EARLY_FAITH_DAYS,
+  TRIBE_DWINDLING_PEOPLE,
   CALM_MENDED_AFFINITY,
   RIVAL_BELIEF_FADE_DAYS,
   ILLNESS_EXTRA_FROM_DAY,
@@ -146,6 +150,11 @@ export function childBelief(a: Citizen, b: Citizen): number {
 }
 
 const living = (state: WorldState) => state.citizens.filter((c) => c.alive && c.tribe === 0) // only the player's tribe knows the spirit (schema v27)
+/** Has this rival tribe turned to your spirit (V2 stage 3)? */
+const turned = (state: WorldState, tribe: number) => tribe !== 0 && state.tribes.find((t) => t.id === tribe)?.turnedTick !== undefined
+/** Your people and those of the tribes that turned to you: the sick among them all pray to you (playtest 10: a tribe that
+ *  followed you gave you nothing to do, and one dwindled from 11 to 2 unseen). */
+const faithful = (state: WorldState) => state.citizens.filter((c) => c.alive && (c.tribe === 0 || turned(state, c.tribe)))
 const byId = (state: WorldState, id: number) => state.citizens.find((c) => c.id === id)
 
 // ── Per tick ────────────────────────────────────────────────────────────────
@@ -159,9 +168,8 @@ function dawn(state: WorldState): void {
   const s = state.spirit
   turnTribes(state)
   // Tribes that turned to you (V2 stage 3) believe like your own people: their belief drifts the same way and feeds
-  // your faith. (Prayers, goals and the prophet stay your own tribe's.)
-  const followers = state.tribes.length === 0 ? [] : state.citizens.filter((c) => c.alive && c.tribe !== 0 && state.tribes.find((t) => t.id === c.tribe)?.turnedTick !== undefined)
-  const people = followers.length === 0 ? living(state) : [...living(state), ...followers]
+  // your faith. (Goals and the prophet stay your own tribe's.)
+  const people = believers(state)
   // Talking with the prophet yesterday strengthens belief.
   const prophet = s.prophetId === null ? undefined : byId(state, s.prophetId)
   for (const c of people) {
@@ -174,8 +182,9 @@ function dawn(state: WorldState): void {
   }
   // Faith from belief.
   s.faithCarry += people.reduce((n, c) => n + c.belief, 0)
-  const earned = Math.floor(s.faithCarry / BELIEF_PER_FAITH)
-  s.faithCarry -= earned * BELIEF_PER_FAITH
+  const per = beliefPerFaith(state)
+  const earned = Math.floor(s.faithCarry / per)
+  s.faithCarry -= earned * per
   s.faith += earned
   s.faithEarned += earned
   // A prophet when there is none (or they died).
@@ -215,6 +224,9 @@ function raiseWish(state: WorldState, prophet: Citizen, expires: number): void {
     if (!b || b.id < a.id) continue
     if ([a, b].some((x) => x.lastPrayerTick !== null && state.tick - x.lastPrayerTick < cooldown)) continue
     if (!readyForChild(state, a, b)) continue
+    // Not on the dawn they pair (playtest 10: every couple prayed for a child the day they became partners).
+    const paired = a.life.findLast((e) => e.kind === 'partnered' && e.otherIds?.[0] === b.id)
+    if (paired && state.tick - paired.tick < WISH_AFTER_PARTNERED_DAYS * TICKS_PER_DAY) continue
     s.prayers.push({ id: s.nextPrayerId++, scope: 'person', citizenId: a.id, otherId: b.id, kind: 'child', tick: state.tick, expiresTick: expires })
     a.lastPrayerTick = state.tick
     b.lastPrayerTick = state.tick
@@ -286,7 +298,7 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
   const people = living(state)
   if (people.length === 0) return null
   const lowest = (xs: Citizen[], key: (c: Citizen) => number) => xs.reduce((a, b) => (key(b) < key(a) ? b : a)) // ties: lower id (first)
-  const sick = people.filter((c) => praysForHealth(state, c))
+  const sick = (state.tribes.length > 0 ? faithful(state) : people).filter((c) => praysForHealth(state, c))
   if (sick.length > 0) {
     // Name someone an omen can reach (one passed over in a dilemma has turned away for the day).
     const reachable = sick.filter((c) => c.turnedAwayUntil <= state.tick)
@@ -334,11 +346,30 @@ function strangersMet(state: WorldState): number | null {
   return best?.id ?? null
 }
 
+/** Everyone whose belief feeds your faith at dawn: your people, then those of tribes that turned to you. */
+export function believers(state: WorldState): Citizen[] {
+  return state.tribes.length === 0 ? living(state) : [...living(state), ...state.citizens.filter((c) => c.alive && turned(state, c.tribe))]
+}
+
+/** Belief per point of faith at the coming dawn (a young spirit gathers faster). */
+export function beliefPerFaith(state: WorldState): number {
+  return state.tick <= EARLY_FAITH_DAYS * TICKS_PER_DAY ? BELIEF_PER_FAITH_EARLY : BELIEF_PER_FAITH
+}
+
 /** At dawn: a rival's belief in you fades unless tended; a tribe whose average belief reaches TURN_BELIEF turns to you. */
 function turnTribes(state: WorldState): void {
   for (const t of state.tribes) {
-    if (t.turnedTick !== undefined) continue
     const people = state.citizens.filter((c) => c.alive && c.tribe === t.id)
+    // A tribe you know that is dying out says so, once (playtest 10: one fell from 11 to 2 and nobody noticed).
+    if (t.metTick !== null && people.length <= TRIBE_DWINDLING_PEOPLE && t.dwindling === undefined && people.length > 0) {
+      t.dwindling = true
+      pushEvent(state, 'tribeDwindling', [], { tribe: t.id, name: t.name, people: people.length })
+    } else if (t.dwindling === true && people.length > TRIBE_DWINDLING_PEOPLE + 2) delete t.dwindling // recovered: it may warn again
+    if (t.metTick !== null && people.length === 0 && t.lostTick === undefined) {
+      t.lostTick = state.tick
+      pushEvent(state, 'tribeLost', [], { tribe: t.id, name: t.name })
+    }
+    if (t.turnedTick !== undefined) continue
     if (people.length === 0) continue
     if (Math.floor(state.tick / TICKS_PER_DAY) % RIVAL_BELIEF_FADE_DAYS === 0) for (const c of people) if (c.belief > 0) c.belief--
     const average = people.reduce((n, c) => n + c.belief, 0) / people.length
@@ -609,7 +640,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       break
     case 'healing': {
       const wasSick = ailing(c!)
-      const sickNow = living(state).filter(ailing).length // live, not the count it opened with
+      const sickNow = (state.tribes.length > 0 ? faithful(state) : living(state)).filter(ailing).length // live, not the count it opened with
       act.effect = { healthFrom: Math.round(c!.needs.health) }
       c!.needs.health = Math.min(100, c!.needs.health + HEALING_HEALTH)
       act.effect.healthTo = Math.round(c!.needs.health)
@@ -708,7 +739,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
       break
   }
   // A miracle for someone of another tribe answers none of your people's prayers (V2 stage 3).
-  if (c && c.tribe !== 0) answers = () => false
+  if (c && c.tribe !== 0 && !turned(state, c.tribe)) answers = () => false
   // ── Answered prayers and belief.
   const answered = s.prayers.filter(answers)
   // Dilemmas: answering one prayer of a pair passes the other over — it closes now.
@@ -748,7 +779,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   for (const p of answered) {
     const who = byId(state, p.citizenId)
     if (p.scope === 'tribe') {
-      if (!misread) for (const w of living(state)) w.belief = clampBelief(w.belief + TRIBE_ANSWERED_BELIEF)
+      if (!misread) for (const w of state.tribes.length > 0 ? faithful(state) : living(state)) w.belief = clampBelief(w.belief + TRIBE_ANSWERED_BELIEF)
       s.lastPetitionClosed = { kind: p.kind, tick: state.tick }
       pushEvent(state, 'prayerAnswered', [], { kind: p.kind, omen, scope: 'tribe', misread: misread ? 1 : 0 })
       continue

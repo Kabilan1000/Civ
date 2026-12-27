@@ -1,12 +1,13 @@
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { AGES, currentAge, GOALS } from '../../sim/index.ts'
+import { AGES, currentAge, goalsFor } from '../../sim/index.ts'
 import { GOAL_HINTS, rewardText } from '../format/goals.ts'
 
 // Tribe goals (schema v17): the milestones of the current age, with real
 // progress and what each unlocks. Reaching them is how the spirit grows.
 
-export function TribeGoals({ controller, snapshot }: { controller: SimulationController; snapshot: SimulationSnapshot }) {
+export function TribeGoals({ controller, snapshot, onLegacy }: { controller: SimulationController; snapshot: SimulationSnapshot; onLegacy: () => void }) {
   const state = controller.state
+  const GOALS = goalsFor(state)
   void snapshot.tick
   const age = currentAge(state)
   const done = new Map(state.spirit.goals.map((g) => [g.id, g.tick]))
@@ -18,6 +19,9 @@ export function TribeGoals({ controller, snapshot }: { controller: SimulationCon
       <section className="panel goals-panel" aria-label="Tribe goals">
         <h2>Tribe goals</h2>
         <p className="small">Every goal is reached: your people's story is their own now. ({reached} of {GOALS.length})</p>
+        <button type="button" className="btn primary-btn" onClick={onLegacy}>
+          Your island's story
+        </button>
       </section>
     )
   }

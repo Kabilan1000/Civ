@@ -194,7 +194,12 @@ tribes lists them, with a Heal button), bless them, fill their bushes: the one
 you help and everyone who sees it believe in you a little more, and your devout
 people spread the word when they visit. Belief fades if you stop. When a
 tribe's belief reaches 20 it **turns to you**: its belief then feeds your
-faith, and its banner carries your gold.
+faith, and its sick pray to you with your own. Neglect matters too: a tribe
+that falls to four people is dying out, and you hear when one is gone. Your last
+goal, **One island**, is reached when every tribe still standing follows you;
+then the island's story is told, and you can keep watching or wake over a new
+island. After a month, if a tribe is still unfound, Other tribes says which
+way its smoke rises.
 
 ## Following people
 

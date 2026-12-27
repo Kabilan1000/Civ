@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TICKS_PER_DAY } from '../constants.ts'
+import { TICKS_PER_DAY, WISH_AFTER_PARTNERED_DAYS } from '../constants.ts'
 import type { Citizen, WorldState } from '../types.ts'
 import { createWorld, stepN } from '../world.ts'
 import { readyForChild } from './lifecycle.ts'
@@ -14,7 +14,12 @@ function quietWorld(seed: string): { s: WorldState; a: Citizen; b: Citizen } {
   const s = createWorld({ seed })
   for (let d = 0; d < 200; d++) {
     stepN(s, DAY)
-    const couple = s.citizens.find((c) => c.alive && c.partnerId !== null && c.partnerId > c.id && readyForChild(s, c, s.citizens.find((x) => x.id === c.partnerId)!))
+    // A couple ready for a child, paired long enough for a wish (the stakes update: none on the dawn they pair).
+    const pairedLongEnough = (c: Citizen) => {
+      const e = c.life.findLast((x) => x.kind === 'partnered' && x.otherIds?.[0] === c.partnerId)
+      return !e || s.tick - e.tick >= WISH_AFTER_PARTNERED_DAYS * DAY
+    }
+    const couple = s.citizens.find((c) => c.alive && c.partnerId !== null && c.partnerId > c.id && pairedLongEnough(c) && readyForChild(s, c, s.citizens.find((x) => x.id === c.partnerId)!))
     if (couple) {
       const b = s.citizens.find((x) => x.id === couple.partnerId)!
       if (!s.spirit.unlocked.includes('blessing')) s.spirit.unlocked.push('blessing')
@@ -123,7 +128,10 @@ describe('wishes', () => {
     expect(s.spirit.prayers.some((p) => p.kind === 'weariness' && p.citizenId === weary.id)).toBe(true)
 
     const { s: e } = quietWorld('wish-epidemic')
-    for (const c of e.citizens.filter((x) => x.alive).slice(0, 4)) c.sickUntil = e.tick + 5 * DAY
+    for (const c of e.citizens.filter((x) => x.alive).slice(0, 4)) {
+      c.sickUntil = e.tick + 5 * DAY
+      c.needs.health = 70 // really ill: past the first days, the sick pray once their health has dropped (playtest 9)
+    }
     for (let d = 0; d < 3; d++) {
       e.tick += 24 - (e.tick % 24) || 24
       updateSpirit(e)

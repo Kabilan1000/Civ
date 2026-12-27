@@ -13,6 +13,7 @@ import {
   type ActionKind,
   type DecisionExplanation,
   type EventCategory,
+  type GoalId,
   type MemoryKind,
   type SimEvent,
 } from '../../sim/index.ts'
@@ -92,7 +93,8 @@ export const CATEGORY_LABELS: Record<EventCategory, string> = {
 export type Segment = string | { citizenId: number; name: string }
 
 /** Goal titles and the spirit's natures (schema v17), for event text. */
-export const GOAL_TEXT: Record<string, string> = {
+export const GOAL_TEXT: Record<GoalId, string> = {
+  oneIsland: 'every other tribe on the island follows you',
   firstAnswer: "the tribe's first prayer answered",
   prophet: 'a prophet has risen',
   firstBirth: 'the first child born on the island',
@@ -164,12 +166,18 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return [who(0), ' now resents ', who(1), '.']
     case 'discovered':
       return [who(0), ` explored ${String(d.tiles ?? '')} new tiles.`]
+    case 'legacy':
+      return ['Every goal is reached. The island remembers its spirit: your story with these people is complete, and theirs goes on.']
+    case 'tribeDwindling':
+      return ['The ', String(d.name ?? ''), ' tribe is dying out: only ', String(d.people ?? ''), ' are left. Heal their sick, or they will be gone.']
+    case 'tribeLost':
+      return ['The last of the ', String(d.name ?? ''), ' tribe is gone. Their camp stands empty.']
     case 'tribeTurned':
       return ['The ', String(d.name ?? ''), ' tribe turns to you. They have seen enough of your miracles: their belief now feeds your faith.']
     case 'visited':
       return Number(d.tribe) === 0
-        ? [who(0), ' of the ', String(d.name ?? ''), ' tribe comes to visit your camp.']
-        : [who(0), ' visits the camp of the ', String(d.name ?? ''), ' tribe.']
+        ? [who(0), ' of the ', String(d.name ?? ''), ' tribe comes to visit your camp', ...(e.citizenIds[1] !== undefined ? [', and ', who(1), ' goes to greet them.'] : ['.'])]
+        : [who(0), ' visits the camp of the ', String(d.name ?? ''), ' tribe', ...(e.citizenIds[1] !== undefined ? [' and sits down with ', who(1), '.'] : ['.'])]
     case 'joinedTribe':
       return Number(d.to) === 0
         ? [who(0), ' of the ', String(d.name ?? ''), ' tribe leaves their people for love of ', who(1), ', and joins yours.']
@@ -240,7 +248,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
     case 'prophetChosen':
       return [who(0), ' now speaks for the spirit: the band has a prophet.']
     case 'goalReached':
-      return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}${d.vessel ? ` The spirit can hold ${String(d.vessel)} more faith.` : ''}`]
+      return [`A tribe goal is reached: ${GOAL_TEXT[String(d.goal) as GoalId] ?? String(d.goal)}.${d.unlock ? ` A new omen: ${OMEN_NAME[String(d.unlock)] ?? String(d.unlock)}.` : ''}${d.faith ? ` +${String(d.faith)} faith.` : ''}${d.vessel ? ` The spirit can hold ${String(d.vessel)} more faith.` : ''}`]
     case 'ageReached': {
       const age = Number(d.age ?? 0)
       if (age >= 5) return ['All four ages are complete: the island has a people, and a legacy.']
@@ -254,7 +262,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
         return d.lost
           ? [`Spring came: ${String(d.lost)} died this winter (not of old age), so the goal of bringing ${need} people safely through was missed. Next winter, try again.`]
           : [`Spring came with ${have} people, short of the ${need} the goal asked to bring safely through the winter. Next winter, try again.`]
-      return [`A tribe goal was missed this time: ${GOAL_TEXT[String(d.goal)] ?? String(d.goal)} (${have} of ${need}).`]
+      return [`A tribe goal was missed this time: ${GOAL_TEXT[String(d.goal) as GoalId] ?? String(d.goal)} (${have} of ${need}).`]
     }
     case 'domainChosen':
       return [`The spirit chose its nature: ${DOMAIN_TEXT[String(d.domain)] ?? String(d.domain)}.`]
