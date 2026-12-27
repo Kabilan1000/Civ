@@ -67,24 +67,29 @@ describe('stakes', () => {
     expect(s.tribes[0]!.lostTick).toBeGreaterThan(0)
   })
 
-  it('"One island" belongs only to worlds with other tribes; reaching every goal tells the legacy once', () => {
+  it('"One island" belongs only to worlds with other tribes; the fourth age complete tells the legacy once', () => {
     const lone = createWorld({ seed: 'stakes-lone' })
     expect(goalsFor(lone).some((g) => g.id === 'oneIsland')).toBe(false)
     expect(goalsFor(lone)).toHaveLength(GOALS.length - 1)
     const s = big('stakes-legacy')
     stepN(s, DAY)
-    for (const g of goalsFor(s)) if (g.id !== 'oneIsland') s.spirit.goals.push({ id: g.id, tick: s.tick })
+    for (const g of goalsFor(s)) if (g.id !== 'oneIsland' && g.id !== 'faithful') s.spirit.goals.push({ id: g.id, tick: s.tick })
     checkGoals(s)
-    expect(s.events.some((e) => e.kind === 'legacy')).toBe(false) // the tribes don't follow you yet
+    expect(currentAge(s)).toBe(4)
+    expect(s.events.some((e) => e.kind === 'legacy')).toBe(false) // Age 4 is still open
+    // Playtest 12: an age completes with a goal left open, and the ending came only once every goal was reached —
+    // a finished world never saw it. Now the fourth age's completion tells it, with "One island" still open.
+    for (const c of s.citizens) if (c.alive && c.tribe === 0) c.belief = 100
+    checkGoals(s)
+    expect(currentAge(s)).toBe(5)
+    expect(s.spirit.goals.some((g) => g.id === 'oneIsland')).toBe(false)
+    expect(s.events.filter((e) => e.kind === 'legacy')).toHaveLength(1)
     s.tribes[0]!.turnedTick = s.tick
     for (const c of s.citizens) if (c.alive && c.tribe === 2) killCitizen(s, c, 'illness')
     s.tribes[1]!.lostTick = s.tick // gone: no longer counts against you
     checkGoals(s)
     expect(s.spirit.goals.some((g) => g.id === 'oneIsland')).toBe(true)
-    expect(s.events.filter((e) => e.kind === 'legacy')).toHaveLength(1)
-    expect(currentAge(s)).toBe(5)
-    checkGoals(s)
-    expect(s.events.filter((e) => e.kind === 'legacy')).toHaveLength(1)
+    expect(s.events.filter((e) => e.kind === 'legacy')).toHaveLength(1) // once
   })
 
   it('a young spirit gathers faith faster than an old one', async () => {
@@ -194,7 +199,7 @@ describe('stakes', () => {
     const base = new Map(s.citizens.map((c) => [c.id, c.belief]))
     const r = castOmen(s, 'sign', {})
     expect(r.ok).toBe(true)
-    const rise = (tribe: number) => s.citizens.filter((c) => c.alive && c.tribe === tribe).every((c) => c.belief - base.get(c.id)! >= SIGN_BELIEF)
+    const rise = (tribe: number) => s.citizens.filter((c) => c.alive && c.tribe === tribe).every((c) => c.belief - base.get(c.id)! === SIGN_BELIEF) // exactly: not doubled by onlookers (playtest 12)
     expect(rise(0)).toBe(true)
     expect(rise(1)).toBe(true)
     expect(s.citizens.filter((c) => c.alive && c.tribe === 2).every((c) => c.belief === base.get(c.id))).toBe(true)

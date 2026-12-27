@@ -335,6 +335,11 @@ a person, `TRIBE_FADED_BELIEF` for each believer on a tribe prayer; a wish costs
 nothing); `declineCost` gives the UI the numbers to show before the choice. The
 prophet is chosen on belief as it stood before the dawn drift, so "will rise at
 dawn" holds. A peace prayer closes with its own quarrel.
+The legacy event fires once, when the fourth age completes (`currentAge` reaches 5),
+not when every goal is reached. Belief drifts only every `BELIEF_DRIFT_EVERY_DAYS`
+dawn (`BELIEF_HIGH_DRIFT` above `BELIEF_HIGH`). The Great Sign adds exactly
+`SIGN_BELIEF` (no onlooker bonus on top). A miracle on a stranger records
+`effect.strangerBelieved` only when it raised their tribe's belief.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

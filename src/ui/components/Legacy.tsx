@@ -2,8 +2,8 @@ import { TICKS_PER_DAY, TICKS_PER_YEAR, type WorldState } from '../../sim/index.
 import { formatDate } from '../format/calendar.ts'
 import { Modal } from './Modal.tsx'
 
-// The legacy (playtest 10: "a win/legacy screen so a player who wants to beat the game can finish"): when every goal
-// of the world is reached, the island's story in numbers and names. Watching can go on; nothing is taken away.
+// The legacy (playtest 10: "a win/legacy screen so a player who wants to beat the game can finish"): when the fourth age
+// is complete, the island's story in numbers and names. Watching can go on; nothing is taken away.
 
 interface Props {
   state: WorldState

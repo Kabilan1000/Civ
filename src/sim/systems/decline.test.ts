@@ -65,3 +65,43 @@ describe('playtest 12 promises', () => {
     expect(s.spirit.prayers.some((p) => p.id === 950)).toBe(false)
   })
 })
+
+describe('playtest 12 economy', () => {
+  it('belief drifts on every other dawn only', async () => {
+    const { BELIEF_DRIFT_EVERY_DAYS } = await import('../constants.ts')
+    const s = createWorld({ seed: 'drift-alt' })
+    s.spirit.prophetId = 0 // no prophet chats or choosing in the way
+    const c = s.citizens.find((x) => x.alive && x.tribe === 0)!
+    const seen: number[] = []
+    stepN(s, DAY - 1) // just before day 2's dawn
+    for (let d = 0; d < 4; d++) {
+      c.belief = 30
+      stepN(s, 1) // the dawn tick alone
+      seen.push(c.belief)
+      stepN(s, DAY - 1)
+    }
+    expect(BELIEF_DRIFT_EVERY_DAYS).toBe(2)
+    expect(seen.filter((b) => b === 29)).toHaveLength(2)
+    expect(seen.filter((b) => b === 30)).toHaveLength(2)
+  })
+
+  it('a miracle a stranger did not need is recorded as believed by no one', async () => {
+    const { castOmen } = await import('./spirit.ts')
+    const { seedRng } = await import('../rng.ts')
+    const s = createWorld({ seed: 'stranger-honest', width: 72, height: 48, rivals: 2 })
+    stepN(s, DAY)
+    const stranger = s.citizens.find((x) => x.alive && x.tribe !== 0)!
+    expect(stranger).toBeDefined()
+    s.tribes.find((t) => t.id === stranger.tribe)!.metTick = s.tick
+    if (!s.spirit.unlocked.includes('blessing')) s.spirit.unlocked.push('blessing') // a Blessing with no wish for a child
+    s.spirit.faith = 30
+    s.spirit.prophetId = null
+    s.spirit.rng = seedRng('clear')
+    const before = stranger.belief
+    const r = castOmen(s, 'blessing', { citizenId: stranger.id })
+    expect(r.ok ? 'ok' : r.reason).toBe('ok')
+    if (!r.ok) return
+    expect(r.act.effect?.strangerBelieved).toBeUndefined()
+    expect(stranger.belief).toBe(before)
+  })
+})

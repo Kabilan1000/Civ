@@ -78,6 +78,7 @@ import {
   DOMAIN_OMENS,
   TRAIT_PRECISION,
   BELIEF_BASELINE,
+  BELIEF_DRIFT_EVERY_DAYS,
   BELIEF_PER_FAITH,
   CALM_AFFINITY,
   CHILD_BELIEF_PERMILLE,
@@ -184,10 +185,12 @@ function dawn(state: WorldState): void {
     }
   }
   const heirBelief = heir?.belief ?? 0
+  const driftDay = Math.floor(state.tick / TICKS_PER_DAY) % BELIEF_DRIFT_EVERY_DAYS === 0
   for (const c of people) {
     if (prophet?.alive && c !== prophet && c.memories.some((m) => m.kind === 'chat' && m.subjectId === prophet.id && state.tick - m.tick <= TICKS_PER_DAY)) {
       c.belief = clampBelief(c.belief + PROPHET_CHAT_BELIEF)
     }
+    if (!driftDay) continue
     if (c.belief > BELIEF_HIGH) c.belief = Math.max(BELIEF_HIGH, c.belief - BELIEF_HIGH_DRIFT) // devotion needs tending
     else if (c.belief > BELIEF_BASELINE) c.belief--
     else if (c.belief < BELIEF_BASELINE) c.belief++
@@ -888,7 +891,8 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     if (!misread) who.belief = clampBelief(who.belief + ANSWERED_BELIEF)
     pushEvent(state, 'prayerAnswered', [who.id], { kind: p.kind, omen, scope: 'person', misread: misread ? 1 : 0 })
   }
-  if (!misread && !tribeAnswered) {
+  // (The Great Sign is its own witness: its belief is SIGN_BELIEF, not that plus every onlooker's. Playtest 12.)
+  if (!misread && !tribeAnswered && omen !== 'sign') {
     const credited = new Set(answered.filter((p) => p.scope === 'person').map((p) => p.citizenId))
     for (const w of living(state)) {
       if (credited.has(w.id) || w === c) continue
@@ -897,6 +901,9 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   }
   // Other tribes (V2 stage 3): a miracle done for one of them, and every one of them who sees it, believes more.
   if (!misread && metNeed() && state.tribes.length > 0) {
+    // Recorded, so the UI says "believes in you more" only when they do (playtest 12: a Blessing on a stranger with no
+    // wish said so, and moved nothing).
+    if (c && c.tribe !== 0) act.effect = { ...act.effect, strangerBelieved: 1 }
     if (c && c.tribe !== 0) c.belief = clampBelief(c.belief + STRANGER_MIRACLE_BELIEF)
     for (const w of state.citizens) {
       if (!w.alive || w.tribe === 0 || w === c || at === null || manhattan(w.pos, at) > OMEN_WITNESS_RADIUS) continue

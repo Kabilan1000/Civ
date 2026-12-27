@@ -184,9 +184,9 @@ export function checkGoals(state: WorldState): void {
     // goals (v24, a playtest: "ages change silently"; a review: the card came after that age's goals).
     const now = currentAge(state)
     for (let a = announced + 1; a <= now; a++) pushEvent(state, 'ageReached', [], { age: a })
+    // The fourth age complete: the island's story is told, once (the UI shows the legacy). Playtest 12: it waited for
+    // every goal, though an age completes with some left open, so a finished world never saw its ending.
+    if (announced < 5 && now === 5) pushEvent(state, 'legacy', [], { goals: s.goals.length })
     if (now > announced) announced = now
-    // Every goal of this world reached: the island's story is told (the UI shows the legacy).
-    const all = goalsFor(state)
-    if (ready.length > 0 && all.every((g) => s.goals.some((x) => x.id === g.id))) pushEvent(state, 'legacy', [], { goals: all.length })
   }
 }

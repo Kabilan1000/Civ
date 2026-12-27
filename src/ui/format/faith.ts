@@ -29,7 +29,7 @@ export const OMEN_INFO: Record<OmenKind, { name: string; does: string; target: '
   blessing: { name: 'Blessing', does: 'Blesses one person for life: more diligent and more resilient. Their children are born blessed.', target: 'person' },
   grove: { name: 'Grove', does: 'Shaping magic: up to 6 berry bushes sprout on open ground near a person or place. They bear in a few days and stay for years — more land to feed more people.', target: 'place' },
   wildwood: { name: 'Wildwood', does: 'Shaping magic: up to 6 trees take root on open ground near a person or place. Timber for homes once they grow (about 20 days).', target: 'place' },
-  sign: { name: 'Great Sign', does: 'A sign over the whole island: each of your people, and everyone in the tribes you have met, believes more (+4). It steadies a band afraid of strangers.', target: 'island' },
+  sign: { name: 'Great Sign', does: 'A sign over the whole island: each of your people, and everyone in the tribes you have met, believes more (+6). It steadies a band afraid of strangers.', target: 'island' },
 }
 
 export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'grove', 'wildwood', 'sign']
@@ -189,6 +189,7 @@ export function resultText(state: WorldState, act: SpiritAct): string {
   const stranger = act.targetId === undefined ? undefined : state.citizens.find((c) => c.id === act.targetId && c.tribe !== 0)
   const tribe = stranger && state.tribes.find((t) => t.id === stranger.tribe)
   if (stranger && tribe) {
+    if (!act.misread && e.strangerBelieved !== 1) return `${what} But ${stranger.name} of the ${tribe.name} needed nothing of the kind, so no one of their tribe believes more for it: help a stranger in real need.`
     return `${what} ${stranger.name} of the ${tribe.name} tribe ${tribe.turnedTick !== undefined ? 'already follows you, and believes all the more.' : 'believes in you more, and so do those of their people who saw it.'}`
   }
   const petition = state.spirit.prayers.find((p) => p.scope === 'tribe' && p.kind === 'sickness')

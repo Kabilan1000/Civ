@@ -582,7 +582,7 @@ export const OMENS = {
   sign: { cost: 20, unlock: Infinity },
 } as const
 /** Great Sign: belief gained by each of your people and each person of the tribes you have met. */
-export const SIGN_BELIEF = 4
+export const SIGN_BELIEF = 6
 /** Grove: up to this many berry seedlings within this radius (they bear once young, in a few days). */
 export const GROVE_SEEDLINGS = 6
 export const GROVE_RADIUS = 3
@@ -692,7 +692,9 @@ export const VESSEL_PER_AGE = 3
 export const VESSEL_PROPHET = 5
 /** Belief above this drifts down faster: devotion needs tending. */
 export const BELIEF_HIGH = 35
-export const BELIEF_HIGH_DRIFT = 4
+export const BELIEF_HIGH_DRIFT = 3
+/** Belief drifts on every this-many-th dawn only (playtest 12: answering nearly every prayer, belief still slid 32 → 7). */
+export const BELIEF_DRIFT_EVERY_DAYS = 2
 /** Berries regrow on this interval per season (ticks per unit; BERRY_REGROW_INTERVAL in spring and summer). Winter: bushes lie dormant (0) — unless it rains, when they grow at RAIN_WINTER_INTERVAL. */
 export const BERRY_SEASON_INTERVAL = { spring: 48, summer: 48, autumn: 32, winter: 0 } as const
 export const RAIN_WINTER_INTERVAL = 96

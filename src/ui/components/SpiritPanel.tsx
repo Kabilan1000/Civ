@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { isChild, believers, beliefPerFaith, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
+import { isChild, believers, beliefPerFaith, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, MISREAD_PER_DOUBT, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
 import { FaithHowTo } from './FaithHowTo.tsx'
 import { answersFor, choiceStakes, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
 import { PRAYER_TEXT } from '../format/text.ts'
@@ -129,7 +129,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
             <>
               Your prophet: <CitizenLink id={prophet.id} name={prophet.name} onSelect={onSelect} />{' '}
               <span className="muted">
-                (belief {prophet.belief}; the surer they are, the truer they read your signs)
+                (belief {prophet.belief}: they misread {Math.round(((100 - prophet.belief) * MISREAD_PER_DOUBT) / 10)}% of your signs, and a misread sign is paid for but believed by no one. The surer they are, the truer they read)
               </span>
             </>
           ) : devout ? (

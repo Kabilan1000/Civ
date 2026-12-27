@@ -1,6 +1,9 @@
 import {
   ANSWERED_BELIEF,
   BELIEF_BASELINE,
+  BELIEF_DRIFT_EVERY_DAYS,
+  BELIEF_HIGH,
+  BELIEF_HIGH_DRIFT,
   FADED_BELIEF,
   PROPHET_CHAT_BELIEF,
   TRIBE_ANSWERED_BELIEF,
@@ -44,8 +47,8 @@ export function FaithHowTo({ state, open, onToggle }: { state: WorldState; open:
         </li>
         <li>
           <strong>Belief falls when prayers go unanswered</strong>, whether they run out or you let them pass: −{FADED_BELIEF} for the
-          one who prayed, −{TRIBE_FADED_BELIEF} for everyone on a whole-tribe prayer. And every dawn, everyone's belief drifts 1 point
-          back toward {BELIEF_BASELINE}, so a spirit that stays silent slowly fades.
+          one who prayed, −{TRIBE_FADED_BELIEF} for everyone on a whole-tribe prayer. And every {BELIEF_DRIFT_EVERY_DAYS === 2 ? 'other ' : ''}dawn, belief drifts back toward {BELIEF_BASELINE}: 1 point, or
+          {' '}{BELIEF_HIGH_DRIFT} for anyone above {BELIEF_HIGH}. Devotion needs tending, so a spirit that stays silent slowly fades.
         </li>
         <li>
           <strong>Spend it on omens.</strong> Each answer costs faith; reaching a tribe goal can also grant faith or a new omen.
