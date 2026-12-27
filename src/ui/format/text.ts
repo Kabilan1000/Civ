@@ -238,6 +238,8 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
       return d.misread === 1
         ? [who(0), `'s prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'} — but the prophet misread the sign, and no one thanked the spirit.`]
         : [who(0), `'s prayer was answered by ${OMEN_TEXT[String(d.omen)] ?? 'an omen'}.`]
+    case 'tribeLapsed':
+      return [`The ${String(d.name)} tribe has drifted away: their belief in you faded, and they no longer follow you.`]
     case 'prayerComforted':
       if (d.scope === 'tribe') return [`You comforted the tribe's prayer ${PRAYER_TEXT[String(d.kind)] ?? ''}: they feel heard, but the hardship goes on.`]
       return ['You comforted ', who(0), `'s prayer ${PRAYER_TEXT[String(d.kind)] ?? ''}: they feel heard, but the hardship goes on.`]

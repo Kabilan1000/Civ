@@ -77,6 +77,7 @@ import {
   DOMAIN_OMENS,
   TRAIT_PRECISION,
   BELIEF_BASELINE,
+  TURN_LAPSE_BELIEF,
   SIGN_REST_DAYS,
   CALM_MENDED_AFFINITY,
   COMFORT_BELIEF,
@@ -384,7 +385,15 @@ function turnTribes(state: WorldState): void {
       t.lostTick = state.tick
       pushEvent(state, 'tribeLost', [], { tribe: t.id, name: t.name })
     }
-    if (t.turnedTick !== undefined) continue
+    if (t.turnedTick !== undefined) {
+      if (people.length === 0) continue
+      const held = people.reduce((n, c) => n + c.belief, 0) / people.length
+      if (held < TURN_LAPSE_BELIEF) {
+        delete t.turnedTick
+        pushEvent(state, 'tribeLapsed', [], { tribe: t.id, name: t.name })
+      }
+      continue
+    }
     if (people.length === 0) continue
     if (Math.floor(state.tick / TICKS_PER_DAY) % RIVAL_BELIEF_FADE_DAYS === 0) for (const c of people) if (c.belief > 0) c.belief--
     const average = people.reduce((n, c) => n + c.belief, 0) / people.length

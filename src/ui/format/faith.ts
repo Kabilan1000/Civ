@@ -3,7 +3,7 @@
 // real state, never invented.
 
 import { personLabel } from './person.ts'
-import { knownFood, affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
+import { knownFood, getRivalTribes, TURN_LAPSE_BELIEF, affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
   ANSWERED_BELIEF,
   COMFORT_BELIEF,
   COMFORT_COST,
@@ -14,6 +14,8 @@ import { knownFood, affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, s
   TRIBE_ANSWERED_BELIEF,
   WITNESS_BELIEF,
   omenBlocked,
+  PRAY_ENERGY_BELOW,
+  PRAY_HEALTH_BELOW,
   PRAY_SATIETY_BELOW,
   toPoint,
   type OmenKind,
@@ -272,4 +274,46 @@ export function choiceStakes(state: WorldState, p: Prayer): { answer: string; co
     comfort: `Comfort (${COMFORT_COST} faith): ${name} +${COMFORT_BELIEF}, but ${goesOn}.`,
     pass: `Pass: ${name} −${declineCost(state, p).perPerson}, and ${goesOn}.`,
   }
+}
+
+/** A chance to help when no one is praying (playtest 13: "long stretches with nothing for her to do"; Jun: "give the
+ *  god small things to do between prayers"). The first that an omen can meet now, in this order: a sick stranger of a
+ *  tribe you know (it wins their tribe's belief), one of your own who is unwell or worn out, a pair at odds. */
+export interface HelpChance {
+  citizenId: number
+  omen: OmenKind
+  text: string
+}
+
+export function helpChance(state: WorldState): HelpChance | null {
+  if (state.spirit.prayers.length > 0) return null
+  const can = (omen: OmenKind, id: number) => omenBlocked(state, omen, { citizenId: id }) === null
+  const byHealth = (a: { needs: { health: number }; id: number }, b: { needs: { health: number }; id: number }) => a.needs.health - b.needs.health || a.id - b.id
+  // A tribe that follows you but is drifting comes first (their belief is about to lapse), then tribes not yet won.
+  const drifting = new Set(getRivalTribes(state).filter((t) => t.turnedTick !== null && t.living > 0 && t.belief < TURN_LAPSE_BELIEF + 4).map((t) => t.id))
+  const known = new Set(state.tribes.filter((t) => t.metTick !== null && t.turnedTick === undefined && t.lostTick === undefined).map((t) => t.id))
+  const strangers = state.citizens
+    .filter((c) => c.alive && (drifting.has(c.tribe) || known.has(c.tribe)) && c.needs.health < PRAY_HEALTH_BELOW)
+    .sort((a, b) => Number(drifting.has(b.tribe)) - Number(drifting.has(a.tribe)) || byHealth(a, b))
+  for (const c of strangers) {
+    const tribe = state.tribes.find((t) => t.id === c.tribe)!
+    if (!can('healing', c.id)) continue
+    if (drifting.has(c.tribe)) return { citizenId: c.id, omen: 'healing', text: `The ${tribe.name} are drifting from you. ${c.name} of their tribe is unwell (health ${Math.round(c.needs.health)}): healing them would hold their belief.` }
+    return { citizenId: c.id, omen: 'healing', text: `${c.name} of the ${tribe.name} is unwell (health ${Math.round(c.needs.health)}). Healing a stranger in need wins their tribe's belief.` }
+  }
+  const mine = state.citizens.filter((c) => c.alive && c.tribe === 0)
+  for (const c of [...mine].sort(byHealth)) {
+    if (c.needs.health < PRAY_HEALTH_BELOW && can('healing', c.id)) return { citizenId: c.id, omen: 'healing', text: `${c.name} is unwell (health ${Math.round(c.needs.health)}) but has not prayed. Healing them lifts the belief of all who see it.` }
+  }
+  for (const c of mine) {
+    if (c.needs.energy < PRAY_ENERGY_BELOW && can('dream', c.id)) return { citizenId: c.id, omen: 'dream', text: `${c.name} is worn out. A Dream would restore them.` }
+  }
+  for (const c of mine) {
+    if (can('calm', c.id)) {
+      const m = c.memories.findLast((x) => x.kind === 'argument' && x.subjectId !== undefined)
+      const o = m && state.citizens.find((x) => x.id === m.subjectId)
+      return { citizenId: c.id, omen: 'calm', text: `${c.name}${o ? ` and ${o.name}` : ''} are at odds. Calm would ease it.` }
+    }
+  }
+  return null
 }

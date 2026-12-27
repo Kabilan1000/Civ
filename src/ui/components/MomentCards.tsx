@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
 import { AGES, COMFORT_COST, comfortBlocked, GOALS, HEAL_ANSWERS_TRIBE_MAX_SICK, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
-import { answerFor, choiceStakes, OMEN_INFO } from '../format/faith.ts'
+import { answerFor, choiceStakes, helpChance, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
 import { newMoments, pausesFor, slowsDown, type Moment } from '../format/moments.ts'
 import { personLabel } from '../format/person.ts'
@@ -133,6 +133,7 @@ function readTipsSeen(): Set<string> {
 }
 
 export const MomentCards = memo(function MomentCards({ controller, lastEventId, worldId, speed, paused, guided = false, onFollow, onShowTile }: Props) {
+  const [nudgeDay, setNudgeDay] = useState(-1)
   const [cards, setCards] = useState<Card[]>([])
   // Said out loud when a moment drops the speed (a playtest: "speed silently drops to 3x").
   const [slowedFor, setSlowedFor] = useState<string | null>(null)
@@ -273,6 +274,9 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
 
   const state = controller.state
   const nameOf = (id: number) => personLabel(state, id)
+  // A chance to help, when no one prays: at most one a day, "Not now" hides it until tomorrow (playtest 13: dead air).
+  const today = Math.floor(state.tick / TICKS_PER_DAY)
+  const chance = !guided && nudgeDay !== today && !cards.some((c) => c.moment?.kind === 'prayed') ? helpChance(state) : null
   return (
     <>
     {banner && (
@@ -282,6 +286,25 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
       </div>
     )}
     <div className="moments" aria-live="polite" aria-label="Moments">
+      {chance && (
+        <div className="moment moment-chance">
+          <div className="moment-head">
+            <strong>Someone you could help</strong>
+            <button type="button" className="icon-button moment-close" aria-label="Not now" onClick={() => setNudgeDay(today)}>×</button>
+          </div>
+          <p>{chance.text}</p>
+          <div className="moment-actions">
+            <button type="button" className="chip chance-chip" onClick={() => {
+              const r = controller.castOmen(chance.omen, { citizenId: chance.citizenId })
+              setNudgeDay(today)
+              if (r.ok && state.citizens.some((x) => x.id === chance.citizenId && x.alive)) onFollow(chance.citizenId)
+            }}>
+              {OMEN_INFO[chance.omen].name} · {omenCost(state, chance.omen)}
+            </button>
+            <button type="button" className="chip pass-chip" onClick={() => setNudgeDay(today)}>Not now</button>
+          </div>
+        </div>
+      )}
       {cards.filter((c) => liveInGame(c, state.tick)).map((c) =>
         c.unlock ? (
           <div key={c.key} className="moment moment-unlock">

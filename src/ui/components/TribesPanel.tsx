@@ -1,5 +1,5 @@
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { getRivalTribes, omenBlocked, omenCost, TICKS_PER_DAY, TURN_BELIEF, type WorldState } from '../../sim/index.ts'
+import { getRivalTribes, omenBlocked, omenCost, TICKS_PER_DAY, TURN_BELIEF, TURN_LAPSE_BELIEF, type WorldState } from '../../sim/index.ts'
 import { resultText } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
 import { tribeColorCss } from '../format/tribes.ts'
@@ -66,7 +66,7 @@ export function TribesPanel({ controller, snapshot, onShowTile, notify }: Props)
                   {t.living === 0 ? (
                     <strong className="muted">None of them are left{t.turnedTick !== null ? `: they had followed you since ${formatDate(t.turnedTick)}` : ''}.</strong>
                   ) : t.turnedTick !== null ? (
-                    <span><strong className="tribe-turned">Follows you since {formatDate(t.turnedTick)}</strong> · belief {t.belief} · their belief feeds your faith, and their sick pray to you</span>
+                    <span><strong className="tribe-turned">Follows you since {formatDate(t.turnedTick)}</strong> · belief {t.belief} · their belief feeds your faith, and their sick pray to you{t.belief < TURN_LAPSE_BELIEF + 4 ? <strong className="tribe-lapse"> · Drifting: below {TURN_LAPSE_BELIEF} they stop following you. Heal their sick.</strong> : ` · keep it above ${TURN_LAPSE_BELIEF} or they drift away`}</span>
                   ) : (
                     <>
                       Belief in you {t.belief}/{TURN_BELIEF}

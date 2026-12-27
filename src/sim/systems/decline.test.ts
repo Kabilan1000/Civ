@@ -174,3 +174,25 @@ describe('the Great Sign rests between casts (playtest 13)', () => {
     expect(omenBlocked(s, 'sign', {})).toBeNull()
   })
 })
+
+describe('a turned tribe must be tended (playtest 13)', () => {
+  it('drifts away when its belief falls below TURN_LAPSE_BELIEF, and can be won back', async () => {
+    const { TURN_LAPSE_BELIEF, TURN_BELIEF } = await import('../constants.ts')
+    const s = createWorld({ seed: 'lapse', width: 72, height: 48, rivals: 2 })
+    stepN(s, DAY)
+    const t = s.tribes[0]!
+    const people = s.citizens.filter((c) => c.alive && c.tribe === t.id)
+    t.metTick = s.tick
+    t.turnedTick = s.tick
+    for (const c of people) c.belief = TURN_LAPSE_BELIEF + 5
+    stepN(s, DAY)
+    expect(t.turnedTick).toBeDefined()
+    for (const c of people) c.belief = TURN_LAPSE_BELIEF - 3
+    stepN(s, DAY)
+    expect(t.turnedTick).toBeUndefined()
+    expect(s.events.some((e) => e.kind === 'tribeLapsed')).toBe(true)
+    for (const c of people) if (c.alive) c.belief = TURN_BELIEF + 2
+    stepN(s, DAY)
+    expect(t.turnedTick).toBeDefined()
+  })
+})

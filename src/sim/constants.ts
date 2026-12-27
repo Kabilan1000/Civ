@@ -646,6 +646,9 @@ export const VISIT_SCORE = 0.5
 export const STRANGER_MIRACLE_BELIEF = 20
 export const STRANGER_WITNESS_BELIEF = 8
 export const TURN_BELIEF = 20
+/** A tribe that turned drifts away again when its average belief falls below this (playtest 13: "turning is a dead
+ *  end" — now a tribe you won is one you keep by tending it). Belief drifts toward BELIEF_BASELINE, so neglect ends it. */
+export const TURN_LAPSE_BELIEF = 12
 /** (Balance: at one a day no tribe ever turned in a year of healing their sick.) */
 export const RIVAL_BELIEF_FADE_DAYS = 3
 /** A couple's wish for a child comes no sooner than this many days after they become partners. */

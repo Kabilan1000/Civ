@@ -522,6 +522,7 @@ export const EVENT_CATEGORIES: Readonly<Record<SimEventKind, EventCategory>> = {
   tribeLost: 'family',
   legacy: 'faith',
   prayerComforted: 'faith',
+  tribeLapsed: 'faith',
   dayStarted: 'time',
   shelterStarted: 'construction',
   shelterCompleted: 'construction',

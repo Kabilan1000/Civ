@@ -106,3 +106,24 @@ describe('choiceStakes (the user: "no clear consequence for skipping")', () => {
     expect(choiceStakes(s, { id: 2, scope: 'person', citizenId: c.id, otherId: c.id, kind: 'child', tick: s.tick, expiresTick: s.tick + 10 }).pass).toContain('costs nothing')
   })
 })
+
+describe('helpChance (playtest 13: something to do between prayers)', () => {
+  it('offers a sick stranger first, then your own; nothing while someone prays', async () => {
+    const { helpChance } = await import('./faith.ts')
+    const s = createWorld({ seed: 'chance', width: 72, height: 48, rivals: 2 })
+    stepN(s, TICKS_PER_DAY)
+    s.spirit.prayers = []
+    s.spirit.faith = 30
+    if (!s.spirit.unlocked.includes('healing')) s.spirit.unlocked.push('healing')
+    for (const c of s.citizens) c.needs.health = 100
+    const mine = s.citizens.find((c) => c.alive && c.tribe === 0)!
+    mine.needs.health = 30
+    expect(helpChance(s)).toMatchObject({ citizenId: mine.id, omen: 'healing' })
+    const stranger = s.citizens.find((c) => c.alive && c.tribe !== 0)!
+    s.tribes.find((t) => t.id === stranger.tribe)!.metTick = s.tick
+    stranger.needs.health = 35
+    expect(helpChance(s)).toMatchObject({ citizenId: stranger.id, omen: 'healing' })
+    s.spirit.prayers = [{ id: 1, scope: 'person', citizenId: mine.id, kind: 'sickness', tick: s.tick, expiresTick: s.tick + 100 }]
+    expect(helpChance(s)).toBeNull()
+  })
+})

@@ -437,6 +437,7 @@ export type SimEventKind =
   | 'prayerAnswered'
   | 'prayerFaded'
   | 'prayerComforted'
+  | 'tribeLapsed'
   | 'omen'
   | 'prophetChosen'
   | 'goalReached'

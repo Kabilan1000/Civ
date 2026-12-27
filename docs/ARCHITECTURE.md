@@ -349,6 +349,14 @@ faith and sat at the vessel 19–28% of dawns): `BELIEF_PER_FAITH` 900 after the
 early days, `THANKS_FAITH` 1. The Great Sign rests `SIGN_REST_DAYS` between casts.
 Calm eases any pair sour enough to pray (`grudge`) or whose average feeling is
 below `CALM_MENDED_AFFINITY`, so no peace prayer is unanswerable.
+A turned tribe lapses (`tribeLapsed`, `turnedTick` cleared) when its average
+belief falls below `TURN_LAPSE_BELIEF` at dawn; it can be won back as before.
+Untended, a tribe at 24 belief drifts away in about 24 days.
+UI only (`ui/format/drama.ts`, `helpChance` in `ui/format/faith.ts`): "Their
+heart" lines and heartbreak on new couples, read from live affinities and real
+`argument` memories; when no one prays, at most one "Someone you could help"
+card a day (a drifting follower tribe's sick, a known tribe's sick, your own
+unwell, worn out, or a quarrelling pair), never during the guided start.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

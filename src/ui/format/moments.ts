@@ -4,9 +4,9 @@
 
 import type { SimEvent, SimEventKind } from '../../sim/index.ts'
 
-export type MomentKind = 'born' | 'died' | 'partnered' | 'rivalry' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed' | 'ageReached' | 'tribeMet' | 'joinedTribe' | 'tribeTurned' | 'tribeDwindling' | 'tribeLost'
+export type MomentKind = 'born' | 'died' | 'partnered' | 'rivalry' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed' | 'ageReached' | 'tribeMet' | 'joinedTribe' | 'tribeTurned' | 'tribeDwindling' | 'tribeLost' | 'tribeLapsed'
 
-const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'rivalry', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'tribeMet', 'joinedTribe', 'tribeTurned', 'tribeDwindling', 'tribeLost'])
+const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'rivalry', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'tribeMet', 'joinedTribe', 'tribeTurned', 'tribeDwindling', 'tribeLost', 'tribeLapsed'])
 
 export interface Moment {
   event: SimEvent
@@ -32,13 +32,14 @@ const TITLES: Record<MomentKind, string> = {
   tribeTurned: 'A tribe turns to you',
   tribeDwindling: 'A tribe is dying out',
   tribeLost: 'A tribe is gone',
+  tribeLapsed: 'A tribe drifts away',
 }
 
 /** Moments among `events` newer than `afterId`, oldest first, at most `limit` (the newest are kept). */
 export function newMoments(events: readonly SimEvent[], afterId: number, limit = 3): Moment[] {
   const out: Moment[] = []
   for (const e of events) {
-    if (e.id <= afterId || !MOMENTS.has(e.kind) || (e.citizenIds.length === 0 && e.kind !== 'goalReached' && e.kind !== 'goalMissed' && e.kind !== 'ageReached' && e.kind !== 'tribeMet' && e.kind !== 'tribeTurned' && e.kind !== 'tribeDwindling' && e.kind !== 'tribeLost')) continue
+    if (e.id <= afterId || !MOMENTS.has(e.kind) || (e.citizenIds.length === 0 && e.kind !== 'goalReached' && e.kind !== 'goalMissed' && e.kind !== 'ageReached' && e.kind !== 'tribeMet' && e.kind !== 'tribeTurned' && e.kind !== 'tribeDwindling' && e.kind !== 'tribeLost' && e.kind !== 'tribeLapsed')) continue
     const kind = e.kind as MomentKind
     out.push({ event: e, kind, subjectId: e.citizenIds[0] ?? -1, title: TITLES[kind] })
   }
