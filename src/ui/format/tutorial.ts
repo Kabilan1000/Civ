@@ -42,7 +42,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
   {
     id: 'now',
     title: 'Why they do what they do',
-    text: () => 'This line always says what this person is doing and why. Their needs, mood and friendships are below it.',
+    text: () => 'This line says what this person is doing and why (while time is paused, they are still deciding). Their needs, mood and friendships are further down.',
     target: '.why-now',
     pause: true,
   },
@@ -67,7 +67,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
     id: 'petition',
     title: 'The tribe is praying',
     text: () =>
-      "Read what they need and what's at stake. Each button says what that omen will do. Omens cost faith, which grows every dawn from your people's belief. Answer them.",
+      "An omen is a small miracle you send. Read what they need, then press the button: it says what the omen will do and what it costs in faith (faith grows every dawn from your people's belief). You never have to answer every prayer — your people get by on their own — but answered prayers make them believe.",
     target: '.petition:not(.request)',
     pause: true,
     doneWhen: (s) => s.spirit.counters.answered > 0,
@@ -91,7 +91,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
   {
     id: 'nature',
     title: 'What kind of spirit are you?',
-    text: () => 'Choose your nature. Omens of your nature cost half, for the rest of this world.',
+    text: () => 'Choose your nature: omens of that kind cost half from now on. You choose once per island, and every choice is a good one — pick what you like.',
     target: '.domain-choice',
     pause: true,
     doneWhen: (s) => s.spirit.domain !== null,

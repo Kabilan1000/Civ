@@ -183,7 +183,7 @@ button { font: inherit; color: inherit; }
 .omens { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
 .omen { display: grid; gap: 1px; justify-items: center; padding: 6px 2px; border: 1px solid #f2c14e66; border-radius: 8px; background: var(--panel-2); color: var(--text); cursor: pointer; min-width: 0; }
 .omen:hover:not(:disabled) { border-color: var(--cat-faith); }
-.omen:disabled { cursor: not-allowed; opacity: 0.6; }
+.omen:disabled { cursor: not-allowed; opacity: 0.45; border-style: dashed; }
 .omen.locked { border-style: dashed; border-color: var(--border); }
 .omen-name { font-weight: 600; font-size: 0.8rem; }
 .omen-cost { color: var(--cat-faith); font-size: 0.78rem; }
@@ -535,6 +535,16 @@ kbd {
   .clock { min-width: 0; }
   .controls button, .segmented button, .controls select { padding: 8px 12px; min-height: 40px; }
   .controls input { width: 7rem; min-height: 40px; }
+  /* Playtest 10: the speed buttons were off the edge of a sideways-scrolling header. Now it wraps to two short rows. */
+  .topbar { overflow-x: hidden; flex-wrap: wrap; }
+  .controls { flex-wrap: wrap !important; row-gap: 6px; }
+  .controls .clock { flex: 1 1 100% !important; font-size: 0.85rem; }
+  .controls button, .segmented button { padding: 8px 10px; }
+  .controls .world-menu-toggle { display: inline-block !important; }
+  .controls .world-tools { display: none !important; }
+  .controls .world-tools.open { display: flex !important; position: fixed; top: 100px; left: 8px; right: 8px; z-index: 80; flex-wrap: wrap; gap: 6px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.5); }
+  .clock .clock-day { display: none; }
   .layout { padding: 0 0 20px; gap: 10px; }
   .map {
     position: sticky; top: 0; z-index: 5; aspect-ratio: auto !important;
@@ -568,8 +578,12 @@ kbd {
 .tribe-border { color: var(--cat-faith); }
 .moment-close { margin-left: auto; padding: 0 6px; min-height: 0; line-height: 1; }
 .tribe-relations { display: block; }
-.tribe-faith { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.tribe-belief { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .tribe-belief-bar { flex: 1; max-width: 120px; height: 5px; background: var(--panel-2, #2a3340); border-radius: 3px; overflow: hidden; }
 .tribe-belief-bar > span { display: block; height: 100%; background: var(--cat-faith); }
 .tribe-turned { color: var(--cat-faith); }
 .tribe-sick { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-top: 2px; }
+
+.world-menu-toggle { display: none !important; }
+.world-tools { display: contents; }
+.bond-word { color: var(--muted); font-style: italic; }

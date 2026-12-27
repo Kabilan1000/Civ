@@ -146,7 +146,9 @@ export function resultText(state: WorldState, act: SpiritAct): string {
         : `${name(act.targetId)} was healed: health ${e.healthFrom} → ${e.healthTo}.`
       break
     case 'calm':
-      what = `${name(act.targetId)} and ${name(e.otherId)} made peace: their feeling for each other went from ${e.affinityFrom} to ${e.affinityTo}.`
+      what = e.courage
+        ? `${name(act.targetId)} steadied the band: the strangers are people too, and the tribe's fear of them eases.`
+        : `${name(act.targetId)} and ${name(e.otherId)} made peace: their feeling for each other went from ${e.affinityFrom} to ${e.affinityTo}.`
       break
     case 'plenty':
       what = e.berries
@@ -171,7 +173,7 @@ export function resultText(state: WorldState, act: SpiritAct): string {
       break
   }
   if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`
-  if (act.answered > 0) return `${what} A prayer was answered, and belief grew.`
+  if (act.answered > 0) return `${what} A prayer was answered, and belief grew.${e.thanks ? ` Their thanks gave back ${e.thanks} faith.` : ''}`
   // A miracle for someone of another tribe (V2 stage 3): their belief in you grows, and their people's who saw it.
   const stranger = act.targetId === undefined ? undefined : state.citizens.find((c) => c.id === act.targetId && c.tribe !== 0)
   const tribe = stranger && state.tribes.find((t) => t.id === stranger.tribe)
@@ -201,7 +203,7 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
       const who = state.citizens.find((c) => c.id === p.citizenId)
       return {
         title: n > 1 ? 'Sickness in the tribe' : `${name(p.citizenId)} is ${who?.sickUntil != null ? 'sick' : 'weak'}`,
-        stakes: `${n > 1 ? `${n} are ill; ` : ''}${name(p.citizenId)} has ${Math.round(who?.needs.health ?? 0)} health left. At 0, a person dies.`,
+        stakes: `${n > 1 ? `${n} are ill; ` : ''}${name(p.citizenId)} has ${Math.round(who?.needs.health ?? 0)} health left${(who?.needs.health ?? 0) >= 60 ? ': still strong, but illness wears people down' : (who?.needs.health ?? 0) >= 30 ? ' and is weakening' : ', dangerously weak: at 0 a person dies'}.`,
       }
     }
     case 'quarrel':

@@ -4,7 +4,7 @@
 // recorded value; nothing is guessed, and causes are named only where the
 // simulation recorded one.
 
-import { ageYears, getPersonName, isListedCitizen, oldAgeHazardPermille, type Citizen, type LifeEntry, type WorldState } from '../../sim/index.ts'
+import { ageYears, getPersonName, isListedCitizen, kinOf, oldAgeHazardPermille, type Citizen, type LifeEntry, type WorldState } from '../../sim/index.ts'
 import { formatDate } from './calendar.ts'
 import { OMEN_TEXT, PRAYER_TEXT } from './text.ts'
 
@@ -43,7 +43,7 @@ function entryLine(state: WorldState, c: Citizen, e: LifeEntry): StoryLine | nul
   const o = (i: number) => person(state, e.otherIds![i]!)
   switch (e.kind) {
     case 'arrived':
-      return line(e, [`Arrived on the island with the first band, aged ${ageYears(c, e.tick)}.`])
+      return line(e, ["Arrived on the island with the first band."])
     case 'born':
       return line(e, ['Born to ', o(0), ' and ', o(1), e.data?.blessed === 1 ? ', and born blessed.' : '.'], 'joy')
     case 'childBorn':
@@ -127,7 +127,13 @@ function whyLines(state: WorldState, c: Citizen): string[] {
 export function lifeStory(state: WorldState, c: Citizen): LifeStory {
   const lines: StoryLine[] = []
   const first = c.life[0]
-  const partial = !first || (first.kind !== 'arrived' && first.kind !== 'born')
+  // A rival tribe's founders have no arrival entry (the founding event names only your own band): not a partial life.
+  const rivalFounder = c.tribe !== 0 && c.parentIds === null
+  const partial = !rivalFounder && (!first || (first.kind !== 'arrived' && first.kind !== 'born'))
+  if (rivalFounder && first?.kind !== 'arrived') {
+    const tribe = state.tribes.find((t) => t.id === c.tribe)
+    lines.push({ tick: c.bornTick, date: formatDate(0), parts: [`One of the founders of the ${tribe?.name ?? 'other'} tribe.`], tone: 'neutral' })
+  }
   if (partial) {
     // Facts stored since Population V1, for lives that began before life logs.
     if (c.parentIds) {
@@ -144,6 +150,9 @@ export function lifeStory(state: WorldState, c: Citizen): LifeStory {
     if (e.kind === 'friendship' || e.kind === 'rivalry' || e.kind === 'partnered') {
       const key = `${e.kind}:${e.otherIds?.[0]}`
       if (told.has(key) || (e.kind === 'friendship' && told.has(`partnered:${e.otherIds?.[0]}`))) continue
+      // Family are not "new friends" (playtest 10: "Asha became close friends with Gala", her mother).
+      const other = e.kind === 'friendship' ? state.citizens.find((x) => x.id === e.otherIds?.[0]) : undefined
+      if (other && kinOf(c, other) !== null) continue
       told.add(key)
     }
     const l = entryLine(state, c, e)

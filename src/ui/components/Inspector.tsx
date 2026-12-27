@@ -9,6 +9,9 @@ import {
   type CitizenDetail,
   type WorldState,
   TICKS_PER_DAY,
+  FRIENDSHIP_AFFINITY,
+  RIVALRY_AFFINITY,
+  type RelationshipView,
 } from '../../sim/index.ts'
 import { formatCalendarTick } from '../format/calendar.ts'
 import { lifeStory } from '../format/story.ts'
@@ -283,6 +286,31 @@ function affinityClass(a: number) {
   return a >= 50 ? 'pos-strong' : a > 0 ? 'pos' : a <= -40 ? 'neg-strong' : a < 0 ? 'neg' : ''
 }
 
+/** The relationship in a word or two (playtest 10: "only numbers; no words like partner, daughter or rival"). */
+function bondWord(r: RelationshipView): string | null {
+  const kin = r.kin === 'partner' ? 'partner' : r.kin === 'parent' ? 'parent' : r.kin === 'child' ? 'child' : r.kin === 'sibling' ? 'sibling' : null
+  const feeling =
+    r.affinity <= RIVALRY_AFFINITY ? 'rival'
+    : r.kin === null && r.affinity >= FRIENDSHIP_AFFINITY && r.theirAffinity !== null && r.theirAffinity < FRIENDSHIP_AFFINITY - 15 ? 'fond of them, more than they are back'
+    : r.kin === null && r.affinity >= FRIENDSHIP_AFFINITY ? 'close friend'
+    : null
+  if (kin && r.affinity <= RIVALRY_AFFINITY) return `${kin}, at odds`
+  return kin ?? feeling
+}
+
+/** Whose camp a visit went to: the tribe whose campfire is nearest the remembered place. */
+function visitedTribe(state: WorldState, place: { x: number; y: number }): string {
+  let best: { d: number; tribe: number } | null = null
+  for (const st of state.structures) {
+    if (st.kind !== 'campfire' || st.tribe === 0) continue
+    const x = st.tile % state.map.width
+    const y = Math.floor(st.tile / state.map.width)
+    const d = Math.abs(x - place.x) + Math.abs(y - place.y)
+    if (!best || d < best.d) best = { d, tribe: st.tribe }
+  }
+  return state.tribes.find((t) => t.id === best?.tribe)?.name ?? 'other'
+}
+
 function Bonds({ state, id, onSelect }: { state: WorldState; id: number; onSelect: (id: number) => void }) {
   const [sortBy, setSortBy] = useState<'affinity' | 'familiarity'>('affinity')
   const rels = getRelationships(state, id, sortBy)
@@ -312,6 +340,7 @@ function Bonds({ state, id, onSelect }: { state: WorldState; id: number; onSelec
               <td>
                 <CitizenLink id={r.otherId} name={r.name} onSelect={onSelect} dead={!r.alive} />
                 {!r.alive && <span className="muted small"> †</span>}
+                {bondWord(r) && <span className="bond-word small"> {bondWord(r)}</span>}
               </td>
               <td className={`num ${affinityClass(r.affinity)}`}>{r.affinity.toFixed(0)}</td>
               <td className={`num ${r.theirAffinity === null ? 'muted' : affinityClass(r.theirAffinity)}`}>
@@ -345,7 +374,11 @@ function Memories({ state, id, onSelect }: { state: WorldState; id: number; onSe
                     <CitizenLink id={m.subjectId} name={m.subjectName} onSelect={onSelect} />
                   </>
                 )}
-                {m.place && <span className="muted num"> ({m.place.x}, {m.place.y})</span>}
+                {m.kind === 'visited' && m.place ? (
+                  <span> — the {visitedTribe(state, m.place)} tribe</span>
+                ) : (
+                  m.place && m.kind !== 'discovered' && <span className="muted num"> ({m.place.x}, {m.place.y})</span>
+                )}
               </div>
               <div className="muted small num">
                 {formatTick(m.tick)}

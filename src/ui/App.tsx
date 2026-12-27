@@ -209,6 +209,18 @@ export default function App() {
   }, [followId, selectedId])
   // Keyboard shortcuts (see ui/shortcuts.ts). Escape inside a dialog is handled by the dialog.
   const dialogOpen = saves !== null || confirmRequest !== null || intro
+  // A question waits with the world paused (playtest 10: time ran on behind "Restart and discard progress?").
+  const pausedForDialog = useRef<object | null>(null) // the world we paused, so a restart or load stays paused
+  useEffect(() => {
+    if (confirmRequest !== null && !controller.isPaused) {
+      controller.setPaused(true)
+      pausedForDialog.current = controller.state
+    } else if (confirmRequest === null && pausedForDialog.current !== null) {
+      const same = pausedForDialog.current === controller.state
+      pausedForDialog.current = null
+      if (same) controller.setPaused(false)
+    }
+  }, [confirmRequest, controller])
   // Was focus last moved by a pointer (click) or the keyboard (Tab)? Chrome marks a clicked button
   // :focus-visible as soon as a key is pressed, so that can't tell (a playtest: Space pressed the button).
   const byPointer = useRef(false)
@@ -316,29 +328,31 @@ export default function App() {
       {intro && (
         <Modal title="A spirit wakes" onClose={closeIntro}>
           <div className="intro">
-            <p>
-              You were nothing — a nameless stillness over an island no one had ever seen. Then a small band of people waded ashore,
-              built a fire, and one of them, afraid of the dark, prayed.
-            </p>
-            <p>
-              You are that island's spirit. You cannot command these people. They will gather, build, love, quarrel, grow old and die
-              by their own choices. But when they pray, you can answer — if they believe in you enough to give you the strength.
+            {/* Short on purpose (playtest 10: a phone player skipped a wall of story and never learned what to do). */}
+            <p className="intro-lead">
+              A small band has come ashore on your island. You are its spirit: you can't command them, but <strong>when they pray, you answer</strong> with small miracles.
             </p>
             <ul>
-              <li>
-                <strong>Faith</strong> grows each dawn from their belief. Spend it on <strong>omens</strong>.
-              </li>
-              <li>
-                <strong>Answer prayers</strong> and belief grows; leave them, and it fades.
-              </li>
-              <li>The most devoted will become your <strong>prophet</strong> — and may not always read your signs truly.</li>
+              <li>They live, love and quarrel on their own. Tap anyone to meet them.</li>
+              <li>Answered prayers make them believe; belief is your strength (<strong>faith</strong>).</li>
+              <li>Other tribes live on the island too. Win them over.</li>
             </ul>
             <div className="modal-actions">
-              <button type="button" className="btn" onClick={closeIntro}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  closeIntro()
+                  // Watching starts at 3×, so the first prayer comes within about a minute (playtest 10: at 1× it took
+                  // three, and an impatient player had left by then).
+                  controller.setSpeed(3)
+                  controller.setPaused(false)
+                }}
+              >
                 Just watch
               </button>
               <button type="button" className="btn primary-btn" onClick={startGuided} autoFocus>
-                Guided start
+                Guided start · 2 min
               </button>
             </div>
           </div>

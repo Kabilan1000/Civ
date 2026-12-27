@@ -85,6 +85,9 @@ function SeedRestart({ controller, unsaved, initialSeed, confirm, notify }: { co
 }
 
 export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, onSpeed }: Props) {
+  // On phones the world tools (seed, size, restart, save, load) fold into one menu so the speed row fits on screen
+  // (playtest 10: 3×/10× were off the edge of a sideways-scrolling header). On wider screens they stay inline.
+  const [worldOpen, setWorldOpen] = useState(false)
   return (
     <div className="controls" aria-label="Simulation controls">
       <span className="clock" aria-live="off" data-testid="clock" title={calendarHint(snapshot.tick)}>
@@ -120,6 +123,10 @@ export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, o
           </button>
         ))}
       </div>
+      <button type="button" className="world-menu-toggle" aria-expanded={worldOpen} onClick={() => setWorldOpen((o) => !o)}>
+        World ▾
+      </button>
+      <div className={`world-tools${worldOpen ? ' open' : ''}`}>
       {/* Re-mounted per world so the field shows the loaded/restarted world's seed. */}
       <SeedRestart key={snapshot.worldId} controller={controller} unsaved={snapshot.unsaved} initialSeed={snapshot.seed} confirm={confirm} notify={notify} />
       <button onClick={() => onOpenSaves('save')} title="Save the current world to a slot">
@@ -128,6 +135,7 @@ export function Controls({ controller, snapshot, onOpenSaves, confirm, notify, o
       <button onClick={() => onOpenSaves('load')} title="Load a saved world">
         Load
       </button>
+      </div>
     </div>
   )
 }

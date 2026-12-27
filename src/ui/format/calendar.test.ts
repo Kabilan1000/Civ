@@ -26,9 +26,9 @@ describe('calendar formatting', () => {
     expect(formatClockTime(0)).toBe('06:00')
     expect(formatCalendarTick(day(3) + 87)).toBe('Spring 3, Year 1 · 14:42')
     // Day 12 at 02:00 is still Spring 12 (days begin at dawn), labelled late night.
-    expect(formatCalendarTick(day(12) + 200)).toBe('Spring 12, Year 1 · 02:00 (late night)')
+    expect(formatCalendarTick(day(12) + 200)).toBe('Spring 12, Year 1 · 02:00 (that night)')
     // The last tick of year 1 (day 48, 05:54) is still Winter, Year 1.
-    expect(formatCalendarTick(11519)).toBe('Winter 12, Year 1 · 05:54 (late night)')
+    expect(formatCalendarTick(11519)).toBe('Winter 12, Year 1 · 05:54 (that night)')
     expect(formatCalendarTick(11520)).toBe('Spring 1, Year 2 · 06:00')
   })
 

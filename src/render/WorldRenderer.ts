@@ -49,6 +49,7 @@ import {
   type LifeStage,
   territory,
   territoryKey,
+  TICKS_PER_DAY,
 } from '../sim/index.ts'
 import { FOG_ALPHA } from './fogLevels.ts'
 import type { FrameRenderer } from '../app/SimulationController.ts'
@@ -73,6 +74,8 @@ const FOG_CHECK_MS = 3000
 
 /** Ticks an omen's ring takes to expand and fade (O2 redesign). */
 const OMEN_FX_TICKS = 30
+/** …and how long it plays in real time (playtest 10: at speed a 30-tick ring flashed by unseen; miracles need to be seen). */
+const OMEN_FX_MS = 2200
 
 /** Children are drawn at this scale (Population V1). */
 const CHILD_SCALE = 0.65
@@ -102,6 +105,9 @@ interface CitizenView {
 
 /** Click tolerance around a citizen's centre, in world pixels. */
 const PICK_RADIUS = 11
+/** Minimum pick radius in screen pixels: a fingertip, a mouse pointer. The nearest person within it is picked. */
+const PICK_TOUCH_PX = 28
+const PICK_MOUSE_PX = 16
 /** Screen pixels a pointer must travel before a press becomes a drag (not a tap). */
 const DRAG_THRESHOLD = 6
 
@@ -174,6 +180,8 @@ export class WorldRenderer implements FrameRenderer {
   /** Omen effects (O2 redesign): a golden ring where an omen landed, rain streaks while it rains. Drawn only while active. */
   private readonly fx = new Graphics()
   private fxActive = false
+  /** When each omen's effect started playing (real ms), keyed by act. Visual state only. */
+  private fxSeen = new Map<string, number>()
   /** Freshness of every tile as last drawn (schema v9). */
   private freshness: Uint8Array = new Uint8Array(0)
   private fogTick = -Infinity
@@ -329,7 +337,9 @@ export class WorldRenderer implements FrameRenderer {
     if (!this.canvas) return null
     const rect = this.canvas.getBoundingClientRect()
     const p = screenToWorld(this.view, event.clientX - rect.left, event.clientY - rect.top)
-    return pickCitizen(this.renderedCitizens, p.x, p.y, PICK_RADIUS)
+    // A finger needs a generous target (playtest 10: people are small dots that move; six taps in a row missed).
+    const screenRadius = event.pointerType === 'touch' ? PICK_TOUCH_PX : PICK_MOUSE_PX
+    return pickCitizen(this.renderedCitizens, p.x, p.y, Math.max(PICK_RADIUS, screenRadius / this.view.scale))
   }
 
   // Pointer input (V2): a tap or click picks; a drag pans; two fingers pinch-zoom; the wheel zooms at the cursor.
@@ -595,7 +605,7 @@ export class WorldRenderer implements FrameRenderer {
     this.adaptQuality()
     const followed = this.updateCitizens(state, alpha)
     this.updateCamera(followed)
-    this.drawOmenEffects(state, alpha)
+    this.drawOmenEffects(state)
     this.applyLighting(minuteOfDayAt(state.tick) + alpha * MINUTES_PER_TICK, seasonAt(state.tick))
     this.animateFire()
     app.render()
@@ -745,8 +755,19 @@ export class WorldRenderer implements FrameRenderer {
   }
 
   /** A ring expanding from each omen cast in the last OMEN_FX_TICKS, and rain streaks while it rains (visual only). */
-  private drawOmenEffects(state: WorldState, alpha: number): void {
-    const recent = state.spirit.acts.filter((a) => state.tick - a.tick < OMEN_FX_TICKS)
+  private drawOmenEffects(state: WorldState): void {
+    // Each act plays for OMEN_FX_MS of real time from when it was first drawn (still at most a day of game time old).
+    const now = performance.now() // visual only
+    for (const a of state.spirit.acts) {
+      if (state.tick - a.tick > TICKS_PER_DAY) continue
+      const key = `${a.tick}:${a.omen}:${a.targetId ?? ''}:${a.tile ?? ''}`
+      if (!this.fxSeen.has(key)) this.fxSeen.set(key, state.tick - a.tick < OMEN_FX_TICKS ? now : now - OMEN_FX_MS)
+    }
+    for (const [k, t] of this.fxSeen) if (now - t > OMEN_FX_MS * 4) this.fxSeen.delete(k)
+    const recent = state.spirit.acts.filter((a) => {
+      const t = this.fxSeen.get(`${a.tick}:${a.omen}:${a.targetId ?? ''}:${a.tile ?? ''}`)
+      return t !== undefined && now - t < OMEN_FX_MS
+    })
     const raining = state.spirit.rainUntil > state.tick
     if (recent.length === 0 && !raining) {
       if (this.fxActive) this.fx.clear()
@@ -756,7 +777,7 @@ export class WorldRenderer implements FrameRenderer {
     this.fxActive = true
     const g = this.fx.clear()
     for (const a of recent) {
-      const p = Math.min(1, (state.tick - a.tick + alpha) / OMEN_FX_TICKS)
+      const p = Math.min(1, (now - this.fxSeen.get(`${a.tick}:${a.omen}:${a.targetId ?? ''}:${a.tile ?? ''}`)!) / OMEN_FX_MS)
       let x: number
       let y: number
       const drawn = a.targetId === undefined ? undefined : this.renderedCitizens.find((c) => c.id === a.targetId)
@@ -771,9 +792,20 @@ export class WorldRenderer implements FrameRenderer {
         y = (state.map.height * TILE_SIZE) / 2
       }
       const reach = a.omen === 'plenty' ? (PLENTY_RADIUS + 0.5) * TILE_SIZE : a.omen === 'rain' ? 6 * TILE_SIZE : 1.6 * TILE_SIZE
-      const r = 6 + reach * p
-      g.circle(x, y, r).stroke({ width: 3 * (1 - p) + 1, color: COLORS.prayer, alpha: 1 - p })
-      g.circle(x, y, r * 0.55).fill({ color: COLORS.prayer, alpha: 0.25 * (1 - p) })
+      const ease = 1 - (1 - p) * (1 - p)
+      const r = 6 + reach * ease
+      g.circle(x, y, r).stroke({ width: 4 * (1 - p) + 1, color: COLORS.prayer, alpha: 1 - p })
+      g.circle(x, y, r * 0.7).stroke({ width: 2 * (1 - p), color: 0xffffff, alpha: 0.6 * (1 - p) })
+      g.circle(x, y, r * 0.55).fill({ color: COLORS.prayer, alpha: 0.3 * (1 - p) })
+      // A flash at the start, then golden motes rising from where it landed.
+      if (p < 0.25) g.circle(x, y, 10 + 30 * p).fill({ color: 0xffffff, alpha: 0.5 * (1 - p / 0.25) })
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2 // visual only (the renderer, not the sim)
+        const spread = 4 + 14 * ease
+        const mx = x + Math.cos(ang) * spread
+        const my = y + Math.sin(ang) * spread * 0.5 - 34 * ease - (i % 3) * 4 * ease
+        g.circle(mx, my, 2.2 * (1 - p) + 0.6).fill({ color: i % 2 ? 0xfff3c4 : COLORS.prayer, alpha: 1 - p })
+      }
     }
     if (raining) {
       const t = performance.now() / 1000 // visual only

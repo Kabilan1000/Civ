@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { EVENT_CATEGORIES, MAX_EVENTS, getEvents, isListedCitizen, type EventCategory } from '../../sim/index.ts'
+import { EVENT_CATEGORIES, MAX_EVENTS, getEvents, isListedCitizen, kinOf, type EventCategory, type SimEvent, type WorldState } from '../../sim/index.ts'
 import { formatCalendarTick, withSeasonSeparators } from '../format/calendar.ts'
 import { CATEGORY_LABELS, describeEvent, formatTick } from '../format/text.ts'
 import { personLabel } from '../format/person.ts'
@@ -16,12 +16,21 @@ interface Props {
   onSelect: (id: number) => void
 }
 
+/** A "now counts X as a friend" between family (partners, parents, children, siblings) says nothing new. */
+function kinFriendship(state: WorldState, e: SimEvent): boolean {
+  if (e.kind !== 'friendship') return false
+  const a = state.citizens.find((c) => c.id === e.citizenIds[0])
+  const b = state.citizens.find((c) => c.id === e.citizenIds[1])
+  return a !== undefined && b !== undefined && kinOf(a, b) !== null
+}
+
 /** Memoised: the 5 Hz snapshot does not re-render the (up to 200-row) feed unless an event arrived. */
 export const EventFeed = memo(function EventFeed({ controller, lastEventId, worldId, onSelect }: Props) {
   const [active, setActive] = useState<EventCategory[]>([])
   const state = controller.state
   void worldId // a different world is a different `state`, but make the dependency explicit
-  const events = useMemo(() => getEvents(state, active).filter((e) => e.id <= lastEventId), [state, active, lastEventId])
+  const events = useMemo(() => getEvents(state, active).filter((e) => e.id <= lastEventId && (active.length > 0 || e.kind !== 'discovered') && !kinFriendship(state, e)), [state, active, lastEventId])
+  // (Exploration lines only show under their own filter: playtest 10 found the log flooded with "explored N tiles".)
   // Season separators are derived from the listed events' ticks; they are not stored events.
   const items = useMemo(() => withSeasonSeparators(events), [events])
   const nameOf = (id: number) => personLabel(state, id)

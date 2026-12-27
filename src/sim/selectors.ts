@@ -447,9 +447,20 @@ export interface RelationshipView {
   theirAffinity: number | null
   familiarity: number
   lastTick: number
+  /** Family, if they are (shown as a word in the inspector). */
+  kin: 'partner' | 'parent' | 'child' | 'sibling' | null
 }
 
 /** The citizen's relationships, sorted (desc) by affinity or familiarity, ties by id. */
+/** How two people are family, if they are: partner, parent, child or sibling. */
+export function kinOf(c: Citizen, other: Citizen): 'partner' | 'parent' | 'child' | 'sibling' | null {
+  if (c.partnerId === other.id) return 'partner'
+  if (c.parentIds?.includes(other.id)) return 'parent'
+  if (other.parentIds?.includes(c.id)) return 'child'
+  if (c.parentIds && other.parentIds && c.parentIds.some((p) => other.parentIds!.includes(p))) return 'sibling'
+  return null
+}
+
 export function getRelationships(state: WorldState, id: number, sortBy: 'affinity' | 'familiarity' = 'affinity'): RelationshipView[] {
   const c = getCitizen(state, id)
   if (!c) return []
@@ -465,9 +476,18 @@ export function getRelationships(state: WorldState, id: number, sortBy: 'affinit
       theirAffinity: other.relationships[c.id]?.affinity ?? null,
       familiarity: rel.familiarity,
       lastTick: rel.lastTick,
+      kin: kinOf(c, other),
     })
   }
-  return views.sort((a, b) => b[sortBy] - a[sortBy] || a.otherId - b.otherId)
+  // Family belongs here even before they have spent time together (playtest 10: a father's newborn daughter was
+  // missing from his bonds).
+  for (const other of state.citizens) {
+    if (other.id === c.id || c.relationships[other.id] !== undefined) continue
+    const kin = kinOf(c, other)
+    if (kin === null) continue
+    views.push({ otherId: other.id, name: other.name, alive: other.alive, affinity: 0, theirAffinity: other.relationships[c.id]?.affinity ?? null, familiarity: 0, lastTick: -1, kin })
+  }
+  return views.sort((a, b) => (a.kin === 'partner' ? -1 : 0) - (b.kin === 'partner' ? -1 : 0) || b[sortBy] - a[sortBy] || a.otherId - b.otherId)
 }
 
 export interface MemoryView extends Memory {

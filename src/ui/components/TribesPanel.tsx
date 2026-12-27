@@ -43,7 +43,7 @@ export function TribesPanel({ controller, snapshot, onShowTile, notify }: Props)
                   {t.friends === 0 ? 'No friends among your people yet' : `${t.friends} ${t.friends === 1 ? 'friendship' : 'friendships'} with your people`}
                   {t.lastVisitTick !== null && ` · last visit ${formatDate(t.lastVisitTick)}`}
                 </span>
-                <span className="tribe-faith small">
+                <span className="tribe-belief small">
                   {t.turnedTick !== null ? (
                     <strong className="tribe-turned">Follows you since {formatDate(t.turnedTick)}</strong>
                   ) : (

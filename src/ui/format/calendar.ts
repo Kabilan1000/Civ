@@ -35,7 +35,7 @@ export function formatClockTime(tick: number): string {
 
 /** "Spring 3, Year 1 · 14:42", with " (late night)" after midnight (still the same day). */
 export function formatCalendarTick(tick: number): string {
-  const late = minuteOfDayAt(tick) < 6 * 60 ? ' (late night)' : ''
+  const late = minuteOfDayAt(tick) < 6 * 60 ? ' (that night)' : ''
   return `${formatDate(tick)} · ${formatClockTime(tick)}${late}`
 }
 

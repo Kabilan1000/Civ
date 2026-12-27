@@ -69,6 +69,7 @@ export function Coach({ controller, snapshot, selected, step, onStep, onEnd }: P
     }
   }, [])
   const scrolledFor = useRef<string | null>(null)
+  const bubbleRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = s.target ? document.querySelector<HTMLElement>(s.target) : null
     let next: Place | null = null
@@ -80,10 +81,20 @@ export function Coach({ controller, snapshot, selected, step, onStep, onEnd }: P
       }
       const r = el.getBoundingClientRect()
       const vw = window.innerWidth
+      const vh = window.innerHeight
+      // The bubble always stays fully on screen and never on top of its target (playtest 10, a tablet: it fell off the
+      // bottom twice and hid the very choice it asked for). Measured height; a first guess before it has rendered.
+      const h = bubbleRef.current?.offsetHeight ?? 200
+      const fitsV = (top: number) => top >= 8 && top + h <= vh - 8
+      const clampTop = (top: number) => Math.max(8, Math.min(top, vh - h - 8))
+      const isMap = s.target === '.map-wrap' || s.target?.includes('map')
       if (vw < 800) next = { top: -1, left: 8, width: vw - 16 } // bottom sheet
-      else if (r.left > vw / 2) next = { top: Math.max(8, r.top), left: Math.max(8, r.left - BUBBLE_W - 14), width: BUBBLE_W }
-      else if (r.height < 260) next = { top: r.bottom + 12, left: Math.max(8, Math.min(r.left, vw - BUBBLE_W - 8)), width: BUBBLE_W } // below a small target, never over it
-      else next = { top: Math.max(8, r.bottom - 220), left: r.left + 16, width: BUBBLE_W } // inside a big one (the map), at its bottom
+      else if (r.left - BUBBLE_W - 14 >= 8) next = { top: clampTop(r.top), left: r.left - BUBBLE_W - 14, width: BUBBLE_W } // left of it
+      else if (r.right + BUBBLE_W + 14 <= vw - 8) next = { top: clampTop(r.top), left: r.right + 14, width: BUBBLE_W } // right of it
+      else if (fitsV(r.bottom + 12)) next = { top: r.bottom + 12, left: Math.max(8, Math.min(r.left, vw - BUBBLE_W - 8)), width: BUBBLE_W } // below
+      else if (fitsV(r.top - h - 12)) next = { top: r.top - h - 12, left: Math.max(8, Math.min(r.left, vw - BUBBLE_W - 8)), width: BUBBLE_W } // above
+      else if (isMap) next = { top: clampTop(r.bottom - h - 12), left: r.left + 16, width: BUBBLE_W } // inside the map, at its bottom
+      else next = { top: -1, left: 8, width: Math.min(vw - 16, 520) } // a sheet at the bottom of the screen
     }
     // Measured from the DOM, so it can only be set after layout (the case layout effects exist for).
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -95,11 +106,11 @@ export function Coach({ controller, snapshot, selected, step, onStep, onEnd }: P
     place === null
       ? undefined
       : place.top === -1
-        ? { left: place.left, width: place.width, bottom: 8 }
+        ? { left: place.left, width: place.width, bottom: 8, maxHeight: 'calc(100svh - 16px)', overflowY: 'auto' as const }
         : { top: place.top, left: place.left, width: place.width }
   const last = shown === 'done'
   return (
-    <div className={`coach${place === null ? ' coach-floating' : ''}`} style={style} role="dialog" aria-label={`Guided start: ${s.title}`}>
+    <div ref={bubbleRef} className={`coach${place === null ? ' coach-floating' : ''}`} style={style} role="dialog" aria-label={`Guided start: ${s.title}`}>
       <div className="coach-head">
         <span className="coach-step num">
           {index + 1}/{TUTORIAL.length}
@@ -123,11 +134,6 @@ export function Coach({ controller, snapshot, selected, step, onStep, onEnd }: P
             }}
           >
             Got it
-          </button>
-        )}
-        {last && (
-          <button type="button" className="btn primary-btn" onClick={onEnd}>
-            Play
           </button>
         )}
       </div>

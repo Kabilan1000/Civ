@@ -213,7 +213,8 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
               <button key={omen} type="button" className={`omen${locked ? ' locked' : ''}`} disabled={blocked !== null} onClick={() => cast(omen, target)} title={`${info.does}${blocked ? ` — ${blocked}` : ''}`}>
                 <span className="omen-name">{info.name}</span>
                 <span className="omen-cost num">{locked ? 'goal' : omenCost(state, omen)}</span>
-                <span className="omen-aim small">{locked ? 'locked' : aim}</span>
+                {/* The reason in words, not only a tooltip (playtest 10: a tablet can't hover, and a disabled tap did nothing). */}
+                <span className="omen-aim small">{locked ? 'locked' : blocked && selected ? blocked : aim}</span>
               </button>
             )
           })}

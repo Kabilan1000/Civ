@@ -16,7 +16,7 @@ const world = (() => {
 describe('life stories', () => {
   it('a founder starts with arriving; a child starts with their birth and their parents, linked', () => {
     const founder = world.citizens.find((c) => c.parentIds === null)!
-    expect(text(lifeStory(world, founder).lines[0]!.parts)).toMatch(/^Arrived on the island with the first band, aged \d+\.$/)
+    expect(text(lifeStory(world, founder).lines[0]!.parts)).toBe("Arrived on the island with the first band.") // no "aged 7" (playtest 10: it read as a child)
     const child = world.citizens.find((c) => c.parentIds !== null)!
     const first = lifeStory(world, child).lines[0]!
     expect(first.tone).toBe('joy')

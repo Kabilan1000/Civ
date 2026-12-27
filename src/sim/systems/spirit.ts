@@ -375,7 +375,12 @@ function prayers(state: WorldState): void {
       p.count = need.count // the stakes as they stand now (a review: a petition that opened with 3 sick could never be answered)
       // The sickness petition names whoever is worst now (a review: healing the named one while 3 were sick left its
       // only button on someone well).
-      if (p.kind === 'sickness') p.citizenId = need.citizenId
+      // But it keeps the one it names while they are still ailing (playtest 10: the card said one name and the button,
+      // pressed a moment later at speed, healed another).
+      if (p.kind === 'sickness') {
+        const named = byId(state, p.citizenId)
+        if (!named?.alive || !ailing(named)) p.citizenId = need.citizenId
+      }
       keep.push(p)
       continue
     }
@@ -729,6 +734,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   const thanks = !misread && answered.length > 0 ? Math.max(0, Math.min(THANKS_FAITH, cost - 1, vesselCap(state) - s.faith)) : 0
   s.faith += thanks
   s.faithEarned += thanks
+  if (thanks > 0) act.effect = { ...act.effect, thanks } // so the UI can say why less was spent than the price
   // Harmony's gift: once per act that mends a quarrel or answers the tribe (one Calm may answer a personal prayer
   // and the tribe's petition at once). Widened in v22: with most prayers about illness, Harmony starved.
   if (!misread && s.domain === 'harmony' && answered.some((p) => p.kind === 'quarrel' || p.scope === 'tribe')) for (const w of living(state)) w.belief = clampBelief(w.belief + HARMONY_QUARREL_BELIEF)

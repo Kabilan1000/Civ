@@ -16,7 +16,11 @@ import { describeEvent } from '../format/text.ts'
 function AnswerButton({ controller, prayerOf, onAnswered }: { controller: SimulationController; prayerOf: SimEvent; onAnswered: () => void }) {
   const state = controller.state
   const prayer = state.spirit.prayers.find((p) => p.citizenId === prayerOf.citizenIds[0] && p.tick === prayerOf.tick)
-  if (!prayer) return <span className="muted small">No longer praying.</span>
+  if (!prayer) {
+    // Answered (an act after the prayer that answered something for them), or it passed.
+    const answered = state.spirit.acts.some((x) => x.tick >= prayerOf.tick && x.answered > 0 && !x.misread && (x.targetId === prayerOf.citizenIds[0] || x.targetId === undefined))
+    return <span className="muted small">{answered ? 'Answered ✓' : 'No longer praying.'}</span>
+  }
   const a = answerFor(state, prayer)
   return (
     <button
@@ -157,7 +161,8 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
     if (slow && !guided && answerable && pausesFor(fresh, paused)) {
       controller.setPaused(true)
       pausedForPrayer.current = true
-    } else if (slow && slowsDown(fresh, speed, paused)) {
+    } else if (slow && slowsDown(answerable ? fresh : fresh.filter((m) => m.kind !== 'prayed'), speed, paused)) {
+      // (A prayer you can't answer yet doesn't slow the game: playtest 10 saw 100× drop to 3× for days, for nothing.)
       controller.setSpeed(3)
       const why = fresh.find((m) => m.kind === 'died') ? 'a death' : fresh.find((m) => m.kind === 'born') ? 'a birth' : 'a prayer'
       setSlowedFor(why)
@@ -240,7 +245,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
         ),
       )}
       <button type="button" className="chip moments-slow" aria-pressed={slow} onClick={toggleSlow} title="Pause when someone prays (play resumes once no prayer can be answered); at 10× or 100×, drop to 3× when someone is born or dies">
-        {slowedFor ? `Slowed to 3× for ${slowedFor}` : 'Pause for prayers'}
+        {slowedFor ? `Slowed to 3× for ${slowedFor}` : slow ? '✓ Pause for prayers: on' : 'Pause for prayers: off'}
       </button>
     </div>
   )
