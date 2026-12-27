@@ -384,6 +384,15 @@ export function serialize(state: WorldState): string {
   return JSON.stringify(state)
 }
 
+/** Repair (playtest 10): v27 saves from before the fix knew tiles a rival's visit told them of without a last-seen tick.
+ *  Those tiles count as seen at tick 0 (long stale), which is what the fog shows anyway. Anything else is untouched. */
+function repairToldRoutes(data: Record<string, unknown>): void {
+  if (data.schemaVersion !== 27 || !Array.isArray(data.tribes) || data.tribes.length === 0) return
+  const map = data.map as { discovered?: unknown; lastSeen?: unknown } | undefined
+  if (!map || !Array.isArray(map.discovered) || !Array.isArray(map.lastSeen) || map.discovered.length !== map.lastSeen.length) return
+  for (let i = 0; i < map.discovered.length; i++) if (map.discovered[i] === 1 && map.lastSeen[i] === -1) map.lastSeen[i] = 0
+}
+
 export function deserialize(json: string): WorldState {
   let raw: unknown
   try {
@@ -410,7 +419,7 @@ export function deserialize(json: string): WorldState {
     data = migrate(data)
     data.schemaVersion = v + 1
   }
-
+  repairToldRoutes(data)
   validateWorld(data)
   return data
 }

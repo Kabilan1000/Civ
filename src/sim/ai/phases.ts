@@ -13,6 +13,7 @@
 import { EAT_TICKS, GATHER_TICKS, SURVEY_TICKS, VISIT_GREET_RADIUS, VISIT_LINGER_TICKS, WANDER_PAUSE_MAX, WANDER_PAUSE_MIN } from '../constants.ts'
 import { isPassable, manhattan } from '../grid.ts'
 import { revealAround } from '../map/discovery.ts'
+import { observeAround } from '../map/visibility.ts'
 import { findPath } from '../path/astar.ts'
 import { getCampfire, knownOf } from '../structures.ts'
 import { isAvailableForChat } from '../systems/social.ts'
@@ -75,7 +76,14 @@ export function enterArrivalPhase(state: WorldState, c: Citizen): void {
         const home = getCampfire(state, c.tribe)
         const theirs = knownOf(state, c.tribe)
         const route = home ? findPath(state.map, fire.tile, home.tile, { canEnter: (t) => isPassable(state.map, t) && theirs[t] === 1 }) : null
-        if (route) for (const t of route) revealAround(state.map, t, 1, knownOf(state, fire.tribe))
+        if (route) {
+          for (const t of route) {
+            revealAround(state.map, t, 1, knownOf(state, fire.tribe))
+            // Your map keeps a last-seen tick for every known tile: a route told to you counts as seen now (playtest 10:
+            // without it, the save check rejected every autosave after the first visit to your camp).
+            if (fire.tribe === 0) observeAround(state.map, t, 1, state.tick)
+          }
+        }
         // Go up to the nearest free host and talk (ties: lower id); the conversation itself is the usual one.
         let greet: Citizen | null = null
         for (const o of state.citizens) {

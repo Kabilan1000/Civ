@@ -45,4 +45,39 @@ describe('playtest 10', () => {
     expect(thanks).toBeGreaterThan(0)
     expect(s.spirit.faith).toBe(before - cost + thanks)
   })
+
+  it('Calm cannot be cast again on a quarrel already mended', async () => {
+    const { omenBlocked } = await import('./spirit.ts')
+    const { remember } = await import('../citizens/memory.ts')
+    const s = createWorld({ seed: 'pt10-calm' })
+    s.spirit.faith = 40
+    s.spirit.unlocked.push('calm')
+    const [a, b] = s.citizens.filter((c) => c.alive && c.tribe === 0)
+    a!.relationships[String(b!.id)] = { affinity: -20, familiarity: 30, lastTick: 0 }
+    b!.relationships[String(a!.id)] = { affinity: -20, familiarity: 30, lastTick: 0 }
+    remember(s, a!, 'argument', -0.6, { subjectId: b!.id })
+    expect(omenBlocked(s, 'calm', { citizenId: a!.id })).toBeNull()
+    a!.relationships[String(b!.id)]!.affinity = 100
+    b!.relationships[String(a!.id)]!.affinity = 100
+    expect(omenBlocked(s, 'calm', { citizenId: a!.id })).toBe('they have no quarrel to ease')
+  })
+
+  it('a Dream on a rested stranger wins no belief; on an exhausted one it does', async () => {
+    const { STRANGER_MIRACLE_BELIEF } = await import('../constants.ts')
+    const s = createWorld({ seed: 'pt10-dream', width: 72, height: 48, rivals: 2 })
+    stepN(s, 2 * DAY)
+    const prophet = s.citizens.find((c) => c.alive && c.tribe === 0)!
+    prophet.belief = 100
+    s.spirit.prophetId = prophet.id
+    s.spirit.faith = 40
+    const r = s.citizens.find((c) => c.alive && c.tribe === 1)!
+    r.needs.energy = 50 // tired enough to dream, not exhausted
+    r.belief = 0
+    expect(castOmen(s, 'dream', { citizenId: r.id }).ok).toBe(true)
+    const afterRested = r.belief
+    expect(afterRested).toBeLessThan(STRANGER_MIRACLE_BELIEF)
+    r.needs.energy = 5
+    expect(castOmen(s, 'dream', { citizenId: r.id }).ok).toBe(true)
+    expect(r.belief - afterRested).toBeGreaterThanOrEqual(STRANGER_MIRACLE_BELIEF)
+  })
 })

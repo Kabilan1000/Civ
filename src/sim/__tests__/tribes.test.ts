@@ -336,3 +336,26 @@ describe('rival tribes: word of mouth', () => {
     expect(spread).toBeGreaterThan(0)
   })
 })
+
+describe('rival tribes: saves stay loadable after visits (playtest 10)', () => {
+  it('a long world with visits to your camp saves and loads every 20 days', () => {
+    const s = big('x-a') // a seed with many visits
+    let visitsHere = 0
+    for (let d = 0; d < 200; d += 20) {
+      stepN(s, 20 * DAY)
+      visitsHere = s.events.filter((e) => e.kind === 'visited' && e.data?.tribe === 0).length || visitsHere
+      expect(() => deserialize(serialize(s)), `day ${d + 20}`).not.toThrow()
+    }
+    expect(s.citizens.some((c) => c.tribe !== 0 && c.memories.some((m) => m.kind === 'visited')) || visitsHere > 0).toBe(true)
+  }, 240000)
+
+  it('a save damaged by the old bug (known tiles with no last-seen tick) loads, those tiles long stale', () => {
+    const s = big('tribes-repair')
+    stepN(s, 2 * DAY)
+    const data = JSON.parse(serialize(s))
+    const i = data.map.discovered.findIndex((d: number) => d === 0)
+    data.map.discovered[i] = 1 // what a told route did: known, but never seen
+    const back = deserialize(JSON.stringify(data))
+    expect(back.map.lastSeen[i]).toBe(0)
+  })
+})

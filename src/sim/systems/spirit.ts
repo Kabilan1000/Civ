@@ -26,6 +26,7 @@ import {
   STRANGER_MIRACLE_BELIEF,
   STRANGER_WITNESS_BELIEF,
   TURN_BELIEF,
+  CALM_MENDED_AFFINITY,
   RIVAL_BELIEF_FADE_DAYS,
   ILLNESS_EXTRA_FROM_DAY,
   FEAR_DAYS,
@@ -325,7 +326,7 @@ export function tribeNeed(state: WorldState): { kind: PrayerKind; citizenId: num
 function strangersMet(state: WorldState): number | null {
   let best: { id: number; tick: number } | null = null
   for (const t of state.tribes) {
-    if (t.metTick === null) continue
+    if (t.metTick === null || t.turnedTick !== undefined) continue // no fear of a tribe that already follows you
     const from = Math.max(t.metTick, FIRST_FEVER_DAY * TICKS_PER_DAY)
     if (state.tick < from || state.tick - from >= FEAR_DAYS * TICKS_PER_DAY) continue
     if (!best || t.metTick > best.tick) best = { id: t.id, tick: t.metTick }
@@ -523,7 +524,7 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
     if (omen === 'blessing' && c.blessed && !grantableWish(state, c)) return 'they are already blessed'
     const otherAway = target.otherId === undefined ? undefined : byId(state, target.otherId)
     if (omen === 'calm' && otherAway && otherAway.turnedAwayUntil > state.tick) return `${otherAway.name} turned from the spirit today: you chose another`
-    if (omen === 'calm' && !quarrelPartner(state, c, target.otherId) && !fearOpen(state)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
+    if (omen === 'calm' && !quarrelPartner(state, c, target.otherId) && !(fearOpen(state) && c.tribe === 0)) return target.otherId === undefined ? 'they have no quarrel to ease' : 'they have not quarrelled'
     if (omen === 'healing' && c.sickUntil === null && c.needs.health >= HEALING_WELL_HEALTH) return 'they are well' // (a playtest: "100 → 100")
   }
   if (omen === 'plenty') {
@@ -551,7 +552,10 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
 function quarrelPartner(state: WorldState, c: Citizen, otherId?: number): Citizen | undefined {
   const m = c.memories.findLast((x) => x.kind === 'argument' && x.subjectId !== undefined && (otherId === undefined || x.subjectId === otherId))
   const other = m ? byId(state, m.subjectId!) : undefined
-  return other?.alive ? other : undefined
+  if (!other?.alive) return undefined
+  // A quarrel already mended is not one to ease again (playtest 10: Calm on a pair at 100/100, for belief each time).
+  const feeling = ((c.relationships[String(other.id)]?.affinity ?? 0) + (other.relationships[String(c.id)]?.affinity ?? 0)) / 2
+  return feeling < CALM_MENDED_AFFINITY ? other : undefined
 }
 
 function plentyTile(state: WorldState, t: OmenTarget): number | null {
@@ -589,6 +593,9 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   let at = c ? { x: c.pos.x, y: c.pos.y } : null
   const act: SpiritAct = { tick: state.tick, omen, answered: 0, misread }
   if (c) act.targetId = c.id
+  // Other tribes believe only in miracles that met a real need (playtest 10: a tribe was won in one paused moment with
+  // Dreams on the rested and Calms on friends): healing the ailing, a live quarrel mended, the truly exhausted, the land.
+  const metNeed = omen === 'dream' ? (c?.needs.energy ?? 100) < PRAY_ENERGY_BELOW : omen === 'calm' ? c !== undefined && quarrelPartner(state, c, target.otherId) !== undefined : true
   // ── The effect: real changes to the world, misread or not.
   let answers: (p: Prayer) => boolean
   switch (omen) {
@@ -619,7 +626,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     }
     case 'calm': {
       // Answering the fear of strangers (no pair named) steadies the band; it doesn't mend some quarrel instead.
-      const other = fearOpen(state) && target.otherId === undefined ? undefined : quarrelPartner(state, c!, target.otherId)
+      const other = fearOpen(state) && c!.tribe === 0 && target.otherId === undefined ? undefined : quarrelPartner(state, c!, target.otherId)
       if (!other) {
         // No quarrel: Calm eases the tribe's fear of strangers (omenBlocked allows this only while it is open).
         act.effect = { courage: 1 }
@@ -758,7 +765,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     }
   }
   // Other tribes (V2 stage 3): a miracle done for one of them, and every one of them who sees it, believes more.
-  if (!misread && state.tribes.length > 0) {
+  if (!misread && metNeed && state.tribes.length > 0) {
     if (c && c.tribe !== 0) c.belief = clampBelief(c.belief + STRANGER_MIRACLE_BELIEF)
     for (const w of state.citizens) {
       if (!w.alive || w.tribe === 0 || w === c || at === null || manhattan(w.pos, at) > OMEN_WITNESS_RADIUS) continue

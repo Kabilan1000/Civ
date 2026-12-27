@@ -633,6 +633,8 @@ export const STRANGER_WITNESS_BELIEF = 8
 export const TURN_BELIEF = 20
 /** (Balance: at one a day no tribe ever turned in a year of healing their sick.) */
 export const RIVAL_BELIEF_FADE_DAYS = 3
+/** Calm eases a quarrel only while the pair's average feeling is below this (a mended pair can't be calmed again). */
+export const CALM_MENDED_AFFINITY = 30
 /** Word of mouth: a rival who chats with one of your people (or a follower) believing at least SPREAD_MIN_BELIEF
  *  gains SPREAD_BELIEF. Visits carry your faith. */
 export const SPREAD_MIN_BELIEF = 30

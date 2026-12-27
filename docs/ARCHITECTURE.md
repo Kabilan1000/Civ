@@ -292,6 +292,13 @@ faith income (prayers, goals and the prophet stay your own tribe's). The Other
 tribes panel shows each tribe's belief in you and its sick, with a Heal button;
 a turned tribe's banner carries a gold disc. Fear of strangers is one petition
 per meeting (`Tribe.feared`), and Calm without a named pair answers it.
+Playtest 10: other tribes believe only in miracles that met a real need (Healing
+on the ailing, Calm on a live quarrel, Dream on someone below `PRAY_ENERGY_BELOW`
+energy, and the land omens); Calm needs a quarrel not yet mended (pair average
+below `CALM_MENDED_AFFINITY`), and its courage branch is for your own people
+only. No fear prayer for a tribe that has turned. A visit that tells your tribe a
+route home stamps those tiles as seen (`observeAround`); `deserialize` repairs
+v27 saves written before that fix (known tiles with lastSeen −1 become 0).
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 
