@@ -25,6 +25,7 @@ import {
   ANSWERED_BELIEF,
   STRANGER_MIRACLE_BELIEF,
   STRANGER_WITNESS_BELIEF,
+  SIGN_BELIEF,
   TURN_BELIEF,
   UNHEARD_QUIET_DAYS,
   WISH_AFTER_PARTNERED_DAYS,
@@ -748,6 +749,23 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
         act.effect.refund = refund
       }
       answers = () => false // new life for the years ahead, not an answer to today's need
+      break
+    }
+    case 'sign': {
+      // The Great Sign: seen across the island. Your people and every tribe you have met believe more (if the sign is
+      // read rightly). It steadies a band afraid of strangers, and answers nothing else.
+      let lifted = 0
+      if (!misread) {
+        for (const w of state.citizens) {
+          if (!w.alive) continue
+          const known = w.tribe === 0 || state.tribes.some((t) => t.id === w.tribe && t.metTick !== null)
+          if (!known) continue
+          w.belief = clampBelief(w.belief + SIGN_BELIEF)
+          lifted++
+        }
+      }
+      act.effect = { lifted }
+      answers = (p) => p.kind === 'fear'
       break
     }
     case 'blessing': {

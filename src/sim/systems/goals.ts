@@ -154,6 +154,11 @@ export function announceMissedGoals(state: WorldState, age = currentAge(state)):
 
 export function checkGoals(state: WorldState): void {
   const s = state.spirit
+  // Age 3 opens the Great Sign, something worth saving faith for (playtest 11); worlds already past it get it too.
+  const opensSign = () => {
+    if (currentAge(state) >= 3 && !s.unlocked.includes('sign')) s.unlocked.push('sign')
+  }
+  opensSign()
   let announced = currentAge(state)
   for (;;) {
     const age = currentAge(state)
@@ -161,7 +166,7 @@ export function checkGoals(state: WorldState): void {
     const ready = goalsFor(state).filter(
       (g) => g.age <= age && !done.has(g.id) && (g.when?.(state) ?? true) && (({ have, need }) => have >= need)(g.progress(state)),
     )
-    if (ready.length === 0) return
+    if (ready.length === 0) return opensSign()
     for (const g of ready) {
       // (the legacy is announced once, when the last goal of this world is reached: below)
       s.goals.push({ id: g.id, tick: state.tick })

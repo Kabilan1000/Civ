@@ -40,7 +40,7 @@ describe('serialize / deserialize', () => {
 
   it('migrates a v1 save (no ledger) to the current schema and keeps running', () => {
     const s = createWorld({ seed: 'migrate' })
-    stepN(s, 200)
+    stepN(s, 130) // before the day-1 fever (FIRST_FEVER_TICK): v1 had no illness to carry over
     // Rebuild the exact v1 shape: no ledger, structures with `complete`, no deathCause.
     const v1 = JSON.parse(serialize(s))
     delete v1.ledger
@@ -69,7 +69,7 @@ describe('serialize / deserialize', () => {
     expect(loaded.history).toEqual([]) // never fabricated
     expect(loaded.structures[0]).toMatchObject({ kind: 'campfire', stage: 'complete' })
     stepN(loaded, 200)
-    expect(loaded.tick).toBe(400)
+    expect(loaded.tick).toBe(330)
   })
 
   it('migrates a real v2 save written by the M4 code and keeps running deterministically', () => {

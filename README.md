@@ -114,7 +114,10 @@ their prayers — and life on the island is not easy.
   With **Stop time when someone prays** on (the default) the game pauses when someone
   prays and plays on once every prayer is answered or gone. A prayer you can't afford
   to answer yet says why, and doesn't stop time. Before you have a prophet,
-  someone in need prays to you directly after a few quiet days. Healing one
+  someone in need prays to you directly after a few quiet days.
+- **The Great Sign.** From Age 3, a costly omen seen across the whole island:
+  your people and every tribe you have met believe more. Something worth saving
+  faith for. Healing one
   person answers the tribe's sickness petition only while two or fewer are
   sick.
 - **Faith** grows each dawn from your people's belief, and you can only

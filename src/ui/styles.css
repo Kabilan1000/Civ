@@ -610,3 +610,9 @@ kbd {
   .person-peek-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .person-peek-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 }
+@media (max-width: 1000px) {
+  /* Over the map's top edge, not over the miracle (playtest 11 check: it hid the heart of thanks). */
+  .map-banner { top: 6px; padding: 6px 14px; z-index: 7; }
+  .map-banner strong { font-size: 1rem; }
+  .map-banner-kicker { font-size: 0.65rem; }
+}

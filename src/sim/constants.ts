@@ -578,7 +578,11 @@ export const OMENS = {
   // Shaping magic (V2): new life on the land, unlocked by goals.
   grove: { cost: 10, unlock: Infinity },
   wildwood: { cost: 8, unlock: Infinity },
+  // The Great Sign (playtest 11: "faith sits at the cap late, with nothing worth buying"), opened by Age 3.
+  sign: { cost: 20, unlock: Infinity },
 } as const
+/** Great Sign: belief gained by each of your people and each person of the tribes you have met. */
+export const SIGN_BELIEF = 4
 /** Grove: up to this many berry seedlings within this radius (they bear once young, in a few days). */
 export const GROVE_SEEDLINGS = 6
 export const GROVE_RADIUS = 3
@@ -697,6 +701,9 @@ export const ILLNESS_WINTER_PERMILLE = 12
 export const ILLNESS_PERMILLE = 4
 /** If the tribe has not yet prayed by this day's dawn, a fever comes (a playtest's first ten days were silent). */
 export const FIRST_FEVER_DAY = 4
+/** …and earlier still: on day 1 at this tick (~10 s of play at 3×), a founder falls ill if no one has prayed. A multiple
+ *  of PRAYER_INTERVAL, so the tribe prays at once. */
+export const FIRST_FEVER_TICK = 144
 /** Chance (‰) per dawn that an ill person passes it to each housemate. */
 export const CONTAGION_PERMILLE = 150
 export const ILLNESS_DAYS = 5

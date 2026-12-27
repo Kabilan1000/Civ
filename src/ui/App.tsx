@@ -87,6 +87,7 @@ export default function App() {
       /* preference only */
     }
   }, [selectedId, everPicked])
+  const showTile = useCallback((tile: number) => rendererRef.current?.showTile(tile), [])
   const select = useCallback(
     (id: number | null) => setSelection(id === null ? null : { worldId: controller.currentWorldId, citizenId: id }),
     [controller],
@@ -346,7 +347,7 @@ export default function App() {
                 {TOUCH ? 'Tap a person to meet them' : 'Click a person to meet them'}
               </div>
             )}
-            <MomentCards controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} speed={snapshot.speed} paused={snapshot.paused} guided={tutorial !== null && tutorial !== 'done' && !intro} onFollow={follow} />
+            <MomentCards controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} speed={snapshot.speed} paused={snapshot.paused} guided={tutorial !== null && tutorial !== 'done' && !intro} onFollow={follow} onShowTile={showTile} />
           </MapView>
           <div className={`below-map${simple ? ' simple' : ''}`}>
             <EventFeed controller={controller} lastEventId={snapshot.lastEventId} worldId={snapshot.worldId} onSelect={select} />

@@ -25,9 +25,10 @@ export const OMEN_INFO: Record<OmenKind, { name: string; does: string; target: '
   blessing: { name: 'Blessing', does: 'Blesses one person for life: more diligent and more resilient. Their children are born blessed.', target: 'person' },
   grove: { name: 'Grove', does: 'Shaping magic: up to 6 berry bushes sprout on open ground near a person or place. They bear in a few days and stay for years — more land to feed more people.', target: 'place' },
   wildwood: { name: 'Wildwood', does: 'Shaping magic: up to 6 trees take root on open ground near a person or place. Timber for homes once they grow (about 20 days).', target: 'place' },
+  sign: { name: 'Great Sign', does: 'A sign over the whole island: each of your people, and everyone in the tribes you have met, believes more (+4). It steadies a band afraid of strangers.', target: 'island' },
 }
 
-export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'grove', 'wildwood']
+export const OMEN_ORDER: readonly OmenKind[] = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'grove', 'wildwood', 'sign']
 
 export type Answer = { omen: OmenKind; target: OmenTarget; blocked: string | null; /** What it will do here, in plain words. */ will: string }
 
@@ -171,6 +172,11 @@ export function resultText(state: WorldState, act: SpiritAct): string {
       what = e.diligenceFrom === e.diligenceTo && e.resilienceFrom === e.resilienceTo && e.child !== undefined
         ? `${name(act.targetId)}, already blessed, is blessed again. A child is born: ${name(e.child)}.`
         : `${name(act.targetId)} is blessed: diligence ${e.diligenceFrom} → ${e.diligenceTo}, resilience ${e.resilienceFrom} → ${e.resilienceTo}. Their children will be born blessed.${e.child !== undefined ? ` A child is born: ${name(e.child)}.` : ''}`
+      break
+    case 'sign':
+      what = act.misread
+        ? 'A great sign burned over the island.'
+        : `A great sign burned over the island: ${e.lifted ?? 0} people, yours and those of the tribes you know, believe more.`
       break
   }
   if (act.misread) return `${what} But your prophet misread the sign — no one thanked the spirit, and belief did not grow.`

@@ -84,6 +84,8 @@ interface Props {
   speed: number
   paused: boolean
   onFollow: (id: number) => void
+  /** Centre the map on a tile (a tribe that turns to you). */
+  onShowTile?: (tile: number) => void
   /** The guided start is running: it pauses on its own steps, so prayers don't pause here. */
   guided?: boolean
 }
@@ -107,7 +109,7 @@ function readTipsSeen(): Set<string> {
   }
 }
 
-export const MomentCards = memo(function MomentCards({ controller, lastEventId, worldId, speed, paused, guided = false, onFollow }: Props) {
+export const MomentCards = memo(function MomentCards({ controller, lastEventId, worldId, speed, paused, guided = false, onFollow, onShowTile }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   // Said out loud when a moment drops the speed (a playtest: "speed silently drops to 3x").
   const [slowedFor, setSlowedFor] = useState<string | null>(null)
@@ -154,7 +156,12 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
       : e.kind === 'tribeLost' ? { kicker: 'A people is gone', title: `The ${String(d.name ?? '')} are no more` }
       : { kicker: 'Goal reached', title: GOALS.find((g) => g.id === d.goal)?.title ?? '' }
     setBanner({ key: e.id, ...next })
-  }, [controller, lastEventId, worldId])
+    // A tribe that turns is shown, not only told (playtest 11): the camera goes to its camp.
+    if (e.kind === 'tribeTurned' && onShowTile) {
+      const fire = state.structures.find((x) => x.kind === 'campfire' && x.tribe === Number(d.tribe))
+      if (fire) onShowTile(fire.tile)
+    }
+  }, [controller, lastEventId, worldId, onShowTile])
   // Its own timer: one tied to the effect above was cleared by the next event, so the banner never left (playtest 11).
   useEffect(() => {
     if (!banner) return

@@ -14,6 +14,7 @@ import {
   CONTAGION_PERMILLE,
   ILLNESS_DAYS,
   FIRST_FEVER_DAY,
+  FIRST_FEVER_TICK,
   IMMUNE_DAYS,
   ILLNESS_PERMILLE,
   ILLNESS_WINTER_PERMILLE,
@@ -49,6 +50,16 @@ export function updateIllness(state: WorldState, hardship = true): void {
     const toughness = 1 - HEALTH_RESILIENCE_FACTOR * c.personality.resilience
     const perDay = ILLNESS_EXTRA_HEALTH_PER_DAY + (seasonAt(state.tick) === 'winter' ? ILLNESS_WINTER_EXTRA_PER_DAY : 0) + (lifeStage(state, c) === 'elder' ? ILLNESS_OLD_EXTRA_PER_DAY : 0)
     c.needs.health = Math.max(0, c.needs.health - (perDay / TICKS_PER_DAY) * toughness)
+  }
+  // The very first prayer comes within seconds (playtest 11: a phone player waited 80 s and nearly left): on day 1,
+  // if no one has prayed, one of the founders falls ill — the same draw as the dawn fever below.
+  if (state.tick === FIRST_FEVER_TICK && state.spirit.counters.prayers === 0) {
+    const adults = people.filter((c) => c.tribe === 0 && c.parentIds === null && c.sickUntil === null && c.immuneUntil <= state.tick)
+    if (adults.length > 0) {
+      const c = adults[nextInt(h.rng, 0, adults.length - 1)]!
+      c.sickUntil = state.tick + ILLNESS_DAYS * TICKS_PER_DAY
+      pushEvent(state, 'fellIll', [c.id], {})
+    }
   }
   if (tickOfDayAt(state.tick) !== 0) return
   // Winter bookkeeping: a new winter starts counting losses; the first dawn of spring judges the last one.

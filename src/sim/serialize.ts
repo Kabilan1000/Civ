@@ -478,7 +478,7 @@ const STRUCTURE_STAGES = ['planned', 'underConstruction', 'complete'] as const
 const DEATH_CAUSES = ['starvation', 'exhaustion', 'oldAge', 'illness'] as const
 const LIFE_KINDS = ['arrived', 'visited', 'born', 'childBorn', 'cameOfAge', 'partnered', 'friendship', 'rivalry', 'discovered', 'roleChanged', 'movedIn', 'lost', 'died', 'prophet', 'blessed', 'answered', 'passedOver'] as const
 const PRAYER_KINDS = ['hunger', 'sickness', 'weariness', 'quarrel', 'child', 'fear'] as const
-const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'grove', 'wildwood'] as const
+const OMEN_KINDS = ['dream', 'calm', 'healing', 'plenty', 'rain', 'blessing', 'grove', 'wildwood', 'sign'] as const
 const DOMAINS = ['harvest', 'healing', 'harmony'] as const
 const MEMORY_KINDS = [
   'foundResource', 'resourceDepleted', 'chat', 'argument',

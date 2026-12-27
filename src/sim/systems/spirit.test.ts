@@ -155,6 +155,7 @@ describe("tribe petitions and the prophet's relayed prayers", () => {
     const s = blessed('petition-answer')
     s.spirit.prayers = []
     s.spirit.lastPetitionTick = -1
+    s.spirit.lastPetitionClosed = null // (the day-1 fever's petition)
     s.spirit.prophetId = null
     s.spirit.rng = seedRng('no-misread')
     const sick = s.citizens[2]!

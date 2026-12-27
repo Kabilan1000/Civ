@@ -819,6 +819,17 @@ export class WorldRenderer implements FrameRenderer {
         const my = y + Math.sin(ang) * spread * 0.5 - 34 * ease - (i % 3) * 4 * ease
         g.circle(mx, my, 2.2 * (1 - p) + 0.6).fill({ color: i % 2 ? 0xfff3c4 : COLORS.prayer, alpha: 1 - p })
       }
+      // An answered prayer: a heart of thanks rises over them (playtest 11: "the miracle is only text").
+      if (a.answered > 0 && !a.misread) {
+        const hp = Math.max(0, (p - 0.12) / 0.88)
+        const size = 4 + 4 * Math.min(1, hp * 5)
+        const hx = x
+        const hy = y - 20 - 30 * hp
+        const alpha = 1 - hp * hp
+        g.circle(hx - size * 0.5, hy, size * 0.58).circle(hx + size * 0.5, hy, size * 0.58).fill({ color: 0xff6b8a, alpha })
+        g.poly([hx - size * 1.06, hy + size * 0.18, hx + size * 1.06, hy + size * 0.18, hx, hy + size * 1.35]).fill({ color: 0xff6b8a, alpha })
+        g.circle(hx - size * 0.45, hy - size * 0.15, size * 0.18).fill({ color: 0xffffff, alpha: 0.7 * alpha })
+      }
     }
     if (raining) {
       const t = performance.now() / 1000 // visual only

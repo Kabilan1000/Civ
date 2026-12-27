@@ -42,6 +42,7 @@ describe('stakes', () => {
     const need = tribeNeed(s)
     expect(need?.kind).toBe('sickness')
     expect(need?.citizenId).toBe(reed.id)
+    s.spirit.prayers = [] // only this petition open
     s.spirit.prayers.push({ id: s.spirit.nextPrayerId++, scope: 'tribe', kind: 'sickness', citizenId: reed.id, count: 1, tick: s.tick, expiresTick: s.tick + 2 * DAY })
     const prophet = s.citizens.find((c) => c.alive && c.tribe === 0)!
     prophet.belief = 100
@@ -164,5 +165,38 @@ describe('stakes', () => {
     const before = s.citizens.filter((c) => c.tribe !== 0).map((c) => c.belief)
     const tile = a!.pos.y * s.map.width + a!.pos.x
     if (castOmen(s, 'plenty', { tile }).ok) expect(s.citizens.filter((c) => c.tribe !== 0).map((c) => c.belief)).toEqual(before)
+  })
+
+  it('the first prayer comes on day 1, seconds into play (playtest 11)', async () => {
+    const { FIRST_FEVER_TICK } = await import('../constants.ts')
+    const s = createWorld({ seed: 'first-prayer' })
+    stepN(s, FIRST_FEVER_TICK)
+    expect(s.spirit.prayers.some((p) => p.scope === 'tribe' && p.kind === 'sickness')).toBe(true)
+    expect(s.tick).toBeLessThan(DAY)
+  })
+
+  it('Age 3 opens the Great Sign: your people and every tribe you have met believe more (playtest 11)', async () => {
+    const { SIGN_BELIEF } = await import('../constants.ts')
+    const { seedRng } = await import('../rng.ts')
+    const s = big('stakes-sign')
+    stepN(s, DAY)
+    expect(s.spirit.unlocked).not.toContain('sign')
+    for (const g of goalsFor(s)) if (g.age <= 2 && !s.spirit.goals.some((x) => x.id === g.id)) s.spirit.goals.push({ id: g.id, tick: s.tick })
+    checkGoals(s)
+    expect(currentAge(s)).toBe(3)
+    expect(s.spirit.unlocked).toContain('sign')
+    s.tribes[0]!.metTick = s.tick
+    s.tribes[1]!.metTick = null // the second tribe unmet
+    s.spirit.faith = 40
+    s.spirit.prophetId = null
+    s.spirit.rng = seedRng('no-misread')
+    for (const c of s.citizens) if (c.alive) c.belief = Math.min(c.belief, 80)
+    const base = new Map(s.citizens.map((c) => [c.id, c.belief]))
+    const r = castOmen(s, 'sign', {})
+    expect(r.ok).toBe(true)
+    const rise = (tribe: number) => s.citizens.filter((c) => c.alive && c.tribe === tribe).every((c) => c.belief - base.get(c.id)! >= SIGN_BELIEF)
+    expect(rise(0)).toBe(true)
+    expect(rise(1)).toBe(true)
+    expect(s.citizens.filter((c) => c.alive && c.tribe === 2).every((c) => c.belief === base.get(c.id))).toBe(true)
   })
 })

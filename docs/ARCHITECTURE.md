@@ -322,6 +322,13 @@ Land omens win strangers' belief only where a stranger near the spot is hungry;
 Calm counts only for a pair below `CALM_MENDED_AFFINITY` (0). After
 `ONE_ISLAND_UNMET_DAYS`, a tribe never found no longer counts against `oneIsland`.
 Restart always asks once a world is past its first day.
+Design batch (playtest 11): if no one has prayed by `FIRST_FEVER_TICK` (day 1), a
+founder falls ill, so the first prayer comes seconds into play. Omen `sign`, the
+Great Sign (cost 20, island-wide), opens at Age 3 (`checkGoals` unlocks it for any
+world at Age 3+): each of your people and every person of a met tribe gains
+`SIGN_BELIEF` unless misread; it answers the fear petition. The renderer draws a
+heart over the target of an answered omen; the UI pans to a tribe's camp when it
+turns.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FIRST_FEVER_DAY, TICKS_PER_DAY } from '../constants.ts'
+import { FIRST_FEVER_TICK, TICKS_PER_DAY } from '../constants.ts'
 import { createWorld, stepN } from '../world.ts'
 import { castOmen, omenCost } from './spirit.ts'
 
@@ -10,7 +10,7 @@ const DAY = TICKS_PER_DAY
 describe('playtest 10', () => {
   it('the sickness petition keeps naming the same person while they are still ill', () => {
     const s = createWorld({ seed: 'pt10-petition' })
-    stepN(s, (FIRST_FEVER_DAY - 1) * DAY + 30)
+    stepN(s, FIRST_FEVER_TICK + 30) // the day-1 fever (playtest 11)
     const petition = s.spirit.prayers.find((p) => p.scope === 'tribe' && p.kind === 'sickness')
     expect(petition).toBeDefined()
     const named = petition!.citizenId
@@ -32,7 +32,7 @@ describe('playtest 10', () => {
 
   it('an answered prayer records the faith its thanks gave back', () => {
     const s = createWorld({ seed: 'pt10-thanks' })
-    stepN(s, (FIRST_FEVER_DAY - 1) * DAY + 30)
+    stepN(s, FIRST_FEVER_TICK + 30) // the day-1 fever (playtest 11)
     const petition = s.spirit.prayers.find((p) => p.scope === 'tribe' && p.kind === 'sickness')!
     s.spirit.faith = 6
     const before = s.spirit.faith

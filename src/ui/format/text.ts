@@ -112,7 +112,7 @@ export const GOAL_TEXT: Record<GoalId, string> = {
   peacemaker: `peace made ${GOAL_PEACE} times`,
   faithful: "the tribe's belief reaches 60",
 }
-export const OMEN_NAME: Record<string, string> = { dream: 'Dream', calm: 'Calm', healing: 'Healing', plenty: 'Plenty', rain: 'Rain', blessing: 'Blessing', grove: 'Grove', wildwood: 'Wildwood' }
+export const OMEN_NAME: Record<string, string> = { dream: 'Dream', calm: 'Calm', healing: 'Healing', plenty: 'Plenty', rain: 'Rain', blessing: 'Blessing', grove: 'Grove', wildwood: 'Wildwood', sign: 'Great Sign' }
 export const DOMAIN_TEXT: Record<string, string> = { harvest: 'the Harvest', healing: 'Healing', harmony: 'Harmony' }
 
 /** What a prayer asks for, and the omens' names (O2 Faith). */
@@ -133,6 +133,7 @@ export const OMEN_TEXT: Record<string, string> = {
   blessing: 'a blessing',
   grove: 'a grove',
   wildwood: 'a wildwood',
+  sign: 'a great sign',
 }
 
 export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segment[] {
@@ -252,7 +253,7 @@ export function describeEvent(e: SimEvent, nameOf: (id: number) => string): Segm
     case 'ageReached': {
       const age = Number(d.age ?? 0)
       if (age >= 5) return ['All four ages are complete: the island has a people, and a legacy.']
-      return [`A new age begins: Age ${age}, ${AGES[age as 1 | 2 | 3 | 4] ?? ''}. New goals are open, and the spirit can hold more faith.`]
+      return [`A new age begins: Age ${age}, ${AGES[age as 1 | 2 | 3 | 4] ?? ''}. New goals are open, and the spirit can hold more faith.${age === 3 ? ' A new omen: the Great Sign, seen across the whole island.' : ''}`]
     }
     case 'goalMissed': {
       const have = Number(d.have ?? 0)
