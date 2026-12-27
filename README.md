@@ -115,7 +115,9 @@ their prayers — and life on the island is not easy.
   prays and plays on once every prayer is answered or gone. A prayer you can't afford
   to answer yet says why, and doesn't stop time. Before you have a prophet,
   someone in need prays to you directly after a few quiet days.
-- **Let it pass.** Every prayer can be declined. Each prayer shows what answering
+- **Answer, comfort, or let it pass.** Every prayer offers a miracle that meets the
+  need, a cheap comfort (1 faith) that lifts belief a little while the hardship
+  goes on, or letting it pass. Each prayer shows what answering
   and letting it pass will do to belief before you choose. "How faith works" in
   the Spirit panel explains, with your world's numbers, how belief becomes faith.
 - **The Great Sign.** From Age 3, a costly omen seen across the whole island:

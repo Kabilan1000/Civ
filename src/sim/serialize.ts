@@ -487,7 +487,7 @@ const MEMORY_KINDS = [
 const EVENT_KINDS = [
   'worldCreated', 'dayStarted', 'shelterStarted', 'shelterCompleted', 'shelterAbandoned', 'movedIn', 'chat', 'argument',
   'sharedFood', 'discovered', 'starving', 'died', 'friendship', 'rivalry', 'born', 'cameOfAge', 'partnered', 'roleChanged',
-  'prayed', 'prayerAnswered', 'prayerFaded', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet', 'joinedTribe', 'visited', 'tribeTurned', 'tribeDwindling', 'tribeLost', 'legacy',
+  'prayed', 'prayerAnswered', 'prayerFaded', 'prayerComforted', 'omen', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'domainChosen', 'fellIll', 'recovered', 'passedOver', 'winterForecast', 'tribeMet', 'joinedTribe', 'visited', 'tribeTurned', 'tribeDwindling', 'tribeLost', 'legacy',
 ] as const
 
 function validateWorld(d: Record<string, unknown>): asserts d is Record<string, unknown> & WorldState {

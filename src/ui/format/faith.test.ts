@@ -97,8 +97,9 @@ describe('choiceStakes (the user: "no clear consequence for skipping")', () => {
     stepN(s, 160)
     const tribe = s.spirit.prayers.find((p) => p.scope === 'tribe')!
     const t = choiceStakes(s, tribe)
-    expect(t.answer).toContain(`+${TRIBE_ANSWERED_BELIEF} each`)
-    expect(t.pass).toContain(`−${TRIBE_FADED_BELIEF} each`)
+    expect(t.answer).toContain(`everyone +${TRIBE_ANSWERED_BELIEF}`)
+    expect(t.comfort).toContain('goes on')
+    expect(t.pass).toContain(`everyone −${TRIBE_FADED_BELIEF}`)
     const c = s.citizens.find((x) => x.alive && x.tribe === 0)!
     const own = choiceStakes(s, { id: 1, scope: 'person', citizenId: c.id, kind: 'weariness', tick: s.tick, expiresTick: s.tick + 10 })
     expect(own.pass).toContain(`−${FADED_BELIEF}`)

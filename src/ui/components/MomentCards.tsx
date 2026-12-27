@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { AGES, GOALS, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
+import { AGES, COMFORT_COST, comfortBlocked, GOALS, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
 import { answerFor, choiceStakes, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
@@ -19,6 +19,8 @@ function AnswerButton({ controller, prayerOf, onAnswered, onPassed }: { controll
   if (!prayer) {
     // Answered (an act after the prayer that answered something for them), or it passed.
     const answered = state.spirit.acts.some((x) => x.tick >= prayerOf.tick && x.answered > 0 && !x.misread && (x.targetId === prayerOf.citizenIds[0] || x.targetId === undefined))
+    const comforted = state.events.some((e) => e.kind === 'prayerComforted' && e.tick >= prayerOf.tick && (e.data?.scope === 'tribe' || e.citizenIds[0] === prayerOf.citizenIds[0]))
+    if (comforted) return <span className="muted small">You comforted them.</span>
     const passed = state.events.some((e) => e.kind === 'prayerFaded' && e.data?.declined === 1 && e.tick >= prayerOf.tick && (e.data?.scope === 'tribe' || e.citizenIds[0] === prayerOf.citizenIds[0]))
     return <span className="muted small">{answered ? 'Answered ✓' : passed ? 'You let it pass.' : 'No longer praying.'}</span>
   }
@@ -40,13 +42,19 @@ function AnswerButton({ controller, prayerOf, onAnswered, onPassed }: { controll
     {/* Shown, not only as a hover title: on a tablet the reason was invisible, and an unanswerable prayer doesn't
         stop time (playtest 11: "a prayer did not pause the game"). */}
     {a.blocked !== null && <span className="muted small answer-blocked">{a.blocked} Time goes on meanwhile.</span>}
+    {stakes.comfort && (
+      <button type="button" className="chip pass-chip comfort-chip" disabled={comfortBlocked(state, prayer) !== null} title={comfortBlocked(state, prayer) ?? stakes.comfort} onClick={() => { if (controller.comfortPrayer(prayer.id).ok) onPassed() }}>
+        Comfort · {COMFORT_COST}
+      </button>
+    )}
     <button type="button" className="chip pass-chip" title={stakes.pass} onClick={() => { if (controller.declinePrayer(prayer.id)) onPassed() }}>
       Let it pass
     </button>
     {/* The consequence of each choice, before choosing (the user: "no clear consequence for skipping"). */}
     <span className="small stake-line">
-      <span className="stake-answer">{stakes.answer.replace('Answering: ', 'Answer: ')}</span>{' '}
-      <span className="stake-pass">{stakes.pass.replace('Letting it pass: ', 'Pass: ')}</span>
+      <span className="stake-answer">{stakes.answer}</span>{' '}
+      {stakes.comfort && <><span className="stake-comfort">{stakes.comfort}</span>{' '}</>}
+      <span className="stake-pass">{stakes.pass}</span>
     </span>
     </>
   )

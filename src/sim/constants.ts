@@ -583,6 +583,11 @@ export const OMENS = {
 } as const
 /** Great Sign: belief gained by each of your people and each person of the tribes you have met. */
 export const SIGN_BELIEF = 6
+/** Comfort (playtest 12: "one answer per prayer; a bot plays it as well as I do"): a whispered reassurance instead of a
+ *  miracle. Cheap; the one who prayed (or, for the tribe, everyone a little) believes more; the hardship goes on. */
+export const COMFORT_COST = 1
+export const COMFORT_BELIEF = 5
+export const COMFORT_TRIBE_BELIEF = 2
 /** Grove: up to this many berry seedlings within this radius (they bear once young, in a few days). */
 export const GROVE_SEEDLINGS = 6
 export const GROVE_RADIUS = 3

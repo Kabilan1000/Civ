@@ -78,6 +78,9 @@ import {
   DOMAIN_OMENS,
   TRAIT_PRECISION,
   BELIEF_BASELINE,
+  COMFORT_BELIEF,
+  COMFORT_COST,
+  COMFORT_TRIBE_BELIEF,
   BELIEF_DRIFT_EVERY_DAYS,
   BELIEF_PER_FAITH,
   CALM_AFFINITY,
@@ -540,6 +543,40 @@ export function declineCost(state: WorldState, p: Prayer): { perPerson: number; 
   if (p.kind === 'child') return { perPerson: 0, people: 0 }
   if (p.scope === 'tribe') return { perPerson: TRIBE_FADED_BELIEF, people: believers(state).length }
   return { perPerson: FADED_BELIEF, people: 1 }
+}
+
+/** Why comfort can't be given now, or null. A wish for a child is not comforted: it is granted or it waits. */
+export function comfortBlocked(state: WorldState, p: Prayer): string | null {
+  if (p.kind === 'child') return 'a wish is granted or it waits'
+  if (state.spirit.faith < COMFORT_COST) return `needs ${COMFORT_COST} faith`
+  return null
+}
+
+/**
+ * Comfort a prayer instead of answering it (a recorded input): a little faith, a little belief, and the hardship goes
+ * on — the need may bring a prayer again. Not a miracle: no misreading, no thanks, no goal counts it as answered.
+ */
+export function comfortPrayer(state: WorldState, prayerId: number): { ok: true } | { ok: false; reason: string } {
+  const s = state.spirit
+  const p = s.prayers.find((x) => x.id === prayerId)
+  if (!p) return { ok: false, reason: 'that prayer is no longer open' }
+  const blocked = comfortBlocked(state, p)
+  if (blocked) return { ok: false, reason: blocked }
+  s.faith -= COMFORT_COST
+  s.prayers = s.prayers.filter((x) => x !== p)
+  for (const x of s.prayers) if (x.rivalId === p.id) delete x.rivalId
+  if (p.scope === 'tribe') {
+    s.lastPetitionClosed = { kind: p.kind, tick: state.tick }
+    s.lastPetitionTick = state.tick
+    for (const c of believers(state)) c.belief = clampBelief(c.belief + COMFORT_TRIBE_BELIEF)
+    pushEvent(state, 'prayerComforted', [], { kind: p.kind, scope: 'tribe' })
+    return { ok: true }
+  }
+  const c = byId(state, p.citizenId)
+  if (c?.alive) c.belief = clampBelief(c.belief + COMFORT_BELIEF)
+  s.lastRelayTick = state.tick
+  pushEvent(state, 'prayerComforted', [p.citizenId], { kind: p.kind, scope: 'person' })
+  return { ok: true }
 }
 
 /**

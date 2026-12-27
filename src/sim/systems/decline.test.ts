@@ -105,3 +105,40 @@ describe('playtest 12 economy', () => {
     expect(stranger.belief).toBe(before)
   })
 })
+
+describe('comforting a prayer (a third choice: playtest 12)', () => {
+  it('costs a little faith, lifts a little belief, closes the prayer, and the hardship goes on', async () => {
+    const { comfortPrayer } = await import('./spirit.ts')
+    const { COMFORT_COST, COMFORT_TRIBE_BELIEF } = await import('../constants.ts')
+    const s = createWorld({ seed: 'comfort-tribe' })
+    stepN(s, 160)
+    const p = s.spirit.prayers.find((x) => x.scope === 'tribe')!
+    const sick = s.citizens.find((c) => c.id === p.citizenId)!
+    const health = sick.needs.health
+    s.spirit.faith = 5
+    const before = s.citizens.map((c) => c.belief)
+    expect(comfortPrayer(s, p.id).ok).toBe(true)
+    expect(s.spirit.faith).toBe(5 - COMFORT_COST)
+    expect(s.spirit.prayers.some((x) => x.id === p.id)).toBe(false)
+    s.citizens.forEach((c, i) => expect(c.belief).toBe(Math.min(100, before[i]! + COMFORT_TRIBE_BELIEF)))
+    expect(sick.needs.health).toBe(health) // no miracle
+    expect(s.spirit.counters.answered).toBe(0) // not an answer: no goal counts it
+    expect(s.events.at(-1)).toMatchObject({ kind: 'prayerComforted', data: { scope: 'tribe' } })
+    expect(deserialize(serialize(s))).toEqual(s)
+  })
+
+  it('a wish is not comforted, and comfort needs faith', async () => {
+    const { comfortPrayer } = await import('./spirit.ts')
+    const s = createWorld({ seed: 'comfort-wish' })
+    stepN(s, DAY)
+    const [a, b] = s.citizens.filter((x) => x.alive && x.tribe === 0)
+    s.spirit.prayers = [
+      { id: 960, scope: 'person', citizenId: a!.id, otherId: b!.id, kind: 'child', tick: s.tick, expiresTick: s.tick + DAY },
+      { id: 961, scope: 'person', citizenId: a!.id, kind: 'weariness', tick: s.tick, expiresTick: s.tick + DAY },
+    ]
+    s.spirit.faith = 0
+    expect(comfortPrayer(s, 960).ok).toBe(false)
+    expect(comfortPrayer(s, 961).ok).toBe(false)
+    expect(s.spirit.prayers).toHaveLength(2)
+  })
+})

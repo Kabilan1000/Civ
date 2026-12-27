@@ -340,6 +340,10 @@ not when every goal is reached. Belief drifts only every `BELIEF_DRIFT_EVERY_DAY
 dawn (`BELIEF_HIGH_DRIFT` above `BELIEF_HIGH`). The Great Sign adds exactly
 `SIGN_BELIEF` (no onlooker bonus on top). A miracle on a stranger records
 `effect.strangerBelieved` only when it raised their tribe's belief.
+Comfort, a third choice on every prayer but a wish: `comfortPrayer` (recorded act)
+costs `COMFORT_COST`, adds `COMFORT_BELIEF` to the one who prayed (or
+`COMFORT_TRIBE_BELIEF` to every believer), closes the prayer and leaves the need;
+event `prayerComforted`. Not an answer: no misreading, thanks or goal credit.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

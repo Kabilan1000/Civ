@@ -15,6 +15,7 @@ import {
   castOmen,
   chooseDomain,
   declinePrayer,
+  comfortPrayer,
   createWorld,
   getCivStats,
   getClockTime,
@@ -172,6 +173,14 @@ export class SimulationController {
     if (r.ok) this.actedSinceSave = true
     this.publish()
     return r.ok
+  }
+
+  /** Comfort a prayer instead of answering it (a recorded input). */
+  comfortPrayer(prayerId: number): { ok: true } | { ok: false; reason: string } {
+    const r = comfortPrayer(this.world, prayerId)
+    if (r.ok) this.actedSinceSave = true
+    this.publish()
+    return r
   }
 
   /** Let a prayer pass on purpose (a recorded input): its belief cost is paid now. */

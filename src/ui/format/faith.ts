@@ -5,6 +5,9 @@
 import { personLabel } from './person.ts'
 import { knownFood, affinityOf, PARTNER_AFFINITY, HEAL_ANSWERS_TRIBE_MAX_SICK, seasonAt,
   ANSWERED_BELIEF,
+  COMFORT_BELIEF,
+  COMFORT_COST,
+  COMFORT_TRIBE_BELIEF,
   declineCost,
   getCampTile,
   GOALS,
@@ -240,24 +243,26 @@ export function petitionText(state: WorldState, p: Prayer): { title: string; sta
   }
 }
 
-/** What each side of the choice does to belief, said before the player chooses (the user: "no clear consequence for
- *  skipping"). Belief is what becomes faith at dawn, so both lines end there. */
-export function choiceStakes(state: WorldState, p: Prayer): { answer: string; pass: string } {
+/** What each choice does to belief, said before the player chooses (the user: "no clear consequence for skipping").
+ *  Belief is what becomes faith at dawn. Each line starts with its choice's name. */
+export function choiceStakes(state: WorldState, p: Prayer): { answer: string; comfort: string | null; pass: string } {
   const name = personLabel(state, p.citizenId)
   if (p.kind === 'child') {
-    return { answer: 'Answering: a child is born now, and the couple believes more.', pass: 'Letting it pass costs nothing; they may wish again another day.' }
+    return { answer: 'Answer: a child is born now, and the couple believes more.', comfort: null, pass: 'Pass: costs nothing; they may wish again.' }
   }
   const goesOn =
-    p.kind === 'sickness' ? 'The sickness goes on.' : p.kind === 'hunger' ? 'The hunger goes on.' : p.kind === 'quarrel' ? 'The quarrel goes on.' : p.kind === 'weariness' ? 'The weariness goes on.' : 'The fear goes on.'
+    p.kind === 'sickness' ? 'the sickness goes on' : p.kind === 'hunger' ? 'the hunger goes on' : p.kind === 'quarrel' ? 'the quarrel goes on' : p.kind === 'weariness' ? 'the weariness goes on' : 'the fear goes on'
   if (p.scope === 'tribe') {
     const { perPerson, people } = declineCost(state, p)
     return {
-      answer: `Answering: everyone believes more (+${TRIBE_ANSWERED_BELIEF} each), so more faith comes at dawn.`,
-      pass: `Letting it pass: everyone believes less (−${perPerson} each, ${people} people), so less faith comes at dawn. ${goesOn}`,
+      answer: `Answer: the need is met; everyone +${TRIBE_ANSWERED_BELIEF} belief.`,
+      comfort: `Comfort (${COMFORT_COST} faith): everyone +${COMFORT_TRIBE_BELIEF}, but ${goesOn}.`,
+      pass: `Pass: everyone −${perPerson} (${people} people), and ${goesOn}.`,
     }
   }
   return {
-    answer: `Answering: ${name} believes more (+${ANSWERED_BELIEF}), and each of your people who sees it (+${WITNESS_BELIEF}).`,
-    pass: `Letting it pass: ${name} believes less (−${declineCost(state, p).perPerson}). ${goesOn}`,
+    answer: `Answer: the need is met; ${name} +${ANSWERED_BELIEF} belief, onlookers +${WITNESS_BELIEF}.`,
+    comfort: `Comfort (${COMFORT_COST} faith): ${name} +${COMFORT_BELIEF}, but ${goesOn}.`,
+    pass: `Pass: ${name} −${declineCost(state, p).perPerson}, and ${goesOn}.`,
   }
 }

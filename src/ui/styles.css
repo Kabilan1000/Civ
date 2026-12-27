@@ -657,3 +657,6 @@ kbd {
     box-shadow: 0 -8px 30px rgb(0 0 0 / 0.55); padding: 10px 12px; }
   body:has(.coach) .domain-choice, body:has(.moment-prayed) .domain-choice { position: static; box-shadow: none; max-height: none; }
 }
+.stake-comfort { color: #b7c7e8; }
+.choice-alt { display: flex; gap: 6px; flex-wrap: wrap; }
+.pass-btn:disabled, .pass-chip:disabled { opacity: 0.45; cursor: not-allowed; }

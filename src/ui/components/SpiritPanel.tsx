@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { isChild, believers, beliefPerFaith, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, MISREAD_PER_DOUBT, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
+import { isChild, believers, beliefPerFaith, DOMAIN_OMENS, seasonAt, vesselCap, omenBlocked, omenCost, omenUnlocked, COMFORT_COST, comfortBlocked, MISREAD_PER_DOUBT, PROPHET_MIN_BELIEF, TICKS_PER_DAY, type Domain, type OmenKind, type OmenTarget, type Prayer, type WorldState } from '../../sim/index.ts'
 import { FaithHowTo } from './FaithHowTo.tsx'
 import { answersFor, choiceStakes, nextUnlock, OMEN_INFO, OMEN_ORDER, openStories, petitionText, resultText } from '../format/faith.ts'
 import { PRAYER_TEXT } from '../format/text.ts'
@@ -33,7 +33,7 @@ const DOMAINS: Record<Domain, { name: string; blurb: string }> = {
 }
 
 /** The omens that would answer a prayer, each saying what it will do here. */
-function Offer({ state, p, cast, decline }: { state: WorldState; p: Prayer; cast: (omen: OmenKind, target: OmenTarget) => void; decline?: (id: number) => void }) {
+function Offer({ state, p, cast, decline, comfort }: { state: WorldState; p: Prayer; cast: (omen: OmenKind, target: OmenTarget) => void; decline?: (id: number) => void; comfort?: (id: number) => void }) {
   const stakes = choiceStakes(state, p)
   return (
     <>
@@ -49,13 +49,21 @@ function Offer({ state, p, cast, decline }: { state: WorldState; p: Prayer; cast
     </div>
     <ul className="choice-stakes small">
       <li className="stake-answer">{stakes.answer}</li>
+      {stakes.comfort && comfort && <li className="stake-comfort">{stakes.comfort}</li>}
       <li className="stake-pass">{stakes.pass}</li>
     </ul>
-    {decline && (
-      <button type="button" className="pass-btn" onClick={() => decline(p.id)}>
-        Let it pass
-      </button>
-    )}
+    <div className="choice-alt">
+      {stakes.comfort && comfort && (
+        <button type="button" className="pass-btn comfort-btn" disabled={comfortBlocked(state, p) !== null} title={comfortBlocked(state, p) ?? undefined} onClick={() => comfort(p.id)}>
+          Comfort · {COMFORT_COST}
+        </button>
+      )}
+      {decline && (
+        <button type="button" className="pass-btn" onClick={() => decline(p.id)}>
+          Let it pass
+        </button>
+      )}
+    </div>
     </>
   )
 }
@@ -93,8 +101,16 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
   const decline = (id: number) => {
     const p = s.prayers.find((x) => x.id === id)
     if (!p) return
-    const said = p.kind === 'child' ? 'You let the wish pass. It cost nothing.' : choiceStakes(state, p).pass.replace('Letting it pass: ', 'You let it pass: ')
+    const said = p.kind === 'child' ? 'You let the wish pass. It cost nothing.' : choiceStakes(state, p).pass.replace('Pass: ', 'You let it pass: ')
     if (controller.declinePrayer(id)) notify('ok', said)
+  }
+  const comfort = (id: number) => {
+    const p = s.prayers.find((x) => x.id === id)
+    if (!p) return
+    const said = (choiceStakes(state, p).comfort ?? '').replace(/^Comfort \([^)]*\): /, 'You comforted them: ')
+    const r = controller.comfortPrayer(id)
+    if (r.ok) notify('ok', said)
+    else notify('error', `Comfort: ${r.reason}.`)
   }
 
   const cast = (omen: OmenKind, target: OmenTarget) => {
@@ -150,7 +166,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
             <span className="muted small">fades in {timeLeft(petition.expiresTick - state.tick)}</span>
           </div>
           <p className="small">{petitionText(state, petition).stakes}</p>
-          <Offer state={state} p={petition} cast={cast} decline={decline} />
+          <Offer state={state} p={petition} cast={cast} decline={decline} comfort={comfort} />
         </div>
       ) : requests.length === 0 ? (
         <p className="empty">The tribe is not praying. They will, when hardship comes: sickness, hunger or quarrels.</p>
@@ -177,7 +193,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
                   {r.otherId !== undefined && <> (with {nameOf(r.otherId)})</>}.
                 </p>
               )}
-              <Offer state={state} p={r} cast={cast} decline={dilemma ? undefined : decline} />
+              <Offer state={state} p={r} cast={cast} decline={dilemma ? undefined : decline} comfort={dilemma ? undefined : comfort} />
             </div>
           ))}
         </div>
