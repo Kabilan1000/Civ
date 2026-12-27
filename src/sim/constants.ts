@@ -538,7 +538,7 @@ export const CHILD_BELIEF_PERMILLE = 600
 /** Each dawn, belief drifts one point toward this. */
 export const BELIEF_BASELINE = 10
 /** Faith earned at dawn: one point per this much belief summed over the living (the rest carries over). */
-export const BELIEF_PER_FAITH = 600
+export const BELIEF_PER_FAITH = 900
 /** …but a young spirit gathers faith faster: this much belief per point in the first EARLY_FAITH_DAYS (playtest 10:
  *  "faith comes in at +1 every 2-3 days while omens cost 2-8"; later, faith already piles up). */
 export const BELIEF_PER_FAITH_EARLY = 450
@@ -583,6 +583,8 @@ export const OMENS = {
 } as const
 /** Great Sign: belief gained by each of your people and each person of the tribes you have met. */
 export const SIGN_BELIEF = 6
+/** The Great Sign rests this many days between casts (playtest 13: cast back to back, +12 to every tribe). */
+export const SIGN_REST_DAYS = 5
 /** Comfort (playtest 12: "one answer per prayer; a bot plays it as well as I do"): a whispered reassurance instead of a
  *  miracle. Cheap; the one who prayed (or, for the tribe, everyone a little) believes more; the hardship goes on. */
 export const COMFORT_COST = 1
@@ -655,7 +657,6 @@ export const ONE_ISLAND_UNMET_DAYS = 120
 /** A known tribe down to this many people sends word that it is dying out (once, until it recovers). */
 export const TRIBE_DWINDLING_PEOPLE = 4
 /** Calm eases a quarrel only while the pair's average feeling is below this (a mended pair can't be calmed again). */
-export const CALM_MENDED_AFFINITY = 0 // playtest 11: a pair at +16 was "mended" again for more belief
 /** Word of mouth: a rival who chats with one of your people (or a follower) believing at least SPREAD_MIN_BELIEF
  *  gains SPREAD_BELIEF. Visits carry your faith. */
 export const SPREAD_MIN_BELIEF = 30
@@ -729,7 +730,7 @@ export const ILLNESS_OLD_EXTRA_PER_DAY = 4 // (elders)
 /** …but not before this day: the first fever (FIRST_FEVER_DAY) is a lesson, not a death sentence (v25: it killed a founder on day 9). */
 export const ILLNESS_EXTRA_FROM_DAY = 14
 /** Schema v23: faith the tribe offers back when a prayer is answered (once per act, not when misread). */
-export const THANKS_FAITH = 2
+export const THANKS_FAITH = 1
 /** Schema v24: a person passed over in a dilemma turns from the spirit for this long (no omen reaches them). */
 export const TURNED_AWAY_DAYS = 1
 /** Schema v25: a couple who wished for a child wishes again no sooner than this. */
@@ -745,6 +746,8 @@ export const PASSED_OVER_ILL_DAYS = 2
 export const PASSED_OVER_NEED = 15
 /** A personal quarrel prayer needs a real grudge: affinity below this, or partners or housemates. */
 export const QUARREL_PRAYER_AFFINITY = -20
+/** Calm eases a pair whose average feeling is below this, or any pair sour enough to pray (playtest 11, 13). */
+export const CALM_MENDED_AFFINITY = 0
 /** Hunger petition before anyone starves: in winter, when stored food is below this per person. */
 export const WINTER_PETITION_FOOD_PER_PERSON = 6
 /** Rain lasts this many days in winter (it wakes the sleeping bushes). */

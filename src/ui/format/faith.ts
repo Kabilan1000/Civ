@@ -197,6 +197,7 @@ export function resultText(state: WorldState, act: SpiritAct): string {
   }
   const petition = state.spirit.prayers.find((p) => p.scope === 'tribe' && p.kind === 'sickness')
   if (act.omen === 'healing' && petition) return `${what} The tribe still prays: ${petition.count} ${petition.count === 1 ? 'is' : 'are'} ill (one Healing answers them once ${HEAL_ANSWERS_TRIBE_MAX_SICK} or fewer are).`
+  if (act.omen === 'sign') return what // seen by all: no "no one was praying" (playtest 13: it contradicted itself)
   return `${what} No one was praying for this: only those who saw it believe a little more.`
 }
 
@@ -254,8 +255,14 @@ export function choiceStakes(state: WorldState, p: Prayer): { answer: string; co
     p.kind === 'sickness' ? 'the sickness goes on' : p.kind === 'hunger' ? 'the hunger goes on' : p.kind === 'quarrel' ? 'the quarrel goes on' : p.kind === 'weariness' ? 'the weariness goes on' : 'the fear goes on'
   if (p.scope === 'tribe') {
     const { perPerson, people } = declineCost(state, p)
+    // An epidemic: one Healing meets the tribe's prayer only once few are sick (playtest 13: "Answer" healed one and the
+    // prayer still ran out, unanswered).
+    const heals = p.kind === 'sickness' ? Math.max(1, (p.count ?? 1) - HEAL_ANSWERS_TRIBE_MAX_SICK + 1) : 1
     return {
-      answer: `Answer: the need is met; everyone +${TRIBE_ANSWERED_BELIEF} belief.`,
+      answer:
+        heals > 1
+          ? `Answer: ${p.count} are sick; it takes ${heals} healings to meet this prayer (each heals one). Then everyone +${TRIBE_ANSWERED_BELIEF} belief.`
+          : `Answer: the need is met; everyone +${TRIBE_ANSWERED_BELIEF} belief.`,
       comfort: `Comfort (${COMFORT_COST} faith): everyone +${COMFORT_TRIBE_BELIEF}, but ${goesOn}.`,
       pass: `Pass: everyone −${perPerson} (${people} people), and ${goesOn}.`,
     }

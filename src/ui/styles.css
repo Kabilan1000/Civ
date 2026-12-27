@@ -660,3 +660,13 @@ kbd {
 .stake-comfort { color: #b7c7e8; }
 .choice-alt { display: flex; gap: 6px; flex-wrap: wrap; }
 .pass-btn:disabled, .pass-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.faith-next { margin: 6px 0 4px; }
+.faith-next-bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin-top: 3px; }
+.faith-next-bar > span { display: block; height: 100%; background: var(--cat-faith); }
+@media (max-width: 720px) {
+  /* Playtest 13: the nature picker, the goal banner and the miracle fought for the same second. The picker waits. */
+  .domain-choice { animation: sheet-in 0.35s ease-out 3.5s both; }
+  body:has(.coach) .domain-choice, body:has(.moment-prayed) .domain-choice { animation: none; }
+}
+@keyframes sheet-in { from { opacity: 0; visibility: hidden; transform: translateY(24px); } to { opacity: 1; visibility: visible; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .domain-choice { animation: none !important; } }

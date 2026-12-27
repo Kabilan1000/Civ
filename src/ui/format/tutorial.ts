@@ -76,7 +76,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
     id: 'result',
     title: 'You answered',
     text: () =>
-      "This is exactly what your omen did. Because you answered a real prayer, everyone's belief grew — so tomorrow's dawn brings more faith.",
+      "This is exactly what your omen did. Because you answered a real prayer, everyone's belief grew. Belief is what turns into faith at dawn, so more belief means faith comes sooner.",
     target: '.last-act',
     pause: true,
   },

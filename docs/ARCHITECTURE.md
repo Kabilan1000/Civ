@@ -344,6 +344,11 @@ Comfort, a third choice on every prayer but a wish: `comfortPrayer` (recorded ac
 costs `COMFORT_COST`, adds `COMFORT_BELIEF` to the one who prayed (or
 `COMFORT_TRIBE_BELIEF` to every believer), closes the prayer and leaves the need;
 event `prayerComforted`. Not an answer: no misreading, thanks or goal credit.
+Playtest 13 retune (measured: a script answering every prayer was never short of
+faith and sat at the vessel 19–28% of dawns): `BELIEF_PER_FAITH` 900 after the
+early days, `THANKS_FAITH` 1. The Great Sign rests `SIGN_REST_DAYS` between casts.
+Calm eases any pair sour enough to pray (`grudge`) or whose average feeling is
+below `CALM_MENDED_AFFINITY`, so no peace prayer is unanswerable.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

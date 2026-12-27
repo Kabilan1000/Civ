@@ -74,7 +74,7 @@ export function SpiritPanel({ controller, snapshot, selectedId, onSelect, notify
   const s = state.spirit
   const [pickedDomain, setPickedDomain] = useState<Domain | null>(null)
   const [howTo, setHowTo] = useState<boolean | null>(null) // null: open until a few prayers are answered
-  const howToOpen = howTo ?? s.counters.answered < 3
+  const howToOpen = howTo ?? false // closed by default: the bar above says the gist (playtest 13)
   const living = state.citizens.filter((c) => c.alive && c.tribe === 0)
   const beliefSum = believers(state).reduce((n, c) => n + c.belief, 0)
   const per = beliefPerFaith(state)

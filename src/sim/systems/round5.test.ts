@@ -36,6 +36,7 @@ describe('round 5: thanks, real illness, honest winters', () => {
     expect(s.spirit.faith).toBeLessThanOrEqual(vesselCap(s))
     const d = s.citizens[1]!
     d.needs.health = 20
+    s.spirit.faith = Math.max(s.spirit.faith, 8) // enough for a second Healing whatever the thanks were
     const b2 = s.spirit.faith
     const cost2 = omenCost(s, 'healing')
     const r2 = castOmen(s, 'healing', { citizenId: d.id })

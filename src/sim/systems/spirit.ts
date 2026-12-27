@@ -32,7 +32,6 @@ import {
   BELIEF_PER_FAITH_EARLY,
   EARLY_FAITH_DAYS,
   TRIBE_DWINDLING_PEOPLE,
-  CALM_MENDED_AFFINITY,
   RIVAL_BELIEF_FADE_DAYS,
   ILLNESS_EXTRA_FROM_DAY,
   FEAR_DAYS,
@@ -78,6 +77,8 @@ import {
   DOMAIN_OMENS,
   TRAIT_PRECISION,
   BELIEF_BASELINE,
+  SIGN_REST_DAYS,
+  CALM_MENDED_AFFINITY,
   COMFORT_BELIEF,
   COMFORT_COST,
   COMFORT_TRIBE_BELIEF,
@@ -659,6 +660,11 @@ export function omenBlocked(state: WorldState, omen: OmenKind, target: OmenTarge
   const s = state.spirit
   if (!omenUnlocked(state, omen)) return 'not unlocked yet: reach the tribe goal that grants it'
   if (s.faith < omenCost(state, omen)) return `needs ${omenCost(state, omen)} faith`
+  if (omen === 'sign') {
+    const last = s.acts.findLast((a) => a.omen === 'sign')
+    const rest = last ? last.tick + SIGN_REST_DAYS * TICKS_PER_DAY - state.tick : 0
+    if (rest > 0) return `the island still remembers the last sign: ${Math.ceil(rest / TICKS_PER_DAY)} more ${Math.ceil(rest / TICKS_PER_DAY) === 1 ? 'day' : 'days'}`
+  }
   const c = target.citizenId === undefined ? undefined : byId(state, target.citizenId)
   if (omen === 'dream' || omen === 'calm' || omen === 'healing' || omen === 'blessing') {
     if (!c?.alive) return 'choose a living person'
@@ -696,8 +702,10 @@ function quarrelPartner(state: WorldState, c: Citizen, otherId?: number): Citize
   const other = m ? byId(state, m.subjectId!) : undefined
   if (!other?.alive) return undefined
   // A quarrel already mended is not one to ease again (playtest 10: Calm on a pair at 100/100, for belief each time).
+  // The same test that makes them pray for peace (playtest 13: they prayed on the lower feeling, Calm judged the average,
+  // so "they have not quarrelled" on a prayer an hour old).
   const feeling = ((c.relationships[String(other.id)]?.affinity ?? 0) + (other.relationships[String(c.id)]?.affinity ?? 0)) / 2
-  return feeling < CALM_MENDED_AFFINITY ? other : undefined
+  return grudge(c, other) || feeling < CALM_MENDED_AFFINITY ? other : undefined
 }
 
 function plentyTile(state: WorldState, t: OmenTarget): number | null {

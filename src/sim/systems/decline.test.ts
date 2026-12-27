@@ -142,3 +142,35 @@ describe('comforting a prayer (a third choice: playtest 12)', () => {
     expect(s.spirit.prayers).toHaveLength(2)
   })
 })
+
+describe('Calm answers every prayer for peace (playtest 13)', () => {
+  it('a pair where one still likes the other but the other is sour can be calmed', async () => {
+    const { omenBlocked, prayerNeed } = await import('./spirit.ts')
+    const { remember } = await import('../citizens/memory.ts')
+    const s = createWorld({ seed: 'calm-lopsided' })
+    s.spirit.faith = 40
+    if (!s.spirit.unlocked.includes('calm')) s.spirit.unlocked.push('calm')
+    const [a, b] = s.citizens.filter((c) => c.alive && c.tribe === 0)
+    a!.relationships[String(b!.id)] = { affinity: 60, familiarity: 30, lastTick: 0 }
+    b!.relationships[String(a!.id)] = { affinity: -30, familiarity: 30, lastTick: 0 }
+    a!.needs.health = 100; a!.needs.satiety = 100; a!.needs.energy = 100; a!.sickUntil = null
+    remember(s, a!, 'argument', -0.6, { subjectId: b!.id })
+    expect(prayerNeed(s, a!)?.kind).toBe('quarrel')
+    expect(omenBlocked(s, 'calm', { citizenId: a!.id })).toBeNull()
+  })
+})
+
+describe('the Great Sign rests between casts (playtest 13)', () => {
+  it('a second sign within the rest is refused', async () => {
+    const { castOmen, omenBlocked } = await import('./spirit.ts')
+    const { SIGN_REST_DAYS } = await import('../constants.ts')
+    const s = createWorld({ seed: 'sign-rest' })
+    stepN(s, DAY)
+    if (!s.spirit.unlocked.includes('sign')) s.spirit.unlocked.push('sign')
+    s.spirit.faith = 60
+    expect(castOmen(s, 'sign', {}).ok).toBe(true)
+    expect(omenBlocked(s, 'sign', {})).toMatch(/remembers/)
+    s.tick += SIGN_REST_DAYS * DAY
+    expect(omenBlocked(s, 'sign', {})).toBeNull()
+  })
+})

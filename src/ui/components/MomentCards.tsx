@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { SimulationController } from '../../app/SimulationController.ts'
-import { AGES, COMFORT_COST, comfortBlocked, GOALS, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
+import { AGES, COMFORT_COST, comfortBlocked, GOALS, HEAL_ANSWERS_TRIBE_MAX_SICK, omenCost, OMENS, TICKS_PER_DAY, type OmenKind, type SimEvent } from '../../sim/index.ts'
 import { FIRST_TIME_TIPS } from '../format/learning.ts'
 import { answerFor, choiceStakes, OMEN_INFO } from '../format/faith.ts'
 import { formatDate } from '../format/calendar.ts'
@@ -20,12 +20,13 @@ function AnswerButton({ controller, prayerOf, onAnswered, onPassed }: { controll
     // Answered (an act after the prayer that answered something for them), or it passed.
     const answered = state.spirit.acts.some((x) => x.tick >= prayerOf.tick && x.answered > 0 && !x.misread && (x.targetId === prayerOf.citizenIds[0] || x.targetId === undefined))
     const comforted = state.events.some((e) => e.kind === 'prayerComforted' && e.tick >= prayerOf.tick && (e.data?.scope === 'tribe' || e.citizenIds[0] === prayerOf.citizenIds[0]))
-    if (comforted) return <span className="muted small">You comforted them.</span>
+    if (comforted) return <span className="small stake-comfort">You comforted them: they believe a little more, but the hardship goes on.</span>
     const passed = state.events.some((e) => e.kind === 'prayerFaded' && e.data?.declined === 1 && e.tick >= prayerOf.tick && (e.data?.scope === 'tribe' || e.citizenIds[0] === prayerOf.citizenIds[0]))
-    return <span className="muted small">{answered ? 'Answered ✓' : passed ? 'You let it pass.' : 'No longer praying.'}</span>
+    return <span className={passed ? 'small stake-pass' : 'muted small'}>{answered ? 'Answered ✓' : passed ? 'You let it pass: their belief fell, and the hardship goes on.' : 'No longer praying.'}</span>
   }
   const a = answerFor(state, prayer)
   const stakes = choiceStakes(state, prayer)
+  const epidemic = prayer.scope === 'tribe' && prayer.kind === 'sickness' && (prayer.count ?? 1) > HEAL_ANSWERS_TRIBE_MAX_SICK
   return (
     <>
     <button
@@ -34,14 +35,17 @@ function AnswerButton({ controller, prayerOf, onAnswered, onPassed }: { controll
       disabled={a.blocked !== null}
       title={a.blocked ?? OMEN_INFO[a.omen].does}
       onClick={() => {
-        if (controller.castOmen(a.omen, a.target).ok) onAnswered()
+        if (!controller.castOmen(a.omen, a.target).ok) return
+        // An epidemic stays open after one healing: keep the card, now naming the next sick (playtest 13: the card
+        // closed, time stayed stopped, and the prayer was nowhere to be seen).
+        if (!controller.state.spirit.prayers.some((x) => x.id === prayer.id)) onAnswered()
       }}
     >
-      Answer: {OMEN_INFO[a.omen].name} · {omenCost(state, a.omen)}
+      {epidemic ? `Heal ${personLabel(state, prayer.citizenId)} (1 of ${prayer.count})` : `Answer: ${OMEN_INFO[a.omen].name}`} · {omenCost(state, a.omen)}
     </button>
     {/* Shown, not only as a hover title: on a tablet the reason was invisible, and an unanswerable prayer doesn't
         stop time (playtest 11: "a prayer did not pause the game"). */}
-    {a.blocked !== null && <span className="muted small answer-blocked">{a.blocked} Time goes on meanwhile.</span>}
+    {a.blocked !== null && <span className="muted small answer-blocked">Not yet: {a.blocked}. Time goes on meanwhile.</span>}
     {stakes.comfort && (
       <button type="button" className="chip pass-chip comfort-chip" disabled={comfortBlocked(state, prayer) !== null} title={comfortBlocked(state, prayer) ?? stakes.comfort} onClick={() => { if (controller.comfortPrayer(prayer.id).ok) onPassed() }}>
         Comfort · {COMFORT_COST}
@@ -293,13 +297,21 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
               <div className="moment-head">
                 <strong>{c.moment.title}</strong>
                 <span className="muted small">{formatDate(c.moment.event.tick)}</span>
-                <button type="button" className="icon-button moment-close" aria-label="Close" onClick={() => setCards((old) => old.filter((x) => x !== c))}>×</button>
+                <button type="button" className="icon-button moment-close" aria-label="Close" onClick={() => {
+                  setCards((old) => old.filter((x) => x !== c))
+                  // Closing the prayer that stopped time lets time go on (playtest 13: "the world froze and I didn't
+                  // know why"); the prayer itself stays open in the Spirit panel.
+                  if (c.moment!.kind === 'prayed' && pausedForPrayer.current && !cards.some((x) => x !== c && x.moment?.kind === 'prayed')) {
+                    pausedForPrayer.current = false
+                    controller.setPaused(false)
+                  }
+                }}>×</button>
               </div>
               <p>{describeEvent(c.moment.event, nameOf).map((s) => (typeof s === 'string' ? s : s.name)).join('')}</p>
               {c.tip && <p className="moment-tip">{c.tip}</p>}
               <div className="moment-actions">
                 {c.moment.kind === 'prayed' && (
-                  <AnswerButton controller={controller} prayerOf={c.moment.event} onPassed={() => setCards((old) => old.filter((x) => x !== c))} onAnswered={() => {
+                  <AnswerButton controller={controller} prayerOf={c.moment.event} onPassed={() => undefined /* the card stays a moment, saying what came of it (playtest 13) */} onAnswered={() => {
                     setCards((old) => old.filter((x) => x !== c))
                     // Show the miracle where it lands (playtest 11: the heal happened off-camera, "only text").
                     if (state.citizens.some((x) => x.id === c.moment!.subjectId && x.alive)) onFollow(c.moment!.subjectId)

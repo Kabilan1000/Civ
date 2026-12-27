@@ -28,6 +28,17 @@ export function FaithHowTo({ state, open, onToggle }: { state: WorldState; open:
   const atDawn = Math.floor((s.faithCarry + sum) / per)
   const cap = vesselCap(state)
   return (
+    <>
+    {/* One line and a bar, always (playtest 13: the five-point explanation was "a maths wall" that pushed everything down). */}
+    <div className="faith-next small" title="All your people's belief together fills this bar; each time it fills, you gain 1 faith at dawn.">
+      <div className="faith-next-row">
+        <span>
+          Next faith: <strong className="num">{Math.min(per, (s.faithCarry + sum) % per)}</strong>/{per} belief
+          {atDawn > 0 ? <> · <strong>+{atDawn}</strong> at dawn</> : null}
+        </span>
+      </div>
+      <div className="faith-next-bar"><span style={{ width: `${Math.min(100, Math.round((((s.faithCarry + sum) % per) / per) * 100))}%` }} /></div>
+    </div>
     <details className="faith-howto" open={open} onToggle={(e) => onToggle((e.currentTarget as HTMLDetailsElement).open)}>
       <summary>How faith works</summary>
       <ol className="small">
@@ -36,8 +47,8 @@ export function FaithHowTo({ state, open, onToggle }: { state: WorldState; open:
           together turns into faith: {per} belief = 1 faith, and the rest carries over to the next dawn.
           <span className="howto-now">
             {' '}
-            Now: {people.length} {people.length === 1 ? 'person holds' : 'people hold'} {sum} belief → <strong>+{atDawn}</strong> at the next dawn
-            {atDawn === 0 ? ` (${s.faithCarry + sum}/${per} toward the next point)` : ''}.
+            Now: {people.length} {people.length === 1 ? 'person holds' : 'people hold'} {sum} belief
+            {s.faithCarry > 0 ? `, plus ${s.faithCarry} carried over from earlier dawns` : ''} = {s.faithCarry + sum} → <strong>+{atDawn}</strong> at the next dawn.
           </span>
         </li>
         <li>
@@ -59,5 +70,6 @@ export function FaithHowTo({ state, open, onToggle }: { state: WorldState; open:
         </li>
       </ol>
     </details>
+    </>
   )
 }
