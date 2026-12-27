@@ -132,4 +132,37 @@ describe('stakes', () => {
       if (before) expect(e.tick - before.tick).toBeGreaterThanOrEqual(UNHEARD_QUIET_DAYS * DAY)
     }
   }, 60000)
+
+  it('a tribe never found stops blocking "One island" after ONE_ISLAND_UNMET_DAYS (playtest 11)', async () => {
+    const { ONE_ISLAND_UNMET_DAYS } = await import('../constants.ts')
+    const s = big('stakes-unmet')
+    stepN(s, DAY)
+    const goal = goalsFor(s).find((g) => g.id === 'oneIsland')!
+    s.tribes[0]!.metTick = s.tick
+    s.tribes[0]!.turnedTick = s.tick
+    s.tribes[1]!.metTick = null
+    expect(goal.progress!(s)).toEqual({ have: 1, need: 2 })
+    s.tick = ONE_ISLAND_UNMET_DAYS * DAY
+    expect(goal.progress!(s)).toEqual({ have: 1, need: 1 })
+  })
+
+  it('Calm on a pair already at peace, or Plenty where no stranger is hungry, wins strangers nothing (playtest 11)', () => {
+    const s = big('stakes-calm')
+    stepN(s, 2 * DAY)
+    for (const o of ['calm', 'plenty'] as const) if (!s.spirit.unlocked.includes(o)) s.spirit.unlocked.push(o)
+    const prophet = s.citizens.find((c) => c.alive && c.tribe === 0)!
+    prophet.belief = 100
+    s.spirit.prophetId = prophet.id
+    s.spirit.faith = 60
+    const [a, b] = s.citizens.filter((c) => c.alive && c.tribe === 1)
+    a!.belief = 0
+    a!.relationships[b!.id] = { affinity: 16, familiarity: 40, lastTick: 0 }
+    b!.relationships[a!.id] = { affinity: 16, familiarity: 40, lastTick: 0 }
+    const r = castOmen(s, 'calm', { citizenId: a!.id, otherId: b!.id })
+    if (r.ok) expect(a!.belief).toBeLessThan(10)
+    for (const c of s.citizens) if (c.alive && c.tribe !== 0) c.needs.satiety = 90
+    const before = s.citizens.filter((c) => c.tribe !== 0).map((c) => c.belief)
+    const tile = a!.pos.y * s.map.width + a!.pos.x
+    if (castOmen(s, 'plenty', { tile }).ok) expect(s.citizens.filter((c) => c.tribe !== 0).map((c) => c.belief)).toEqual(before)
+  })
 })

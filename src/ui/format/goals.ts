@@ -20,7 +20,7 @@ export const GOAL_HINTS: Record<GoalId, string> = {
   thirdGeneration: 'Children born here must grow up, find a partner and have children.',
   grow28: 'A large tribe needs homes, food and health.',
   peacemaker: 'Cast Calm on a pair who quarrelled. Partners at odds have no children, so peace also grows the tribe.',
-  oneIsland: 'Heal the other tribes’ sick and mend their quarrels: those who see your miracles believe. A tribe that turns follows you for good.',
+  oneIsland: 'Heal the other tribes’ sick, mend their quarrels, grant their wishes: those who see your miracles believe. A tribe that turns follows you for good. After day 120, a tribe your people never found no longer counts.',
   faithful: 'Belief, not faith: keep answering. Belief above 35 slips away each day unless tended.',
 }
 

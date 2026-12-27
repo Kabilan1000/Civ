@@ -318,6 +318,10 @@ times a couple wishes for a child. Strangers believe only in help they needed:
 Healing on the ailing, Blessing as a couple's wish (with Dream on the exhausted
 and Calm on a live quarrel). Winter losses count only your own people. Children
 never greet visitors.
+Land omens win strangers' belief only where a stranger near the spot is hungry;
+Calm counts only for a pair below `CALM_MENDED_AFFINITY` (0). After
+`ONE_ISLAND_UNMET_DAYS`, a tribe never found no longer counts against `oneIsland`.
+Restart always asks once a world is past its first day.
 
 ### 3.4b Population (Population V1, `systems/lifecycle.ts`, `citizens/life.ts`)
 

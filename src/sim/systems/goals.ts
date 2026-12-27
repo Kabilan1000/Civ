@@ -5,7 +5,7 @@
 
 import { lifeStage } from '../citizens/life.ts'
 import { seasonAt, isSeasonStart } from '../calendar.ts'
-import { AGE_GOALS_LEFT_OPEN, DAYS_PER_YEAR, GOAL_HEALER, GOAL_PEACE, TICKS_PER_DAY, GOAL_HELD_UNLOCK_FAITH, GOAL_STORES_PER_PERSON, GOAL_WINTER_PEOPLE } from '../constants.ts'
+import { AGE_GOALS_LEFT_OPEN, DAYS_PER_YEAR, GOAL_HEALER, GOAL_PEACE, TICKS_PER_DAY, GOAL_HELD_UNLOCK_FAITH, GOAL_STORES_PER_PERSON, GOAL_WINTER_PEOPLE, ONE_ISLAND_UNMET_DAYS } from '../constants.ts'
 import { pushEvent } from '../events.ts'
 import type { GoalId, OmenKind, WorldState } from '../types.ts'
 
@@ -115,7 +115,10 @@ export const GOALS: readonly Goal[] = [
     title: 'One island: every other tribe follows you',
     applies: (s) => s.config.rivals > 0,
     progress: (s) => {
-      const left = s.tribes.filter((t) => t.lostTick === undefined)
+      // A tribe never found stops counting after ONE_ISLAND_UNMET_DAYS (playtest 11: on a Huge island the third was
+      // never found by day 144, and the game could not be finished).
+      const late = s.tick >= ONE_ISLAND_UNMET_DAYS * TICKS_PER_DAY
+      const left = s.tribes.filter((t) => t.lostTick === undefined && (t.metTick !== null || !late))
       return { have: left.filter((t) => t.turnedTick !== undefined).length, need: Math.max(1, left.length) }
     },
     reward: { vessel: 10 },

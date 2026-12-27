@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
-import { SPEEDS } from '../../sim/index.ts'
+import { SPEEDS, TICKS_PER_DAY } from '../../sim/index.ts'
 import { calendarHint, formatDate } from '../format/calendar.ts'
 import type { ConfirmRequest } from './Modal.tsx'
 import { prayerWaiting } from '../format/waiting.ts'
@@ -41,10 +41,13 @@ function SeedRestart({ controller, unsaved, initialSeed, confirm, notify }: { co
       controller.restart({ seed: trimmed, width, height, rivals })
       notify('ok', `New ${label.toLowerCase()} from seed “${trimmed}”. Paused: press Play to start.`)
     }
-    if (unsaved) {
+    // Always ask once a world has a story (playtest 11: right after an autosave, a 66-day world went without a word).
+    if (unsaved || controller.state.tick > TICKS_PER_DAY) {
       confirm({
-        title: 'Restart and discard progress?',
-        message: 'The current world has progress that is not saved. Save it first if you want to keep it. Saved slots are never changed by restarting.',
+        title: unsaved ? 'Restart and discard progress?' : 'Start a new world?',
+        message: unsaved
+          ? 'The current world has progress that is not saved. Save it first if you want to keep it. Saved slots are never changed by restarting.'
+          : 'This world is saved, and you can load it again later. Saved slots are never changed by restarting.',
         confirmLabel: 'Restart',
         danger: true,
         onConfirm: go,

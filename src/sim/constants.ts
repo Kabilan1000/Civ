@@ -641,10 +641,12 @@ export const RIVAL_BELIEF_FADE_DAYS = 3
 export const WISH_AFTER_PARTNERED_DAYS = 8
 /** With no prophet yet, someone in need prays for themselves after this many days without any prayer. */
 export const UNHEARD_QUIET_DAYS = 3
+/** After this many days, a tribe your people never found no longer counts against the "One island" goal. */
+export const ONE_ISLAND_UNMET_DAYS = 120
 /** A known tribe down to this many people sends word that it is dying out (once, until it recovers). */
 export const TRIBE_DWINDLING_PEOPLE = 4
 /** Calm eases a quarrel only while the pair's average feeling is below this (a mended pair can't be calmed again). */
-export const CALM_MENDED_AFFINITY = 30
+export const CALM_MENDED_AFFINITY = 0 // playtest 11: a pair at +16 was "mended" again for more belief
 /** Word of mouth: a rival who chats with one of your people (or a follower) believing at least SPREAD_MIN_BELIEF
  *  gains SPREAD_BELIEF. Visits carry your faith. */
 export const SPREAD_MIN_BELIEF = 30

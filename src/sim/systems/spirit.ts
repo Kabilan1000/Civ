@@ -656,12 +656,16 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
   // Strangers believe in help they needed (playtest 11: four Blessings on anyone turned a tribe in ten days, while
   // the panel promised healing and mending): Healing on the ailing, Blessing only as a couple's wish for a child.
   const partnerOf = c?.partnerId == null ? undefined : byId(state, c.partnerId)
-  const metNeed =
+  // Judged before the effect (it heals, rests, mends) for people; for the land, where it lands (known only below).
+  const personNeed: boolean | null =
     omen === 'dream' ? (c?.needs.energy ?? 100) < PRAY_ENERGY_BELOW
     : omen === 'calm' ? c !== undefined && quarrelPartner(state, c, target.otherId) !== undefined
     : omen === 'healing' ? c !== undefined && ailing(c)
-    : omen === 'blessing' ? c !== undefined && partnerOf !== undefined && readyForChild(state, c, partnerOf)
-    : true
+    : omen === 'blessing' ? Boolean(c && partnerOf && readyForChild(state, c, partnerOf))
+    : null
+  // Land omens: only where strangers go hungry (playtest 11: one Plenty on a well-fed stranger won 9 belief).
+  const metNeed = (): boolean =>
+    personNeed ?? state.citizens.some((w) => w.alive && w.tribe !== 0 && w.needs.satiety < PRAY_SATIETY_BELOW && (at === null || manhattan(w.pos, at) <= OMEN_WITNESS_RADIUS))
   // ── The effect: real changes to the world, misread or not.
   let answers: (p: Prayer) => boolean
   switch (omen) {
@@ -831,7 +835,7 @@ export function castOmen(state: WorldState, omen: OmenKind, target: OmenTarget =
     }
   }
   // Other tribes (V2 stage 3): a miracle done for one of them, and every one of them who sees it, believes more.
-  if (!misread && metNeed && state.tribes.length > 0) {
+  if (!misread && metNeed() && state.tribes.length > 0) {
     if (c && c.tribe !== 0) c.belief = clampBelief(c.belief + STRANGER_MIRACLE_BELIEF)
     for (const w of state.citizens) {
       if (!w.alive || w.tribe === 0 || w === c || at === null || manhattan(w.pos, at) > OMEN_WITNESS_RADIUS) continue
