@@ -7,6 +7,7 @@ import { formatDate } from '../format/calendar.ts'
 import { newMoments, pausesFor, slowsDown, type Moment } from '../format/moments.ts'
 import { personLabel } from '../format/person.ts'
 import { describeEvent } from '../format/text.ts'
+import { heartbreakText } from '../format/drama.ts'
 
 // Moment cards (overhaul O1): births, deaths, new couples and comings of age
 // pop up over the map as they happen, each with "Follow". Optionally the
@@ -308,6 +309,7 @@ export const MomentCards = memo(function MomentCards({ controller, lastEventId, 
                 }}>×</button>
               </div>
               <p>{describeEvent(c.moment.event, nameOf).map((s) => (typeof s === 'string' ? s : s.name)).join('')}</p>
+              {c.moment.kind === 'partnered' && heartbreakText(state, c.moment.event) && <p className="heartbreak">{heartbreakText(state, c.moment.event)}</p>}
               {c.tip && <p className="moment-tip">{c.tip}</p>}
               <div className="moment-actions">
                 {c.moment.kind === 'prayed' && (

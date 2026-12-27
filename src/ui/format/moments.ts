@@ -4,9 +4,9 @@
 
 import type { SimEvent, SimEventKind } from '../../sim/index.ts'
 
-export type MomentKind = 'born' | 'died' | 'partnered' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed' | 'ageReached' | 'tribeMet' | 'joinedTribe' | 'tribeTurned' | 'tribeDwindling' | 'tribeLost'
+export type MomentKind = 'born' | 'died' | 'partnered' | 'rivalry' | 'cameOfAge' | 'prayed' | 'prophetChosen' | 'goalReached' | 'goalMissed' | 'ageReached' | 'tribeMet' | 'joinedTribe' | 'tribeTurned' | 'tribeDwindling' | 'tribeLost'
 
-const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'tribeMet', 'joinedTribe', 'tribeTurned', 'tribeDwindling', 'tribeLost'])
+const MOMENTS: ReadonlySet<SimEventKind> = new Set<SimEventKind>(['born', 'died', 'partnered', 'rivalry', 'cameOfAge', 'prayed', 'prophetChosen', 'goalReached', 'goalMissed', 'ageReached', 'tribeMet', 'joinedTribe', 'tribeTurned', 'tribeDwindling', 'tribeLost'])
 
 export interface Moment {
   event: SimEvent
@@ -20,6 +20,7 @@ const TITLES: Record<MomentKind, string> = {
   born: 'A birth',
   died: 'A death',
   partnered: 'New partners',
+  rivalry: 'A falling-out',
   cameOfAge: 'Coming of age',
   prayed: 'A prayer',
   prophetChosen: 'A prophet',

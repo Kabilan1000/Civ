@@ -178,7 +178,7 @@ export function resultText(state: WorldState, act: SpiritAct): string {
     case 'blessing':
       what = e.diligenceFrom === e.diligenceTo && e.resilienceFrom === e.resilienceTo && e.child !== undefined
         ? `${name(act.targetId)}, already blessed, is blessed again. A child is born: ${name(e.child)}.`
-        : `${name(act.targetId)} is blessed: diligence ${e.diligenceFrom} → ${e.diligenceTo}, resilience ${e.resilienceFrom} → ${e.resilienceTo}. Their children will be born blessed.${e.child !== undefined ? ` A child is born: ${name(e.child)}.` : ''}`
+        : `${name(act.targetId)} is blessed: they will work harder and bear hardship better, and their children will be born blessed.${e.child !== undefined ? ` A child is born: ${name(e.child)}.` : ''}`
       break
     case 'sign':
       what = act.misread

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { feelings, quarrels } from '../format/drama.ts'
 import type { SimulationController, SimulationSnapshot } from '../../app/SimulationController.ts'
 import {
   explainDecision,
@@ -144,8 +145,19 @@ function Story({ state, id, onSelect }: { state: WorldState; id: number; onSelec
   const c = state.citizens.find((x) => x.id === id)
   if (!c) return null
   const story = lifeStory(state, c)
+  const heart = c.alive ? [...feelings(state, c), ...quarrels(state, c)] : []
   return (
     <>
+      {heart.length > 0 && (
+        <div className="heart" aria-label="Their heart">
+          <h3>Their heart</h3>
+          <ul className="small">
+            {heart.map((h, i) => (
+              <li key={i}>{h}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {story.why && (
         <div className="why" aria-label="Why did they die?">
           <h3>Why?</h3>

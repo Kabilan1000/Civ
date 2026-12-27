@@ -44,6 +44,7 @@ export const FIRST_TIME_TIPS: Record<MomentKind, string> = {
   died: "Every life ends. Select them and open Story, then Why?, to see what really happened.",
   born: 'A new life. Press Follow to stay with them as they grow up.',
   partnered: 'Couples with a home and enough food may have children.',
+  rivalry: "Quarrels can harden into feuds. Open someone's Story to see who they love and who they can't stand.",
   cameOfAge: 'Children grow into workers: foragers, builders and explorers.',
   goalReached: 'Tribe goals are how your power grows: each one reached unlocks an omen or grants faith.',
   ageReached: 'Each age brings new goals and lets the spirit hold more faith. Open Tribe goals to see them.',

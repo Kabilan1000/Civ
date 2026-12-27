@@ -670,3 +670,8 @@ kbd {
 }
 @keyframes sheet-in { from { opacity: 0; visibility: hidden; transform: translateY(24px); } to { opacity: 1; visibility: visible; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .domain-choice { animation: none !important; } }
+.heart { border-left: 3px solid #e78fa8; padding: 4px 10px; margin-bottom: 8px; background: rgb(231 143 168 / 0.07); border-radius: 6px; }
+.heart h3 { margin: 0 0 2px; font-size: 0.85rem; color: #f2b6c6; }
+.heart ul { margin: 0; padding-left: 16px; display: grid; gap: 2px; }
+.heartbreak { color: #f2b6c6 !important; font-style: italic; }
+.moment-rivalry { border-left-color: #e07a5f; }
